@@ -1,0 +1,166 @@
+/* Chess Bully: original SVG art (pieces and coach portraits). */
+(function(){
+const P = {
+  p:'<path d="M50 17a12 12 0 0 1 8.5 20.5C65 41 68 47 68 54H32c0-7 3-13 9.5-16.5A12 12 0 0 1 50 17z"/><path d="M38 54h24l5 23H33z"/>',
+  r:'<path d="M33 78l3-33h28l3 33z"/><path d="M28 45V24h10v7h7.5v-7h9v7H62v-7h10v21z"/>',
+  n:'<path d="M31 79c0-15 7-23 14-29-7 1-14 4-19-.5-4-4 0-10 6-14l13-11c2-6 6-10 11-10l2 6c10 4 16 16 16 31 0 12-4 20-4 27.5z"/><circle cx="55" cy="30" r="3.2" class="d"/><path d="M60 22c6 5 9 13 9 22" class="l"/>',
+  b:'<path d="M37 78c0-11 5-17 7.5-21h11c2.5 4 7.5 10 7.5 21z"/><path d="M50 17c12 9 16 22 10.5 33-3 5-18 5-21 0C34 39 38 26 50 17z"/><circle cx="50" cy="13" r="5"/><path d="M55 29l-9 12" class="l"/>',
+  q:'<path d="M32 78l6-28h24l6 28z"/><path d="M27 30l9 20h28l9-20-12 11-11-18-11 18z"/><circle cx="27" cy="28" r="4.5"/><circle cx="50" cy="20" r="4.5"/><circle cx="73" cy="28" r="4.5"/>',
+  k:'<path d="M33 78l5-30h24l5 30z"/><path d="M35 48c-5-12 5-19 15-14 10-5 20 2 15 14z"/><path d="M47 11h6v8h7v6h-7v9h-6v-9h-7v-6h7z"/>',
+};
+function piece(type, color){
+  const w = color === 'w';
+  return `<svg viewBox="0 0 100 100" class="pc ${w?'pw':'pb'}" aria-hidden="true"><g class="ps">${P[type]}<rect x="24" y="77" width="52" height="11" rx="4"/><path d="M35 71h30" class="l"/></g></svg>`;
+}
+
+/* Coach portraits. mood: idle | smug | mad | happy | talk */
+function mouth(m, x=50, y=58){
+  switch(m){
+    case 'smug': return `<path d="M${x-8} ${y} q8 3 14 -3" class="ln"/>`;
+    case 'mad': return `<path d="M${x-8} ${y+3} q8 -7 16 0" class="ln"/>`;
+    case 'happy': return `<path d="M${x-9} ${y-2} q9 11 18 0z" class="mo"/>`;
+    case 'talk': return `<ellipse cx="${x}" cy="${y+1}" rx="5" ry="4" class="mo"/>`;
+    default: return `<path d="M${x-7} ${y} q7 4 14 0" class="ln"/>`;
+  }
+}
+function brows(m, y=38){
+  if (m==='mad') return `<path d="M36 ${y-3}l9 4M64 ${y-3}l-9 4" class="ln"/>`;
+  if (m==='smug') return `<path d="M36 ${y}l9 -2M55 ${y-3}l9 1" class="ln"/>`;
+  return `<path d="M36 ${y}q4.5-3 9 0M55 ${y}q4.5-3 9 0" class="ln"/>`;
+}
+function eyes(dx=0, y=44){ return `<circle cx="${41+dx}" cy="${y}" r="2.6" class="dk"/><circle cx="${59+dx}" cy="${y}" r="2.6" class="dk"/>`; }
+function head(skin){ return `<circle cx="29" cy="47" r="5" fill="${skin}"/><circle cx="71" cy="47" r="5" fill="${skin}"/><ellipse cx="50" cy="46" rx="20" ry="23" fill="${skin}"/>`; }
+function body(shirt, skin){ return `<rect x="44" y="64" width="12" height="10" fill="${skin}"/><path d="M12 102c3-20 20-28 38-28s35 8 38 28z" fill="${shirt}"/>`; }
+
+const FACES = {
+  bully(m){ const s='#c98b5e'; return body('#f4f1ea',s)+`<path d="M36 76q14 14 28 0" fill="none" stroke="#ffd23f" stroke-width="3"/>`+head(s)+
+    `<path d="M29 39c0-20 42-20 42 0z" fill="#1d1b26"/><path d="M29 37l-13 3 13 3z" fill="#1d1b26"/><rect x="46" y="22" width="8" height="5" rx="2" fill="#ff4f6d"/>`+
+    brows(m)+eyes(m==='smug'?1:0)+mouth(m)+(m==='talk'||m==='happy'?'':`<path d="M58 58l12 -3" stroke="#e8c88a" stroke-width="2"/>`); },
+  gertie(m){ const s='#f3caa8'; return body('#7d5bc4',s)+`<g fill="#fff">${[38,44,50,56,62].map((x,i)=>`<circle cx="${x}" cy="${75+(i===2?3:i%4===0?0:2)}" r="2.3"/>`).join('')}</g>`+
+    `<circle cx="50" cy="19" r="10" fill="#dcdce4"/>`+head(s)+`<path d="M30 42c0-22 40-22 40 0c-6-9-34-9-40 0z" fill="#dcdce4"/>`+
+    brows(m,37)+eyes(0)+`<g fill="none" stroke="#4a3f5c" stroke-width="2"><circle cx="41" cy="44" r="7"/><circle cx="59" cy="44" r="7"/><path d="M48 44h4"/></g>`+
+    `<circle cx="37" cy="54" r="3.5" fill="#ff9aa8" opacity=".5"/><circle cx="63" cy="54" r="3.5" fill="#ff9aa8" opacity=".5"/>`+mouth(m==='mad'?'smug':m); },
+  prodigy(m){ const s='#8d5a3b'; return body('#3fb6ff',s)+head(s)+
+    `<path d="M30 38c0-18 40-18 40 0z" fill="#ffd23f"/><path d="M30 38c4-4 36-4 40 0" stroke="#ff4f6d" stroke-width="3" fill="none"/><path d="M50 21v-6" stroke="#1d1b26" stroke-width="2"/><path d="M38 13q12-6 24 0q-12 6-24 0z" fill="#ff4f6d"/>`+
+    brows(m,36)+eyes(0,45)+`<g fill="rgba(255,255,255,.25)" stroke="#1d1b26" stroke-width="2.5"><rect x="32" y="38" width="15" height="12" rx="3"/><rect x="53" y="38" width="15" height="12" rx="3"/><path d="M47 44h6" fill="none"/></g>`+mouth(m); },
+  ex(m){ const s='#e8ab80'; return `<path d="M24 50c-4-30 8-40 26-40s30 10 26 40c2 14 0 24-4 30H28c-4-6-6-16-4-30z" fill="#7a2e2e"/>`+body('#ff8a3d',s)+head(s)+
+    `<path d="M30 42c2-20 38-24 40 0c-8-12-28-14-40 0z" fill="#7a2e2e"/><g fill="#1d1b26"><rect x="34" y="23" width="13" height="7" rx="3"/><rect x="53" y="23" width="13" height="7" rx="3"/></g><path d="M47 26h6" stroke="#1d1b26" stroke-width="2"/>`+
+    `<circle cx="29" cy="56" r="4" fill="none" stroke="#ffd23f" stroke-width="2"/><circle cx="71" cy="56" r="4" fill="none" stroke="#ffd23f" stroke-width="2"/>`+
+    brows(m==='idle'?'smug':m)+eyes(m==='happy'?0:3)+`<path d="M43 ${m==='happy'?56:58}q7 ${m==='mad'?-3:3} 14 0" stroke="#b3203a" stroke-width="3" fill="none"/>`; },
+  sarge(m){ const s='#b9764f'; return body('#556b2f',s)+head(s)+`<path d="M28 42c0-26 44-26 44 0z" fill="#4b5d2a"/><path d="M26 42h48" stroke="#3a4820" stroke-width="4"/>`+
+    brows(m==='idle'?'mad':m,39)+eyes(0,46)+`<path d="M38 56q6-5 12-1q6-4 12 1q-6 3-12 0q-6 3-12 0z" fill="#3b2a1f"/>`+mouth(m==='idle'?'mad':m,50,62); },
+  madame(m){ const s='#d9a07a'; return body('#1d1b26',s)+`<path d="M38 74l12 8 12-8" fill="none" stroke="#ffd23f" stroke-width="2"/>`+head(s)+
+    `<path d="M27 56c-4-30 6-40 23-40s27 10 23 40l-5 2c1-14-2-26-18-28-16 2-19 14-18 28z" fill="#e6e6ef"/>`+
+    brows(m==='idle'?'smug':m)+eyes(0)+`<circle cx="59" cy="44" r="7" fill="none" stroke="#ffd23f" stroke-width="2"/><path d="M66 46q4 10 2 22" fill="none" stroke="#ffd23f" stroke-width="1.2"/>`+
+    `<path d="M44 58q6 ${m==='happy'?5:2} 12 0" stroke="#7a1f3d" stroke-width="3" fill="none"/>`; },
+};
+/* The ladder's other rivals, built from parts so every face stays original. */
+const HAIR = {
+  cap:c=>`<path d="M29 39c0-20 42-20 42 0z" fill="${c}"/><path d="M71 37l13 3-13 3z" fill="${c}"/>`,
+  capback:c=>`<path d="M29 39c0-20 42-20 42 0z" fill="${c}"/><path d="M29 37l-13 3 13 3z" fill="${c}"/><rect x="46" y="22" width="8" height="5" rx="2" fill="#fff" opacity=".7"/>`,
+  beanie:c=>`<path d="M28 41c0-27 44-27 44 0z" fill="${c}"/><rect x="27" y="36" width="46" height="7" rx="3" fill="${c}" opacity=".8"/><circle cx="50" cy="16" r="5" fill="${c}"/>`,
+  bald:c=>`<path d="M30 46c-1-6 0-10 2-12M70 46c1-6 0-10-2-12" stroke="${c}" stroke-width="4" fill="none"/>`,
+  long:c=>`<path d="M25 70c-6-40 4-56 25-56s31 16 25 56l-6-2c2-16 0-30-19-32-19 2-21 16-19 32z" fill="${c}"/>`,
+  slick:c=>`<path d="M30 42c-2-22 40-26 40-2c-8-10-30-12-40 2z" fill="${c}"/>`,
+  paper:c=>`<path d="M30 36l6-14h28l6 14z" fill="#fff"/><path d="M30 36h40" stroke="${c}" stroke-width="3"/>`,
+  visor:c=>`<path d="M30 36c4-8 36-8 40 0z" fill="${c}"/><path d="M66 36l16 3-16 3z" fill="${c}"/><path d="M33 30c4-10 30-10 34 0" stroke="#5a3b2a" stroke-width="5" fill="none"/>`,
+  side:c=>`<path d="M30 40c0-24 40-24 40 0c-10-12-30-6-40 0z" fill="${c}"/>`,
+  bun:c=>`<circle cx="50" cy="16" r="9" fill="${c}"/><path d="M29 42c0-24 42-24 42 0c-8-10-34-10-42 0z" fill="${c}"/>`,
+  crown:c=>`<path d="M29 40c0-22 42-22 42 0c-8-10-34-10-42 0z" fill="${c}"/><path d="M34 24l4-10 6 7 6-9 6 9 6-7 4 10z" fill="#bfe6ff" stroke="#fff" stroke-width="1.5"/>`,
+  chef:c=>`<path d="M31 38h38v-9H31z" fill="#fff" stroke="#d9d4cc" stroke-width="1.5"/><circle cx="38" cy="22" r="10" fill="#fff" stroke="#d9d4cc" stroke-width="1.5"/><circle cx="62" cy="22" r="10" fill="#fff" stroke="#d9d4cc" stroke-width="1.5"/><circle cx="50" cy="16" r="12" fill="#fff" stroke="#d9d4cc" stroke-width="1.5"/><path d="M33 28h34v6H33z" fill="#fff"/>`,
+  tricorn:c=>`<path d="M20 37q30-34 60 0q-30-9-60 0z" fill="${c}"/><path d="M30 33q20-12 40 0" stroke="#ffd23f" stroke-width="2" fill="none"/>`,
+  widow:c=>`<path d="M29 42c0-24 42-24 42 0c-6-6-14-6-21 4c-7-10-15-10-21-4z" fill="${c}"/>`,
+};
+const ACC = {
+  beard:c=>`<path d="M31 52c2 20 36 20 38 0c-4 8-10 9-19 9s-15-1-19-9z" fill="${c}"/>`,
+  stubble:()=>`<path d="M34 58c4 10 28 10 32 0" stroke="#000" stroke-opacity=".18" stroke-width="7" fill="none"/>`,
+  mustache:c=>`<path d="M38 55q6-5 12-1q6-4 12 1q-6 3-12 0q-6 3-12 0z" fill="${c}"/>`,
+  glasses:c=>`<g fill="none" stroke="${c}" stroke-width="2"><circle cx="41" cy="44" r="7"/><circle cx="59" cy="44" r="7"/><path d="M48 44h4"/></g>`,
+  shades:()=>`<g fill="#16141c"><rect x="32" y="39" width="15" height="9" rx="3"/><rect x="53" y="39" width="15" height="9" rx="3"/></g><path d="M47 42h6" stroke="#16141c" stroke-width="2"/><path d="M35 41h5" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/>`,
+  headphones:c=>`<path d="M27 46c0-32 46-32 46 0" stroke="${c}" stroke-width="5" fill="none"/><rect x="21" y="40" width="10" height="16" rx="4" fill="${c}"/><rect x="69" y="40" width="10" height="16" rx="4" fill="${c}"/>`,
+  chain:c=>`<path d="M36 76q14 16 28 0" fill="none" stroke="${c}" stroke-width="3.5" stroke-dasharray="3 2"/>`,
+  bowtie:c=>`<path d="M42 72l8 4-8 4zM58 72l-8 4 8 4z" fill="${c}"/><circle cx="50" cy="76" r="2" fill="${c}"/>`,
+  whistle:c=>`<path d="M40 74l10 10 10-10" stroke="#e8e8e8" stroke-width="1.5" fill="none"/><rect x="45" y="83" width="10" height="5" rx="2" fill="${c}"/>`,
+  earrings:c=>`<circle cx="29" cy="56" r="3" fill="${c}"/><circle cx="71" cy="56" r="3" fill="${c}"/>`,
+  cape:c=>`<path d="M18 102l10-34 22 10 22-10 10 34z" fill="${c}"/><path d="M28 68l-6-10 14 8M72 68l6-10-14 8" fill="#c0c0d0"/>`,
+  badge:c=>`<path d="M30 86l5-4 5 4-2 6h-6z" fill="${c}"/>`,
+  blush:()=>`<circle cx="37" cy="54" r="3.5" fill="#ff9aa8" opacity=".55"/><circle cx="63" cy="54" r="3.5" fill="#ff9aa8" opacity=".55"/>`,
+  headband:c=>`<path d="M28 34h44v6H28z" fill="${c}"/><path d="M72 36l11 7-11-1z" fill="${c}"/>`,
+  eyepatch:()=>`<path d="M30 36l40-6" stroke="#111" stroke-width="2"/><ellipse cx="59" cy="44" rx="7.5" ry="6.5" fill="#111"/>`,
+  goldcrown:()=>`<path d="M33 27l4-13 7 8 6-11 6 11 7-8 4 13z" fill="#ffd23f" stroke="#7a5b00" stroke-width="1.5"/><circle cx="50" cy="20" r="2" fill="#e63946"/>`,
+  pearls:c=>`<path d="M36 76q14 12 28 0" fill="none" stroke="${c}" stroke-width="4" stroke-dasharray="0.1 5" stroke-linecap="round"/>`,
+  vest:c=>`<path d="M30 80l8 22M70 80l-8 22" stroke="${c}" stroke-width="5"/><path d="M33 90h34" stroke="#fff" stroke-width="3" opacity=".8"/>`,
+  zz:()=>`<text x="74" y="24" font-size="13" font-weight="900" fill="#fff" font-family="sans-serif">z</text><text x="82" y="14" font-size="9" font-weight="900" fill="#fff" font-family="sans-serif">z</text>`,
+};
+function face(o){
+  return m => {
+    const md = o.mood && m === 'idle' ? o.mood : m;
+    const sleepy = o.sleepy && m !== 'mad' && m !== 'happy';
+    const eyeRow = sleepy ? `<path d="M37 44h8M55 44h8" stroke="#1d1b26" stroke-width="2.6" stroke-linecap="round"/>` : eyes(m === 'smug' ? 1 : 0, o.ey || 44);
+    const under = (o.acc || []).filter(a => a[0] === 'cape').map(a => ACC.cape(a[1])).join('');
+    const over = (o.acc || []).filter(a => a[0] !== 'cape').map(a => ACC[a[0]](a[1])).join('');
+    return (o.hair === 'long' ? HAIR.long(o.hc) : '') + under + body(o.shirt, o.skin) + head(o.skin) +
+      (o.hair && o.hair !== 'long' ? HAIR[o.hair](o.hc) : '') + (o.hair === 'long' ? `<path d="M30 42c2-22 38-24 40 0c-8-12-28-14-40 0z" fill="${o.hc}"/>` : '') +
+      brows(md, o.by || 38) + eyeRow + mouth(md, 50, o.my || 58) + over;
+  };
+}
+function robot(m){
+  const eye = m === 'mad' ? '#ff3b3b' : m === 'happy' ? '#7fff9f' : '#5fe1ff';
+  return `<path d="M14 102c3-20 18-27 36-27s33 7 36 27z" fill="#3a4152"/><rect x="44" y="64" width="12" height="12" fill="#8892a6"/>`+
+    `<path d="M50 14v-6" stroke="#c8d0dc" stroke-width="3"/><circle cx="50" cy="7" r="4" fill="${eye}"/>`+
+    `<rect x="24" y="16" width="52" height="50" rx="12" fill="#c8d0dc"/><rect x="18" y="34" width="7" height="16" rx="3" fill="#8892a6"/><rect x="75" y="34" width="7" height="16" rx="3" fill="#8892a6"/>`+
+    `<rect x="30" y="28" width="40" height="18" rx="7" fill="#1b1f2a"/><circle cx="41" cy="37" r="4.5" fill="${eye}"/><circle cx="59" cy="37" r="4.5" fill="${eye}"/>`+
+    `<g fill="#1b1f2a">${[0,1,2,3,4].map(i=>`<rect x="${36+i*6}" y="${m==='talk'?53:55}" width="4" height="${m==='talk'?8:5}" rx="1"/>`).join('')}</g>`+
+    `<text x="50" y="96" font-size="9" font-weight="900" text-anchor="middle" fill="#5fe1ff" font-family="monospace">R-9</text>`;
+}
+Object.assign(FACES, {
+  jimmy: face({ skin:'#f1c9a5', shirt:'#2b7de9', hair:'capback', hc:'#ff7a00', acc:[['blush']] }),
+  pete: face({ skin:'#d8a782', shirt:'#6b705c', hair:'beanie', hc:'#8d99ae', acc:[['beard','#9c8f80']], mood:'smug' }),
+  sal: face({ skin:'#a8714e', shirt:'#2c3e75', hair:'cap', hc:'#1f2a52', acc:[['badge','#ffd23f'],['zz']], sleepy:true }),
+  ike: face({ skin:'#f3d0b0', shirt:'#ffffff', hair:'paper', hc:'#ff5d8f', acc:[['bowtie','#ff5d8f'],['blush']], mood:'happy' }),
+  dave: face({ skin:'#e9b48e', shirt:'#f4f1ea', hair:'bald', hc:'#5a4636', acc:[['mustache','#3b2a1f'],['bowtie','#c0392b']] }),
+  kai: face({ skin:'#c68a62', shirt:'#1d1b26', hair:'beanie', hc:'#2ec4b6', acc:[['stubble']], mood:'smug' }),
+  scratch: face({ skin:'#6e4630', shirt:'#2a1f3d', hair:'side', hc:'#1d1b26', acc:[['headphones','#ff2e7a'],['shades'],['chain','#ffd23f']], mood:'smug' }),
+  carl: face({ skin:'#e8b08a', shirt:'#d62828', hair:'visor', hc:'#f8f8f8', acc:[['whistle','#c0c0c0']], mood:'talk' }),
+  pip: face({ skin:'#f0cdb2', shirt:'#6b4f2a', hair:'bald', hc:'#e6e6ef', acc:[['glasses','#3d2b1f'],['bowtie','#c9a227'],['mustache','#e6e6ef']] }),
+  tony: face({ skin:'#d9a27a', shirt:'#fdfdfd', hair:'slick', hc:'#1d1b26', acc:[['stubble'],['mustache','#1d1b26'],['chain','#ffd23f']], mood:'happy' }),
+  frost: face({ skin:'#f6dccb', shirt:'#5aa9e6', hair:'crown', hc:'#f0f8ff', acc:[['earrings','#bfe6ff']], mood:'smug' }),
+  vic: face({ skin:'#8a5a3c', shirt:'#4a1d6e', hair:'slick', hc:'#1d1b26', acc:[['shades'],['chain','#ffd23f']], mood:'smug' }),
+  count: face({ skin:'#e4dce8', shirt:'#1d1b26', hair:'widow', hc:'#1d1b26', acc:[['cape','#7a1f3d']], mood:'smug' }),
+  robo: robot,
+  carla: face({ skin:'#c98d6b', shirt:'#ff9f1c', hair:'cap', hc:'#ff7b00', acc:[['vest','#d8ff3f'],['whistle','#c0c0c0'],['blush']], mood:'happy' }),
+  mo: face({ skin:'#7b4b32', shirt:'#2f5d9e', hair:'cap', hc:'#1f3e6e', acc:[['mustache','#2a1a12'],['badge','#ffd23f']], mood:'happy' }),
+  fran: face({ skin:'#f2c6a0', shirt:'#3a7d44', hair:'long', hc:'#c8682c', acc:[['blush']], mood:'happy' }),
+  benny: face({ skin:'#e9b48e', shirt:'#ffffff', hair:'chef', hc:'#ffffff', acc:[['mustache','#6b4423'],['blush']], mood:'talk' }),
+  brick: face({ skin:'#5c3a28', shirt:'#16141c', hair:'bald', hc:'#2b1b12', acc:[['stubble'],['shades'],['chain','#c0c0c0']], mood:'smug' }),
+  sora: face({ skin:'#f0d2b4', shirt:'#f4f4f4', hair:'bun', hc:'#1d1b26', acc:[['headband','#d7263d']] }),
+  delphine: face({ skin:'#f5d6c6', shirt:'#6a0dad', hair:'long', hc:'#e8d5a3', acc:[['earrings','#ffffff'],['pearls','#ffffff']], mood:'smug' }),
+  winters: face({ skin:'#e6c3a8', shirt:'#5b4636', hair:'bald', hc:'#f0f0f0', acc:[['beard','#f0f0f0'],['glasses','#3d2b1f']], mood:'smug' }),
+  blitz: face({ skin:'#b97a56', shirt:'#1d3557', hair:'tricorn', hc:'#1d1b26', acc:[['stubble'],['eyepatch']], mood:'smug' }),
+  kingmaker: face({ skin:'#8d5a3b', shirt:'#16141c', hair:'side', hc:'#1d1b26', acc:[['cape','#3a0ca3'],['beard','#1d1b26'],['goldcrown']], mood:'smug' }),
+});
+function avatar(id, mood='idle', bg){
+  const c = (self.CB_DATA.COACHES.find(x=>x.id===id)||{}).color || bg || '#888';
+  return `<svg viewBox="0 0 100 100" class="av" aria-hidden="true"><defs><clipPath id="cl-${id}-${mood}"><circle cx="50" cy="50" r="49"/></clipPath></defs><g clip-path="url(#cl-${id}-${mood})"><rect width="100" height="100" fill="${c}"/><circle cx="78" cy="20" r="26" fill="#fff" opacity=".12"/>${FACES[id](mood)}</g></svg>`;
+}
+/* A plain silhouette for human players. */
+function player(color){
+  return `<svg viewBox="0 0 100 100" class="av" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="${color||'#2a2632'}"/><circle cx="50" cy="40" r="17" fill="#fff" opacity=".9"/><path d="M18 92c4-20 18-28 32-28s28 8 32 28z" fill="#fff" opacity=".9"/></svg>`;
+}
+const ICONS = {
+  home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+  play:'<path d="M12 3a3 3 0 0 1 2 5.2c2 1 3 3 3 5H7c0-2 1-4 3-5A3 3 0 0 1 12 3zM8 14h8l1.5 4h-11zM5 19h14v2H5z"/>',
+  train:'<path d="M3 6l9-3 9 3-9 3zM6 8.5v5c3 3 9 3 12 0v-5l-6 2zM20 7v7h1.5V7z"/>',
+  versus:'<path d="M3 4h5l3 6-3 6H3l3-6zM21 4h-5l-3 6 3 6h5l-3-6zM6 18h12v2H6z"/>',
+  board:'<path d="M4 20V10h4v10zM10 20V4h4v16zM16 20v-7h4v7z"/>',
+  gear:'<path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.5 5.4l2-1.5-2-3.4-2.4 1a7 7 0 0 0-1.9-1.1L15.8 6h-4l-.4 2.4a7 7 0 0 0-1.9 1.1l-2.4-1-2 3.4 2 1.5a7 7 0 0 0 0 2.2l-2 1.5 2 3.4 2.4-1a7 7 0 0 0 1.9 1.1l.4 2.4h4l.4-2.4a7 7 0 0 0 1.9-1.1l2.4 1 2-3.4-2-1.5a7 7 0 0 0 0-2.2z" transform="translate(-1.5 -2) scale(.95)"/>',
+  flame:'<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z"/>',
+  fist:'<path d="M6 9h11a3 3 0 0 1 3 3v3a6 6 0 0 1-6 6H10a4 4 0 0 1-4-4zM6 5h3v4H6zM10 4h3v5h-3zM14 5h3v4h-3z"/>',
+  lock:'<path d="M7 10V7a5 5 0 0 1 10 0v3h2v11H5V10zm2 0h6V7a3 3 0 0 0-6 0z"/>',
+  speaker:'<path d="M4 9h4l5-4v14l-5-4H4zM16 8a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2"/>',
+  trophy:'<path d="M7 3h10v3h3v2a4 4 0 0 1-4 4 5 5 0 0 1-3 3v2h3v3H8v-3h3v-2a5 5 0 0 1-3-3 4 4 0 0 1-4-4V6h3zm0 5V6H6v2a2 2 0 0 0 1 1.7zm10 0a2 2 0 0 0 1-1.7V6h-1z"/>',
+  back:'<path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.5"/>',
+};
+function icon(n){ return `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><g fill="currentColor">${ICONS[n]}</g></svg>`; }
+self.CB_ART = { piece, avatar, player, icon };
+})();

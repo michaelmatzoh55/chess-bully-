@@ -1,0 +1,1669 @@
+/* Chess Bully: app */
+{
+const D = self.CB_DATA, A = self.CB_ART, E = self.CB_ENGINE;
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick = (a) => a[Math.floor(Math.random()*a.length)];
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const COACH = Object.fromEntries(D.COACHES.map(c => [c.id, c]));
+const main = $('#main');
+
+/* ---------------- dates ---------------- */
+function dayKey(d=new Date()){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function addDays(k, n){ const [y,m,d] = k.split('-').map(Number); return dayKey(new Date(y, m-1, d+n)); }
+function weekKey(d=new Date()){ const t = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const day = (t.getDay()+6)%7; t.setDate(t.getDate()-day); return dayKey(t); }
+function dayNum(k=dayKey()){ const [y,m,d] = k.split('-').map(Number); return Math.floor(Date.UTC(y,m-1,d)/86400000); }
+
+/* ---------------- state ---------------- */
+const KEY = 'chessbully.v1';
+const fresh = () => ({ v:1, nick:'', level:'', respect:0, weekKey:weekKey(), weekRespect:0, streak:0, bestStreak:0, lastDay:'', days:[],
+  quests:{ day:'', prog:{} , swept:false}, coaches:{}, blunders:[], lessons:{}, traps:{}, puzzles:{ m1:[], tac:[] }, openings:{}, endgames:{},
+  games:[], themes:{}, fixed:0, wins:0, versus:{ played:0, won:0 }, tourneys:0,
+  settings:{ sound:true, voice:false, radar:true, pause:true, eval:false, skin:'park', flip:true, three:true, ambient:true, place:'auto', remind:'19:00' }, updatedAt:0 });
+let S = fresh();
+try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); S.settings = Object.assign(fresh().settings, S.settings); } catch(e){}
+let saveT = null;
+function save(){
+  S.updatedAt = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
+  clearTimeout(saveT); saveT = setTimeout(cloudSave, 1500);
+}
+// the first rival of every league is always open, so you can jump into any league
+const isLeagueFirst = (id) => D.LEAGUES.some(l => l.ids[0] === id);
+function coachRec(id){ return S.coaches[id] || (S.coaches[id] = { w:0, l:0, d:0, unlocked: id === D.COACHES[0].id || isLeagueFirst(id) }); }
+/* The ladder: six leagues of five. Anyone you could already play keeps everyone below them open too. */
+const LEAGUE = Object.fromEntries(D.LEAGUES.map(l => [l.id, l]));
+const leagueOf = (id) => LEAGUE[(D.COACHES.find(c => c.id === id) || D.COACHES[0]).league];
+const leagueDone = (l) => l.ids.filter(id => coachRec(id).w).length;
+const leagueOpen = (l) => true;
+{ const top = D.COACHES.reduce((m, c, i) => S.coaches[c.id] && S.coaches[c.id].unlocked && (!isLeagueFirst(c.id) || S.coaches[c.id].w) ? i : m, 0); D.COACHES.slice(0, top + 1).forEach(c => coachRec(c.id).unlocked = true);
+  D.LEAGUES.forEach(l => coachRec(l.ids[0]).unlocked = true);
+  // the ladder grew: Madame Z now sends you up to the Master Class, and the Champ is whoever beats The Kingmaker
+  if (COACH.madame && coachRec('madame').w && COACH.sora) coachRec('sora').unlocked = true;
+  S.champ = !!coachRec(D.COACHES[D.COACHES.length - 1].id).w; }
+/* Any league is open any time. Inside a league you climb: rivals 1 to 5 in order, then the boss sends you up. */
+function startAt(at){
+  D.COACHES.forEach((c, i) => { const r = coachRec(c.id); r.unlocked = i <= at || r.w > 0 || isLeagueFirst(c.id) || (i > 0 && coachRec(D.COACHES[i - 1].id).w > 0); });
+  S.ladderStart = D.COACHES[at].league; save();
+  return D.COACHES[at].id;
+}
+function startLadder(level){ return startAt({ new:0, moves:5, casual:10, club:15, pro:20, master:25 }[level] || 0); }
+/* Beating a rung: open the next one, promote you after a boss, crown you after The Kingmaker. Returns bonus respect. */
+function rungBeaten(id){
+  const c = COACH[id], i = D.COACHES.indexOf(c), nx = D.COACHES[i + 1]; let earn = 0;
+  // every league's first rival is always open, so a boss win celebrates the first time only
+  if (nx && c.boss){ const r = coachRec(id); if (!r.promoted){ r.promoted = true; coachRec(nx.id).unlocked = true; INTRO_LG.id = nx.league; earn += 100; setTimeout(() => { toast(`Promoted! Welcome to the ${LEAGUE[nx.league].name}`); confetti(); }, 2400); } }
+  else if (nx && !coachRec(nx.id).unlocked){ coachRec(nx.id).unlocked = true; setTimeout(() => toast(`Unlocked: ${nx.name}`), 2400); }
+  if (!nx && !S.champ){ S.champ = true; earn += 500; setTimeout(() => { toast('You beat the whole ladder. You are the CHAMP.'); confetti(); setTimeout(confetti, 700); }, 2400); }
+  return earn;
+}
+function title(r=S.respect){ let t = D.TITLES[0]; for (const x of D.TITLES) if (r >= x[0]) t = x; return t[1]; }
+function nextTitle(r=S.respect){ return D.TITLES.find(x => x[0] > r); }
+function rollWeek(){ const wk = weekKey(); if (S.weekKey !== wk){ S.weekKey = wk; S.weekRespect = 0; } }
+function addRespect(n, why){
+  n = Math.round(n); if (!n) return;
+  rollWeek();
+  const before = title();
+  S.respect = Math.max(0, S.respect + n); S.weekRespect = Math.max(0, S.weekRespect + n);
+  save(); paintTop();
+  if (n > 0) toast(`+${n} respect${why ? ' · ' + why : ''}`, 'resp');
+  const after = title();
+  if (after !== before && n > 0) setTimeout(() => { toast(`New title: ${after}`); confetti(); }, 900);
+  boardSync();
+}
+function markActive(){
+  const today = dayKey();
+  if (S.lastDay === today) return;
+  S.streak = S.lastDay === addDays(today, -1) ? S.streak + 1 : 1;
+  S.bestStreak = Math.max(S.bestStreak, S.streak);
+  S.lastDay = today; S.days = [...S.days.filter(d => d >= addDays(today, -40)), today];
+  save(); paintTop();
+  const bonus = 5 * Math.min(S.streak, 10);
+  setTimeout(() => addRespect(bonus, `${S.streak}-day streak`), 400);
+}
+function quests(){
+  const today = dayKey();
+  if (S.quests.day !== today) S.quests = { day: today, prog:{}, swept:false };
+  const due = dueBlunders().length;
+  return [
+    { id:'game', text:'Play a game against a coach', need:1 },
+    { id:'trap', text:'Crack the trap of the day', need:1 },
+    due >= 2 ? { id:'rehab', text:'Fix 2 of your old blunders', need:2 } : { id:'puzzle', text:'Solve 3 puzzles', need:3 },
+  ];
+}
+function questProgress(id, n=1){
+  const qs = quests();
+  S.quests.prog[id] = (S.quests.prog[id] || 0) + n;
+  markActive();
+  if (!S.quests.swept && qs.every(q => (S.quests.prog[q.id]||0) >= q.need)){ S.quests.swept = true; setTimeout(() => { addRespect(30, 'daily sweep'); confetti(); }, 1200); }
+  save();
+}
+
+/* ---------------- platform capabilities (light up when present) ---------------- */
+const CAP = { db:null, user:null, room:null, tts:null, downloads:null, uid:null };
+async function capsInit(){
+  if (!self.claude || !claude.use) return;
+  claude.use('tts').then(t => { CAP.tts = t; }).catch(()=>{});
+  claude.use('downloads').then(d => { CAP.downloads = d; }).catch(()=>{});
+  claude.use('room').then(r => { CAP.room = r; }).catch(()=>{});
+  try {
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    CAP.db = db; CAP.user = user;
+    if (user) CAP.uid = await user.id();
+    if (db && CAP.uid) await cloudLoad();
+    if (db) boardListen();
+  } catch(e){}
+}
+async function cloudLoad(){
+  try {
+    const snap = await CAP.db.doc(`data/users/${CAP.uid}/save`).get();
+    if (snap.exists){
+      const d = snap.data();
+      if (d && d.json){ const remote = JSON.parse(d.json); if ((remote.updatedAt||0) > (S.updatedAt||0)){ S = Object.assign(fresh(), remote); S.settings = Object.assign(fresh().settings, S.settings); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} applySettings(); paintTop(); route(cur.tab); } }
+    }
+  } catch(e){}
+}
+let cloudBusy = false;
+async function cloudSave(){
+  if (!CAP.db || !CAP.uid || cloudBusy) return;
+  cloudBusy = true;
+  try { await CAP.db.doc(`data/users/${CAP.uid}/save`).set({ json: JSON.stringify(S), t: Date.now() }); } catch(e){}
+  cloudBusy = false;
+}
+let boardT = null;
+function boardSync(){
+  clearTimeout(boardT);
+  boardT = setTimeout(async () => {
+    if (!CAP.db || !CAP.uid || !S.nick) return;
+    rollWeek();
+    try { await CAP.db.doc(`board/${CAP.uid}`).set({ nick: S.nick.slice(0,16), week: S.weekKey, weekRespect: S.weekRespect, total: S.respect, streak: S.streak, wins: S.wins, t: Date.now() }); } catch(e){}
+  }, 1500);
+}
+let BOARD_ROWS = [];
+function boardListen(){
+  try {
+    CAP.db.collection('board').onSnapshot(snap => {
+      BOARD_ROWS = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (cur.tab === 'board') route('board');
+    }, () => {});
+  } catch(e){}
+}
+function speak(coach, text){
+  if (!S.settings.voice || !CAP.tts || !coach) return;
+  CAP.tts.speak(text, { voice: coach.voice, rate: coach.rate }).catch(() => {});
+}
+
+/* ---------------- sound (synthesised) ---------------- */
+let AC = null;
+function tone(f, t=0.08, type='triangle', g=0.15, when=0){
+  if (!S.settings.sound) return;
+  try {
+    AC = AC || new (self.AudioContext || self.webkitAudioContext)();
+    const o = AC.createOscillator(), v = AC.createGain();
+    o.type = type; o.frequency.value = f; v.gain.value = g;
+    o.connect(v); v.connect(AC.destination);
+    const s = AC.currentTime + when;
+    v.gain.setValueAtTime(g, s); v.gain.exponentialRampToValueAtTime(0.0001, s + t);
+    o.start(s); o.stop(s + t + 0.02);
+  } catch(e){}
+}
+const SND = {
+  move(){ tone(320, .07, 'square', .06); },
+  cap(){ tone(180, .12, 'sawtooth', .09); tone(120, .1, 'square', .06, .03); },
+  check(){ tone(880, .1, 'square', .07); tone(660, .12, 'square', .07, .09); },
+  good(){ tone(660, .09); tone(990, .12, 'triangle', .15, .08); },
+  bad(){ tone(220, .2, 'sawtooth', .08); tone(160, .25, 'sawtooth', .08, .12); },
+  win(){ [523,659,784,1046].forEach((f,i) => tone(f, .18, 'triangle', .14, i*.11)); },
+  lose(){ [392,330,262].forEach((f,i) => tone(f, .25, 'triangle', .12, i*.16)); },
+};
+
+/* ---------------- UI helpers ---------------- */
+function toast(msg, cls=''){ const t = document.createElement('div'); t.className = 'toast ' + cls; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2300); }
+function confetti(){
+  const c = document.createElement('div'); c.className = 'confetti';
+  const cols = ['#c8102e','#ffd23f','#3fb6ff','#7fbf3f','#b88cff','#ff8a3d'];
+  c.innerHTML = Array.from({length:60}, () => `<i style="left:${Math.random()*100}%;background:${pick(cols)};animation-delay:${Math.random()*.6}s;animation-duration:${1.8+Math.random()*1.4}s"></i>`).join('');
+  document.body.appendChild(c); setTimeout(() => c.remove(), 3600);
+}
+function sheet(html, onMount){
+  const ov = document.createElement('div'); ov.className = 'ov';
+  ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.addEventListener('click', e => { if (e.target === ov && !ov.dataset.sticky) close(); });
+  onMount && onMount(ov.firstElementChild, close, ov);
+  return close;
+}
+function confirmSheet(q, yes='Yes', no='Cancel'){
+  return new Promise(res => sheet(`<h3>${esc(q)}</h3><div class="row" style="margin-top:16px"><button class="btn ghost grow" data-n>${esc(no)}</button><button class="btn pink grow" data-y>${esc(yes)}</button></div>`,
+    (el, close) => { el.querySelector('[data-n]').onclick = () => { close(); res(false); }; el.querySelector('[data-y]').onclick = () => { close(); res(true); }; }));
+}
+function av(id, mood='idle', cls=''){ return `<div class="avw ${cls}">${A.avatar(id, mood)}</div>`; }
+function paintTop(){
+  $('#streakChip').innerHTML = A.icon('flame') + (S.streak || 0);
+  $('#respChip').innerHTML = A.icon('fist') + S.respect.toLocaleString();
+}
+function applySettings(){
+  document.documentElement.dataset.skin = S.settings.skin;
+  if (self.CB_3D && CB_3D.sound) CB_3D.sound(S.settings.sound !== false && S.settings.ambient !== false);
+  const w3 = typeof use3d === 'function' && use3d();
+  document.body.classList.toggle('world', !!w3);
+  if (!w3 && typeof BG !== 'undefined' && BG){ BG = null; const bg = $('#bg3'); if (bg) bg.innerHTML = ''; }
+}
+
+/* ---------------- board component ---------------- */
+const FILES = 'abcdefgh';
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.4 4.6 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.6 9 9z" fill="#ffd23f" stroke="#1d1b26" stroke-width="1.5"/></svg>';
+class Board2D {
+  constructor(el, o){
+    this.el = el; this.o = Object.assign({ orient:'w', movable:()=>null, dests:()=>[], onMove:()=>{}, coords:true }, o);
+    el.innerHTML = `<div class="bd"><div class="sqs"></div><div class="pcs"></div><svg class="arrows" viewBox="0 0 8 8"></svg></div>`;
+    this.bd = el.firstElementChild; this.sqs = $('.sqs', this.bd); this.pcs = $('.pcs', this.bd); this.svg = $('.arrows', this.bd);
+    this.pos = {}; this.marks = {}; this.sel = null; this.stars = [];
+    this.buildSquares();
+    this.bd.addEventListener('pointerdown', e => this.down(e));
+    this.bd.addEventListener('pointermove', e => this.moveP(e));
+    this.bd.addEventListener('pointerup', e => this.up(e));
+    this.bd.addEventListener('pointercancel', () => this.cancelDrag());
+  }
+  buildSquares(){
+    const o = this.o.orient; let h = '';
+    for (let r=0;r<8;r++) for (let f=0;f<8;f++){
+      const file = o === 'w' ? f : 7-f, rank = o === 'w' ? 7-r : r;
+      const sq = FILES[file] + (rank+1);
+      const dark = (file + rank) % 2 === 0;
+      let co = '';
+      if (this.o.coords){ if (r === 7) co += `<span class="co f">${FILES[file]}</span>`; if (f === 0) co += `<span class="co r">${rank+1}</span>`; }
+      h += `<div class="sq${dark?' d':''}" data-sq="${sq}">${co}</div>`;
+    }
+    this.sqs.innerHTML = h;
+  }
+  setOrient(o){ if (o === this.o.orient) return; this.o.orient = o; this.buildSquares(); this.draw(null); }
+  xy(sq){ const f = FILES.indexOf(sq[0]), r = +sq[1]-1; return this.o.orient === 'w' ? [f, 7-r] : [7-f, r]; }
+  sqAt(e){ const b = this.bd.getBoundingClientRect(); const x = Math.floor((e.clientX-b.left)/b.width*8), y = Math.floor((e.clientY-b.top)/b.height*8); if (x<0||y<0||x>7||y>7) return null; return this.o.orient === 'w' ? FILES[x]+(8-y) : FILES[7-x]+(y+1); }
+  /* pos: {sq:{type,color}} */
+  set(pos, opt={}){ this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.sel = null; this.draw(opt.last ? opt.last : null, opt.animate !== false); }
+  setFen(fen, opt={}){ const c = new Chess(fen); const pos = {}; for (const row of c.board()) for (const x of row) if (x) pos[x.square] = { type:x.type, color:x.color }; this.set(pos, opt); }
+  draw(last, animate){
+    $$('.sq', this.sqs).forEach(s => { const sq = s.dataset.sq; s.className = 'sq' + (((FILES.indexOf(sq[0]) + +sq[1]-1) % 2 === 0) ? ' d' : '') + (this.marks[sq] ? ' ' + this.marks[sq] : '') + (this.sel === sq ? ' sel' : ''); $$('.dot', s).forEach(d => d.remove()); });
+    if (this.sel) for (const t of this.o.dests(this.sel)){ const s = $(`[data-sq="${t}"]`, this.sqs); if (s){ const d = document.createElement('i'); d.className = 'dot' + (this.pos[t] ? ' cap' : ''); s.appendChild(d); } }
+    let h = '';
+    for (const [sq, p] of Object.entries(this.pos)){ const [x,y] = this.xy(sq); h += `<div class="p" data-p="${sq}" style="transform:translate(${x*100}%,${y*100}%)">${A.piece(p.type, p.color)}</div>`; }
+    for (const sq of this.stars){ const [x,y] = this.xy(sq); h += `<div class="star" style="transform:translate(${x*100}%,${y*100}%)">${STAR}</div>`; }
+    this.pcs.innerHTML = h;
+    if (last && animate){
+      const el = $(`[data-p="${last.to}"]`, this.pcs);
+      if (el){ const [fx,fy] = this.xy(last.from), [tx,ty] = this.xy(last.to); el.style.transition = 'none'; el.style.transform = `translate(${fx*100}%,${fy*100}%)`; el.getBoundingClientRect(); el.style.transition = 'transform .18s ease-out'; el.style.transform = `translate(${tx*100}%,${ty*100}%)`; }
+    }
+    this.drawArrows();
+  }
+  drawArrows(){
+    const cols = { best:'#1f8a4c', hint:'#b98cff', bad:'#d02a3a', you:'#3fb6ff' };
+    let h = '<defs>' + Object.entries(cols).map(([k,c]) => `<marker id="ah-${k}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('') + '</defs>';
+    for (const a of this.arrowList || []){
+      const [x1,y1] = this.xy(a.from), [x2,y2] = this.xy(a.to);
+      const cx1 = x1+.5, cy1 = y1+.5, cx2 = x2+.5, cy2 = y2+.5; const dx = cx2-cx1, dy = cy2-cy1, L = Math.hypot(dx,dy);
+      const ex = cx2 - dx/L*.32, ey = cy2 - dy/L*.32;
+      h += `<line x1="${cx1}" y1="${cy1}" x2="${ex}" y2="${ey}" stroke="${cols[a.kind]||cols.hint}" stroke-width=".2" stroke-linecap="round" opacity=".85" marker-end="url(#ah-${a.kind||'hint'})"/>`;
+    }
+    this.svg.innerHTML = h;
+  }
+  down(e){
+    const sq = this.sqAt(e); if (!sq) return;
+    const side = this.o.movable();
+    const p = this.pos[sq];
+    if (this.sel && this.sel !== sq && this.o.dests(this.sel).includes(sq)){ this.tryMove(this.sel, sq); return; }
+    if (side && p && p.color === side){
+      this.sel = sq; this.draw(null);
+      this.drag = { sq, x:e.clientX, y:e.clientY, el: $(`[data-p="${sq}"]`, this.pcs), moved:false };
+      try { this.bd.setPointerCapture(e.pointerId); } catch(_){}
+    } else if (this.sel){ this.sel = null; this.draw(null); }
+  }
+  moveP(e){
+    const d = this.drag; if (!d || !d.el) return;
+    if (!d.moved && Math.hypot(e.clientX-d.x, e.clientY-d.y) < 6) return;
+    d.moved = true;
+    const b = this.bd.getBoundingClientRect(); const s = b.width/8;
+    d.el.classList.add('drag');
+    d.el.style.transform = `translate(${(e.clientX-b.left-s/2)/s*100}%,${(e.clientY-b.top-s/2)/s*100}%) scale(1.15)`;
+  }
+  up(e){
+    const d = this.drag; this.drag = null; if (!d) return;
+    if (!d.moved) return;
+    const to = this.sqAt(e);
+    if (to && to !== d.sq && this.o.dests(d.sq).includes(to)) this.tryMove(d.sq, to);
+    else { this.sel = null; this.draw(null); }
+  }
+  cancelDrag(){ if (this.drag){ this.drag = null; this.draw(null); } }
+  async tryMove(from, to){
+    const p = this.pos[from]; this.sel = null;
+    let promo;
+    if (p && p.type === 'p' && (to[1] === '8' || to[1] === '1') && this.o.promo !== false) promo = await this.askPromo(p.color);
+    this.o.onMove(from, to, promo);
+  }
+  askPromo(color){
+    return new Promise(res => {
+      const ov = document.createElement('div'); ov.className = 'promo';
+      ov.innerHTML = `<div>${['q','r','b','n'].map(t => `<button data-t="${t}" aria-label="${E.NAMES[t]}">${A.piece(t, color)}</button>`).join('')}</div>`;
+      ov.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; ov.remove(); res(b.dataset.t); };
+      this.bd.appendChild(ov);
+    });
+  }
+}
+const use3d = () => S.settings.three !== false && !!self.CB_3D && CB_3D.ok();
+// the place you picked, or null to let each coach use their own
+const pickedPlace = () => S.settings.place && S.settings.place !== 'auto' && self.CB_3D && CB_3D.PLACES[S.settings.place] ? S.settings.place : null;
+const placeLabel = (coachId) => { const p = pickedPlace() || (self.CB_3D && CB_3D.COACH_PLACE[coachId]); return p && self.CB_3D ? CB_3D.PLACES[p].label : (COACH[coachId] ? COACH[coachId].place : ''); };
+// how much of a full-screen table the floating bars cover, top and bottom
+const hudOf = (topSel, botSel) => () => { const t = $(topSel), b = $(botSel); return { top: t ? t.getBoundingClientRect().bottom : 0, bottom: b ? innerHeight - b.getBoundingClientRect().top : 0 }; };
+// how much of a full-screen table the panels above and below it cover, worked out from the page itself
+const autoHud = (el) => () => {
+  const kids = el.parentElement ? [...el.parentElement.children] : [], i = kids.indexOf(el);
+  let top = 0; kids.slice(0, i).forEach(k => { const r = k.getBoundingClientRect(); if (r.height) top = Math.max(top, r.bottom); });
+  const after = kids.slice(i + 1).map(k => k.getBoundingClientRect()).filter(r => r.height);
+  return { top, bottom: after.length ? Math.max(0, innerHeight - Math.min(...after.map(r => r.top))) : 0 };
+};
+// the next table flies you in from wherever the camera is now (set just before a game or lesson starts)
+let ARRIVE = false;
+// Picks the real 3D table when the phone can draw it; the flat board otherwise. Every 3D table fills the screen.
+class Board {
+  constructor(el, o){
+    if (use3d()){
+      const opts = Object.assign({ immersive: true, hud: autoHud(el), venue: BGPLACE }, o);
+      if (ARRIVE){
+        ARRIVE = false; opts.arrive = true; document.body.classList.add('arriving');
+        const done = () => document.body.classList.remove('arriving'), prev = opts.onArrive;
+        opts.onArrive = () => { done(); prev && prev(); }; setTimeout(done, 2800);
+      }
+      return new CB_3D.Board3D(el, opts, Board2D);
+    }
+    ARRIVE = false;
+    return new Board2D(el, o);
+  }
+}
+/* the living place behind every menu: the table keeps turning slowly while you pick things */
+let BG = null, BGPLACE = null, BGHUD = null;
+const effectivePlace = (coachId) => pickedPlace() || (self.CB_3D && CB_3D.COACH_PLACE[coachId || (typeof nextCoach === 'function' ? nextCoach().id : 'bully')]) || 'park';
+function backdrop(place){
+  if (!use3d()) return null;
+  BGPLACE = place || BGPLACE || effectivePlace();
+  const el = $('#bg3'); if (!el) return null;
+  if (BG && !BG.impl && BG.host && BG.host.isConnected && (BG.isActive() || !BG.inited)){
+    BG.o.hud = BGHUD;
+    if (BG.inited){ if (W3place() !== BGPLACE) BG.setPlace(BGPLACE); BG.resize(); } else BG.o.venue = BGPLACE;
+    return BG;
+  }
+  BG = new CB_3D.Board3D(el, { backdrop: true, venue: BGPLACE, hud: BGHUD, orient: 'w' }, Board2D);
+  BG.setFen(new Chess().fen(), { animate: false });
+  return BG;
+}
+const W3place = () => BG && BG.o ? BG.o.venue : null;
+let bgQueued = false;
+new MutationObserver(() => {
+  if (bgQueued) return; bgQueued = true;
+  requestAnimationFrame(() => { bgQueued = false; if (use3d() && !$('#main .boardwrap.w3')) backdrop(); });
+}).observe(main, { childList: true });
+function lastOf(ch){ const h = ch.history({ verbose:true }); return h.length ? h[h.length-1] : null; }
+function chessMarks(ch, extra={}){
+  const m = Object.assign({}, extra);
+  const l = lastOf(ch); if (l){ m[l.from] = m[l.from] || 'last'; m[l.to] = m[l.to] || 'last'; }
+  if (ch.inCheck()){ for (const row of ch.board()) for (const x of row) if (x && x.type === 'k' && x.color === ch.turn()) m[x.square] = 'chk'; }
+  return m;
+}
+function destsFn(getChess){ return (sq) => getChess().moves({ square: sq, verbose: true }).map(m => m.to); }
+
+/* ---------------- engine boot ---------------- */
+let ENG = null, engReady = null, engLabel = '';
+function engine(){
+  if (!engReady){
+    engReady = (async () => {
+      const u = new E.UciEngine();
+      try { await u.start(l => { engLabel = l; }); ENG = u; }
+      catch(e){ ENG = new E.MiniEngine(); await ENG.start(); }
+      engLabel = ENG.kind === 'asm' ? 'Stockfish 18' : 'Basic engine';
+      return ENG;
+    })();
+  }
+  return engReady;
+}
+
+/* ---------------- routing ---------------- */
+const cur = { tab:'home', cleanup:null };
+const TABS = [['home','Home','home'],['coaches','Ladder','play'],['train','Learn','train'],['versus','Versus','versus'],['board','Scores','trophy']];
+function paintTabs(){ $('#tabs').innerHTML = TABS.map(([id,l,ic]) => `<button data-tab="${id}" ${cur.tab===id?'aria-current="page"':''}>${A.icon(ic)}${l}</button>`).join(''); }
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) route(b.dataset.tab); });
+$('#gearBtn').innerHTML = A.icon('gear'); $('#gearBtn').onclick = () => settingsSheet();
+function route(tab, ...args){
+  if (cur.cleanup){ try { cur.cleanup(); } catch(e){} cur.cleanup = null; }
+  document.body.classList.remove('imm', 'leaving', 'intro');
+  BGHUD = null;
+  if (TABS.some(t => t[0] === tab)) cur.tab = tab;
+  paintTabs();
+  window.scrollTo(0, 0);
+  (VIEWS[tab] || VIEWS.home)(...args);
+}
+
+/* ---------------- views ---------------- */
+const VIEWS = {};
+function nextCoach(){ return D.COACHES.find(c => coachRec(c.id).unlocked && !coachRec(c.id).w) || D.COACHES.filter(c => coachRec(c.id).unlocked).pop(); }
+function trapToday(){ return D.TRAPS[dayNum() % D.TRAPS.length]; }
+
+/* ---------------- the intro: pick your level and your place, then sit down ---------------- */
+/* the logo: CHESS over BU, a white king and a black rook standing in for the two Ls, then Y */
+const KING_L = 'M0,0H58V-15H44V-23H30L26,-50H33V-59H20V-68H28V-77H20V-85H12V-77H4V-68H12V-59H-1V-50H6L2,-23H0Z';
+const ROOK_L = 'M0,0H58V-15H44V-23H30L26,-46H34V-66H26V-58H20V-66H12V-58H6V-66H-2V-46H6L2,-23H0Z';
+// a loud emblem: a pink blast, a black ribbon with CHESS, and BULLY slammed across it in yellow with a white king and a black rook as the Ls
+const LOGO_Y = '#ffd23f', LOGO_P = '#c8102e', LOGO_K = '#120e17', LOGO_C = '#fff6e4';
+function logoBurst(cx, cy, rx, ry, n){
+  let d = '';
+  for (let i = 0; i < n * 2; i++){
+    const a = Math.PI * i / n - Math.PI / 2, out = i % 2 === 0, j = out ? (1 + .07 * Math.sin(i * 2.3)) : .8;
+    d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rx * j).toFixed(1) + ',' + (cy + Math.sin(a) * ry * j).toFixed(1);
+  }
+  return d + 'Z';
+}
+function logoDefs(id){
+  return `<defs>
+    <linearGradient id="${id}y" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe17a"/><stop offset=".5" stop-color="#f2bd2c"/><stop offset="1" stop-color="#c98a12"/></linearGradient>
+    <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".38" stop-color="#fff" stop-opacity=".12"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="${id}w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f4ead6"/><stop offset="1" stop-color="#cbbd9e"/></linearGradient>
+    <linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a4e66"/><stop offset=".5" stop-color="#2a2333"/><stop offset="1" stop-color="#141019"/></linearGradient>
+    <linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a0"/><stop offset=".5" stop-color="#ffc21a"/><stop offset="1" stop-color="#d97a00"/></linearGradient>
+    <radialGradient id="${id}p" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#e01a35"/><stop offset=".6" stop-color="#c8102e"/><stop offset="1" stop-color="#7a0716"/></radialGradient>
+    <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4142a"/><stop offset=".55" stop-color="#a30a1c"/><stop offset="1" stop-color="#6e0610"/></linearGradient>
+    <linearGradient id="${id}v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset=".55" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+    <pattern id="${id}d" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="4" cy="4" r="1.7" fill="#fff" opacity=".22"/></pattern>
+  </defs>`;
+}
+// CHESS in alternating white and black letters, like the pieces: white with a black edge, black with a white edge
+function chessBW(id, x, y, fs, len, sw, anchor){
+  const t = (ch, i) => i % 2 ? `<tspan fill="#17131f" stroke="#ffffff">${ch}</tspan>` : `<tspan fill="#ffffff" stroke="${LOGO_K}">${ch}</tspan>`;
+  return `<text x="${x}" y="${y}" font-size="${fs}" text-anchor="${anchor}" textLength="${len}" lengthAdjust="spacingAndGlyphs" stroke-width="${sw}" stroke-linejoin="round" paint-order="stroke">${[...'CHESS'].map(t).join('')}</text>`;
+}
+function logoSVG(compact){
+  const F = 'Bungee,Rubik,sans-serif', id = 'lg' + (compact ? 's' : 'b');
+  const crown = (x, y, r, s) => `<g transform="translate(${x},${y}) rotate(${r}) scale(${s})"><path d="M-17,0L-19,-19L-8,-9L0,-24L8,-9L19,-19L17,0Z" fill="url(#${id}c)" stroke="${LOGO_K}" stroke-width="${4 / s}" stroke-linejoin="round"/><path d="M-18,-1H18V6H-18Z" fill="url(#${id}c)" stroke="${LOGO_K}" stroke-width="${4 / s}" stroke-linejoin="round"/><circle cx="0" cy="-12" r="2.6" fill="${LOGO_P}" stroke="${LOGO_K}" stroke-width="${1.6 / s}"/><circle cx="-19" cy="-19" r="2.2" fill="${LOGO_C}"/><circle cx="19" cy="-19" r="2.2" fill="${LOGO_C}"/><circle cx="0" cy="-24" r="2.2" fill="${LOGO_C}"/></g>`;
+  const word = (L) => { // BULLY: B, U, king, rook, Y, with a crooked gold crown on the B
+    const glyph = (fill, stroke, sw) => ['B', 'U', 'Y'].map(ch => `<text x="${L[ch]}" y="${L.base}" font-size="${L.fs}" text-anchor="middle" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" paint-order="stroke"` : ''}>${ch}</text>`).join('');
+    const pc = (d, x, fill, stroke, sw) => `<g transform="translate(${x},${L.base}) scale(${L.s})"><path d="${d}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${sw / L.s}" stroke-linejoin="round"` : ''}/></g>`;
+    let depth = '';
+    for (let k = L.ex; k > 0; k -= 1.5) depth += `<g transform="translate(${(k * .55).toFixed(2)},${k})">${glyph(LOGO_K, LOGO_K, L.sw)}${pc(KING_L, L.l1, LOGO_K, LOGO_K, L.sw)}${pc(ROOK_L, L.l2, LOGO_K, LOGO_K, L.sw)}</g>`;
+    return depth + glyph(`url(#${id}y)`, LOGO_K, L.sw) +
+      `<g class="lgL lgL1">${pc(KING_L, L.l1, LOGO_K, LOGO_K, L.sw)}${pc(KING_L, L.l1, `url(#${id}w)`)}</g>` +
+      `<g class="lgL lgL2">${pc(ROOK_L, L.l2, LOGO_K, LOGO_K, L.sw)}${pc(ROOK_L, L.l2, `url(#${id}b)`, LOGO_Y, 2.6)}</g>` +
+      (L.crown ? `<g class="lgCrown">${crown(...L.crown)}</g>` : '');
+  };
+  if (compact){
+    const L = { fs: 52, base: 60, B: 180, U: 222, Y: 343, l1: 246, l2: 286, s: .62, ex: 4.5, sw: 6, crown: [166, 23, -18, .55] };
+    return `<svg class="logosvg sm" viewBox="0 0 368 74" role="img" aria-label="Chess Bully" font-family="${F}">${logoDefs(id)}${chessBW(id, 2, 60, 46, 154, 6, 'start')}${word(L)}</svg>`;
+  }
+  const L = { fs: 88, base: 202, B: 50, U: 117, Y: 309, l1: 151, l2: 214, s: 1.05, ex: 4.5, sw: 8, crown: [40, 134, -8, .9] };
+  const spark = (x, y, r, c) => `<path class="lgSpark" d="M${x},${y - r}Q${x},${y} ${x + r},${y}Q${x},${y} ${x},${y + r}Q${x},${y} ${x - r},${y}Q${x},${y} ${x},${y - r}Z" fill="${c}" stroke="${LOGO_K}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  // a chessboard lying flat like a table top, seen from a player's seat; CHESS and BULLY stand on it
+  const ZF = 1.32, YH = -329, CY = 561, K = 168, COLS = 8, ROWS = 6;
+  const P = (X, z) => `${(180 + X * K / z).toFixed(1)},${(YH + CY / z).toFixed(1)}`;
+  const zAt = (r) => ZF - (ZF - 1) * r / ROWS;
+  const cell = (X0, X1, z0, z1) => `M${P(X0, z0)}L${P(X1, z0)}L${P(X1, z1)}L${P(X0, z1)}Z`;
+  let squares = '';
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
+    squares += `<path d="${cell(-1 + 2 * c / COLS, -1 + 2 * (c + 1) / COLS, zAt(r), zAt(r + 1))}" fill="${(r + c) % 2 ? '#1a1520' : '#e6dfd1'}"/>`;
+  const zb = ZF * 1.025, zn = .982, fy = (YH + CY / zn).toFixed(1);
+  const oval = (cx, cy, rx, ry) => { let d = ''; for (let i = 0; i < 24; i++){ const t = i / 24 * Math.PI * 2; d += (i ? 'L' : 'M') + (cx + rx * Math.cos(t)).toFixed(1) + ',' + (cy + ry * Math.sin(t)).toFixed(1); } return d + 'Z'; };
+  const board = `<path d="M${P(-1.07, zn)}L${P(1.07, zn)}L${(180 + 1.07 * K / zn).toFixed(1)},${+fy + 7}L${(180 - 1.07 * K / zn).toFixed(1)},${+fy + 7}Z" fill="#7a0716" stroke="${LOGO_K}" stroke-width="3" stroke-linejoin="round"/>` +
+    `<path d="${cell(-1.07, 1.07, zb, zn)}" fill="#c8102e" stroke="${LOGO_K}" stroke-width="3.5" stroke-linejoin="round"/>` + squares +
+    `<path d="${cell(-1, 1, ZF, 1)}" fill="url(#${id}v)"/>` +
+    `<path d="${cell(-1, 1, ZF, 1)}" fill="none" stroke="${LOGO_K}" stroke-width="2.5" stroke-linejoin="round"/>` +
+    `<path d="${oval(180, 116, 150, 7)}" fill="#000" opacity=".35"/><path d="${oval(184, 205, 168, 10)}" fill="#000" opacity=".4"/>`;
+  // CHESS: black and white like the pieces, on its own line above BULLY
+  const chessWord = chessBW(id, 180, 114, 76, 306, 8, 'middle');
+  return `<svg class="logosvg" viewBox="0 46 360 204" role="img" aria-label="Chess Bully" font-family="${F}">${logoDefs(id)}
+    <g class="lgBurst">${board}</g>
+    <g class="lgChess">${chessWord}</g>
+    <g class="lgWord">${word(L)}</g>
+    
+  </svg>`.replace(/\n\s*/g, '');
+}
+const INTRO = { coach: null, color: 'w' };
+const LEVELS = [['new','Never played','Beginner League: learn it all'],['moves','Know the moves','Rookie League'],['casual','Play sometimes','Street League'],['club','Pretty good','Club League'],['pro','Really good','Pro League'],['master','Tournament player','Master Class']];
+const LEAGUE_SUB = ['Never played', 'Know the moves', 'Play sometimes', 'Win most games', 'Really good', 'Play tournaments'];
+const INTRO_LG = { id: null };
+const levelWord = (elo) => elo < 600 ? 'Beginner' : elo < 900 ? 'Easy' : elo < 1150 ? 'Medium' : elo < 1400 ? 'Tough' : elo < 1800 ? 'Hard' : 'Master';
+VIEWS.home = () => {
+  if (!use3d()) return homeFlat();
+  const isNew = !S.nick && !S.level;
+  let coach = INTRO.coach && COACH[INTRO.coach] && coachRec(INTRO.coach).unlocked ? INTRO.coach : nextCoach().id;
+  let level = '';
+  const P = CB_3D.PLACES, order = CB_3D.PLACE_ORDER;
+  const place = () => effectivePlace(coach);
+  document.body.classList.add('intro');
+  let lg = INTRO_LG.id && LEAGUE[INTRO_LG.id] && leagueOpen(LEAGUE[INTRO_LG.id]) ? LEAGUE[INTRO_LG.id] : leagueOf(coach);
+  const rungCards = (l) => l.ids.map((id, i) => { const c = COACH[id], r = coachRec(id), lock = !r.unlocked;
+    return `<button class="cc rung${lock ? ' locked' : ''}${c.boss ? ' boss' : ''}${r.w ? ' beat' : ''}" data-c="${id}" aria-pressed="${id === coach}"><i class="rn">${c.boss ? '5 · BOSS' : i + 1}</i>${r.w ? `<i class="ok">✓</i>` : ''}${av(id, r.w ? 'mad' : 'idle', 'sm')}<b>${esc(c.name)}</b><span class="lv">${lock ? A.icon('lock') + ' Locked' : c.lesson ? 'Lesson ' + c.rung : esc(levelWord(c.elo)) + ' · ' + c.elo}</span></button>`; }).join('');
+  const lgTabs = () => D.LEAGUES.map(l => { const open = leagueOpen(l), n = leagueDone(l);
+    return `<button data-lg="${l.id}" class="${open ? '' : 'locked'}${n === 5 ? ' done' : ''}" aria-pressed="${l.id === lg.id}" style="--lc:${l.color}"><b>${esc(l.short)}</b><small>${open ? n + '/5' : A.icon('lock')}</small></button>`; }).join('');
+  const needsStart = !isNew && !S.ladderStart; let startPick = null;
+  const startCards = D.LEAGUES.map((l, i) => `<button class="cc lvl lgpick" data-start="${l.id}" aria-pressed="false" style="--lc:${l.color}"><b>${esc(l.short)}</b><span class="lv">${esc(LEAGUE_SUB[i])}</span></button>`).join('');
+  const levelCards = LEVELS.map(([k, t, sub]) => `<button class="cc lvl" data-l="${k}" aria-pressed="false"><b>${esc(t)}</b><span class="lv">${esc(sub)}</span></button>`).join('');
+  const placeCards = `<button class="plc" data-p="auto" aria-pressed="${!pickedPlace()}"><img id="autoImg" alt="" src="places/${place()}.jpg"><i class="badge">Coach's spot</i><span id="autoName">${esc(P[CB_3D.COACH_PLACE[coach]] ? P[CB_3D.COACH_PLACE[coach]].label : 'Their own place')}</span></button>` +
+    order.map(id => `<button class="plc" data-p="${id}" aria-pressed="${pickedPlace() === id}"><img alt="" src="places/${id}.jpg" loading="lazy"><span>${esc(P[id].label)}</span></button>`).join('');
+  const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
+  main.innerHTML = `<section class="intro">
+    <div class="introTop" id="introTop">
+      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}Champ</span>` : ''}<span class="chip fire">${A.icon('flame')}${S.streak || 0}</span><span class="chip resp">${A.icon('fist')}${S.respect.toLocaleString()}</span><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gear')}</button></div>
+      <h1 class="biglogo">${logoSVG()}</h1><p class="tagline" id="quote">Sit down. Get roasted. Get good.</p><p class="here" id="hereTag"></p></div>
+    <div class="gap"></div>
+    <div class="introPanel" id="introPanel">
+      ${isNew ? `<div class="step"><span class="num">1</span>How good are you?</div>` : needsStart ? `<div class="step"><span class="num">1</span>Pick your league</div>` : `<div class="step lgstep"><span class="num">1</span><div class="lgseg" id="lgSeg">${lgTabs()}</div></div>`}
+      <div class="strip${isNew || needsStart ? ' grid6' : ''}" id="lvlStrip">${isNew ? levelCards : needsStart ? startCards : rungCards(lg)}</div>
+      <div class="step"><span class="num">2</span>Pick where you wanna be</div>
+      <div class="strip" id="plStrip">${placeCards}</div>
+      <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
+      ${isNew ? '' : `<div class="extras6"><button class="xb" id="todayBtn">${A.icon('flame')}<span>Today ${qDone}/3</span></button><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="board">${A.icon('board')}<span>Scores</span></button><button class="xb" data-go="facts">${A.icon('trophy')}<span>Stories</span></button><button class="xb" data-go="rehab">${A.icon('back')}<span>Mistakes${due ? ' ' + due : ''}</span></button></div>`}
+    </div></section>`;
+  BGHUD = hudOf('#introTop', '#introPanel');
+  const paint = () => {
+    $('#hereTag').textContent = P[place()].label;
+    if (!needsStart) $$('#lvlStrip .cc').forEach(b => b.setAttribute('aria-pressed', isNew ? b.dataset.l === level : b.dataset.c === coach));
+    const own = CB_3D.COACH_PLACE[coach] || 'park', pk = pickedPlace() === own ? 'auto' : (pickedPlace() || 'auto');
+    $$('#plStrip .plc').forEach(b => { b.hidden = b.dataset.p === own; b.setAttribute('aria-pressed', pk === b.dataset.p); });
+    $('#autoImg').src = `places/${own}.jpg`; $('#autoName').textContent = P[own].label;
+    if (needsStart){ $$('#lvlStrip [data-start]').forEach(b => b.setAttribute('aria-pressed', b.dataset.start === startPick)); $('#sitBtn').textContent = startPick ? `Start in the ${LEAGUE[startPick].name}` : 'Pick a league'; $('#sitBtn').disabled = !startPick; }
+    else if (!isNew){ $("#quote").textContent = '"' + pick(COACH[coach].intro) + '"'; $('#sitBtn').textContent = COACH[coach].lesson ? `Start lesson ${COACH[coach].rung} with ${COACH[coach].name}` : `Sit down with ${COACH[coach].name}`; }
+    else { $('#sitBtn').textContent = level === 'new' ? 'Start lesson one' : 'Sit down'; $('#sitBtn').disabled = !level; }
+    backdrop(place());
+  };
+  const bindRungs = () => $$('#lvlStrip .cc').forEach(b => b.onclick = () => {
+    if (needsStart){ startPick = b.dataset.start; coach = LEAGUE[startPick].ids[0]; SND.tap && SND.tap(); paint(); return; }
+    if (isNew){ level = b.dataset.l; SND.tap && SND.tap(); paint(); return; }
+    const id = b.dataset.c; if (!coachRec(id).unlocked){ const i = D.COACHES.findIndex(c => c.id === id); toast(`Beat ${D.COACHES[i - 1].name} to unlock`); return; }
+    coach = INTRO.coach = id; paint();
+  });
+  bindRungs();
+  $$('#lgSeg [data-lg]').forEach(b => b.onclick = () => {
+    const l = LEAGUE[b.dataset.lg];
+    if (!leagueOpen(l)){ const prev = D.LEAGUES[D.LEAGUES.indexOf(l) - 1]; toast(`Beat ${COACH[prev.ids[4]].name}, the ${prev.short} boss, to move up`); return; }
+    lg = l; INTRO_LG.id = l.id; SND.tap && SND.tap();
+    $$('#lgSeg [data-lg]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    $('#lvlStrip').innerHTML = rungCards(l); bindRungs();
+    const pickable = l.ids.filter(id => coachRec(id).unlocked);
+    coach = INTRO.coach = pickable.find(id => !coachRec(id).w) || pickable[pickable.length - 1];
+    paint(); $('#lvlStrip').scrollLeft = 0;
+  });
+  if ($('#champChip')) $('#champChip').onclick = () => toast('You beat The Kingmaker. You are the Champ.');
+  $$('#plStrip .plc').forEach(b => b.onclick = () => { S.settings.place = b.dataset.p; save(); paint(); });
+  $$('#colSeg button').forEach(b => b.onclick = () => { INTRO.color = b.dataset.v; $$('#colSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  if ($('#todayBtn')) $('#todayBtn').onclick = todaySheet;
+  $('#introGear').onclick = () => settingsSheet();
+  bindGo();
+  $('#sitBtn').onclick = () => {
+    if (needsStart){ if (!startPick) return; coach = startAt(D.COACHES.indexOf(COACH[LEAGUE[startPick].ids[0]])); INTRO.coach = coach; INTRO_LG.id = startPick; }
+    if (isNew){
+      if (!level) return;
+      S.level = level;
+      coach = startLadder(level); INTRO.coach = coach; INTRO_LG.id = COACH[coach].league;
+      if (level === 'club' || level === 'pro' || level === 'master'){ S.settings.radar = false; S.settings.pause = false; }
+      save(); markActive(); boardSync();
+    }
+    BGPLACE = place();
+    document.body.classList.add('leaving');
+    setTimeout(() => {
+      ARRIVE = true;
+      route('coaches'); coachGame(coach, INTRO.color);
+    }, 420);
+  };
+  paint();
+  // keep the chosen cards in view
+  ['#lvlStrip', '#plStrip'].forEach(id => { const st = $(id), b = st && $('[aria-pressed=true]', st); if (!b) return;
+    const x = b.getBoundingClientRect().left - st.getBoundingClientRect().left + st.scrollLeft; // where the card sits inside its strip
+    st.scrollLeft = Math.max(0, x - 12); });
+};
+function todaySheet(){
+  const qs = quests(); const nt = nextTitle(); const prevT = [...D.TITLES].reverse().find(x => x[0] <= S.respect);
+  const pct = nt ? Math.round((S.respect - prevT[0]) / (nt[0] - prevT[0]) * 100) : 100;
+  const today = dayKey(), week = Array.from({length:7}, (_, i) => addDays(today, i-6));
+  sheet(`<div class="row"><div class="grow"><p class="small mute">${esc(S.nick || 'Rookie')}</p><h2>${esc(title())}</h2></div><b>${S.respect.toLocaleString()}</b></div>
+    <div class="bar" style="margin-top:8px"><i style="width:${pct}%"></i></div>
+    <p class="small mute" style="margin-top:6px">${nt ? `${(nt[0]-S.respect).toLocaleString()} respect to ${esc(nt[1])}` : 'Top title. The whole block knows you.'}</p>
+    <h3 style="margin-top:16px">Today's hustle</h3>
+    ${qs.map(q => { const p = Math.min(q.need, S.quests.prog[q.id]||0); const ok = p >= q.need; return `<div class="quest"><span class="tick ${ok?'on':''}">${ok?'✓':''}</span><span class="grow">${esc(q.text)}</span><span class="small mute">${p}/${q.need}</span></div>`; }).join('')}
+    <p class="small mute">Finish all three for a 30 respect sweep bonus.</p>
+    <div class="row" style="margin-top:14px"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flame')}${S.streak} days</span></div>
+    <div class="week" style="margin-top:10px">${week.map(d => `<span><i class="${S.days.includes(d)?'on':''}"></i>${['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()]}</span>`).join('')}</div>
+    <button class="btn ghost full sm" style="margin-top:14px" id="tdRemind">Set a daily reminder</button>
+    <button class="btn pink full" style="margin-top:8px" id="tdOk">Back to the table</button>`, (el, close) => {
+      $('#tdRemind', el).onclick = () => { close(); remindSheet(); };
+      $('#tdOk', el).onclick = close;
+    });
+}
+function homeFlat(){
+  const nc = nextCoach(); const qs = quests(); const due = dueBlunders().length;
+  const nt = nextTitle(); const prevT = [...D.TITLES].reverse().find(x => x[0] <= S.respect);
+  const pct = nt ? Math.round((S.respect - prevT[0]) / (nt[0] - prevT[0]) * 100) : 100;
+  const today = dayKey();
+  const week = Array.from({length:7}, (_, i) => addDays(today, i-6));
+  const done = qs.filter(q => (S.quests.prog[q.id]||0) >= q.need).length;
+  main.innerHTML = `
+  <div class="card hero">
+    ${use3d() ? `<button class="pv3btn" data-go="pregame" data-id="${nc.id}" aria-label="Play ${esc(nc.name)}"><div class="boardwrap" id="pv3"></div><span class="pvtag">${esc(placeLabel(nc.id))}</span></button><button class="btn ghost full" data-go="places" style="margin:-4px 0 12px">Pick your place: ${CB_3D.PLACE_ORDER.length} real places</button>` : ''}
+    <div class="row">${av(nc.id, 'smug', 'lg')}<div class="grow"><p class="small mute">${esc(nc.place)}</p><h2>${esc(nc.name)}</h2><p class="small mute">${esc(nc.skill)}</p></div></div>
+    <p style="margin:12px 0;font-weight:500">"${esc(pick(nc.intro))}"</p>
+    <button class="btn pink full" data-go="pregame" data-id="${nc.id}">Play ${esc(nc.name)}</button>
+  </div>
+  <div class="card">
+    <div class="row"><div class="grow"><p class="small mute">${esc(S.nick || 'Rookie')}</p><h3>${esc(title())}</h3></div><b>${S.respect.toLocaleString()}</b></div>
+    <div class="bar" style="margin-top:8px"><i style="width:${pct}%"></i></div>
+    <p class="small mute" style="margin-top:6px">${nt ? `${(nt[0]-S.respect).toLocaleString()} respect to ${esc(nt[1])}` : 'Top title. The whole block knows you.'}</p>
+  </div>
+  <div class="card">
+    <div class="row"><h3 class="grow">Today's hustle</h3><span class="tag">${done}/3</span></div>
+    ${qs.map(q => { const p = Math.min(q.need, S.quests.prog[q.id]||0); const ok = p >= q.need; return `<div class="quest"><span class="tick ${ok?'on':''}">${ok?'✓':''}</span><span class="grow">${esc(q.text)}</span><span class="small mute">${p}/${q.need}</span></div>`; }).join('')}
+    <p class="small mute" style="margin-top:6px">Finish all three for a 30 respect sweep bonus.</p>
+  </div>
+  <div class="grid2">
+    <button class="tile" data-go="trap"><span class="small mute">Trap of the day</span><span class="big">${esc(trapToday().name)}</span><span class="small">${S.traps[today] ? 'Cracked today' : 'Learn it in a minute'}</span></button>
+    <button class="tile" data-go="rehab">${av('ex','smug','sm')}<span class="big">Blunder rehab</span><span class="small">${due ? `${due} waiting for you` : 'Nothing due. Shocking.'}</span></button>
+  </div>
+  <div class="card">
+    <div class="row"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flame')}${S.streak} days</span></div>
+    <div class="week" style="margin-top:10px">${week.map(d => `<span><i class="${S.days.includes(d)?'on':''}"></i>${['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()]}</span>`).join('')}</div>
+    <button class="btn ghost full sm" style="margin-top:12px" data-remind>Set a daily reminder</button>
+  </div>`;
+  if ($('#pv3')){ const pv = new CB_3D.Board3D($('#pv3'), { coach: nc.id, venue: pickedPlace(), preview: true, orient: 'w' }, Board2D); pv.setFen(new Chess().fen(), { animate: false }); pv.mood('smug'); }
+  bindGo();
+  $('[data-remind]').onclick = remindSheet;
+}
+function bindGo(root=main){
+  $$('[data-go]', root).forEach(b => b.onclick = () => {
+    const g = b.dataset.go;
+    if (g === 'pregame') pregame(b.dataset.id);
+    else if (g === 'trap') trapView();
+    else if (g === 'facts') factsView();
+    else if (g === 'rehab') rehabView();
+    else route(g);
+  });
+}
+
+VIEWS.places = () => {
+  if (!use3d()){ main.innerHTML = backHead('Places', 'home') + `<div class="card"><p>Places need the 3D table. Turn on 3D table in Settings, or try a newer phone.</p></div>`; bindBack('home'); return; }
+  const order = CB_3D.PLACE_ORDER, P = CB_3D.PLACES;
+  const owner = Object.fromEntries(Object.entries(CB_3D.COACH_PLACE).map(([c, p]) => [p, c]));
+  let i = Math.max(0, order.indexOf(pickedPlace() || 'park'));
+  main.innerHTML = backHead('Places', 'home') + `
+    <div class="hudcard" id="plTop"><p class="small" id="plSub"></p><h2 id="plName"></h2><p class="small" id="plPick"></p></div>
+    <div class="boardwrap" id="bw"></div>
+    <div class="imm-bottom" id="plBot"><p class="small" style="text-align:center;margin:0 0 6px">Drag to look around. Pinch to lean in.</p>
+      <div class="row" style="gap:8px"><button class="btn ghost" id="plPrev" aria-label="Previous place">${A.icon('back')}</button><button class="btn pink grow" id="plUse">Play here</button><button class="btn ghost" id="plNext" aria-label="Next place" style="transform:scaleX(-1)">${A.icon('back')}</button></div>
+      <button class="btn ghost full sm" id="plAuto" style="margin-top:8px">Let each coach pick</button></div>`;
+  bindBack('home');
+  const board = new Board($('#bw'), { venue: order[i], immersive: true, hud: hudOf('#plTop', '#plBot'), orient: 'w' });
+  board.setFen(new Chess().fen(), { animate: false });
+  const show = () => {
+    const id = order[i], c = owner[id] && COACH[owner[id]];
+    $('#plName').textContent = P[id].label;
+    $('#plSub').textContent = `${i + 1} of ${order.length} · ${c ? c.name + "'s spot" : 'Open to everyone'}`;
+    const mine = pickedPlace();
+    $('#plPick').textContent = mine === id ? 'You play here now' : mine ? 'You play at: ' + P[mine].label : 'Right now each coach picks their own place';
+    $('#plUse').textContent = mine === id ? 'Playing here' : 'Play here';
+  };
+  const go = (d) => { i = (i + d + order.length) % order.length; board.setPlace && board.setPlace(order[i]); show(); };
+  $('#plPrev').onclick = () => go(-1); $('#plNext').onclick = () => go(1);
+  $('#plUse').onclick = () => { S.settings.place = order[i]; save(); show(); toast('All your games are here now'); };
+  $('#plAuto').onclick = () => { S.settings.place = 'auto'; save(); show(); toast('Each coach plays at their own place'); };
+  show();
+};
+
+VIEWS.coaches = () => {
+  main.innerHTML = `<h1 style="margin:8px 0 4px">The ladder</h1><p class="mute">Six leagues, five rivals each. Beat them in order, beat the boss to move up, and beat The Kingmaker to be the Champ.</p>` +
+  (S.champ ? `<div class="card champcard">${A.icon('trophy')}<b>You are the Champ.</b><span class="small mute">Every rival on the ladder has lost to you.</span></div>` : '') +
+  D.LEAGUES.map(l => `<h2 class="lghead" style="--lc:${l.color}">${esc(l.name)}<small>${leagueDone(l)}/5 beaten</small></h2>` + l.ids.map(id => { const c = COACH[id], i = D.COACHES.indexOf(c), r = coachRec(id); const lock = !r.unlocked;
+    return `<div class="card"><button class="coachcard ${lock?'locked':''}" data-c="${c.id}">${av(c.id, r.w ? 'mad' : 'idle')}
+      <div class="grow"><div class="row" style="gap:6px"><h3>${esc(c.name)}</h3>${c.boss ? `<span class="bosstag">Boss</span>` : ''}${lock ? A.icon('lock') : ''}${r.w ? '<span class="small" style="color:#7fbf3f">✓ Beaten</span>' : ''}</div>
+      <p class="small mute">${esc(c.place)} · ${c.lesson ? 'Lesson ' + c.rung : 'about ' + c.elo + ' rating'}</p><p class="small"><b>Teaches:</b> ${esc(c.skill)}</p>
+      <p class="small mute">${lock ? `Beat ${esc(D.COACHES[i-1].name)} to unlock` : `Record ${r.w}-${r.l}${r.d ? '-' + r.d : ''}`}</p></div></button></div>`; }).join('')).join('');
+  $$('[data-c]').forEach(b => b.onclick = () => { const id = b.dataset.c;
+    if (!coachRec(id).unlocked){ toast(`Beat ${D.COACHES[D.COACHES.indexOf(COACH[id]) - 1].name} first`); return; } pregame(id); });
+};
+
+function pregame(id){
+  if (COACH[id] && COACH[id].lesson) return lessonRung(id);
+  const c = COACH[id]; const r = coachRec(id);
+  const lastBl = (S.games.filter(g => g.coach === id).pop() || {}).blunders;
+  const memory = lastBl ? c.memory.replace('{n}', lastBl) : pick(c.intro);
+  let color = 'w';
+  sheet(`<div class="row">${av(id, 'talk', 'lg')}<div class="grow"><h2>${esc(c.name)}</h2><p class="small mute">${esc(c.blurb)}</p></div></div>
+    <div class="bubble" style="margin:14px 0 14px 8px">${esc(memory)}</div>
+    <p class="small mute">Play as</p><div class="seg" id="colSeg"><button aria-pressed="true" data-v="w">White</button><button aria-pressed="false" data-v="b">Black</button><button aria-pressed="false" data-v="r">Random</button></div>
+    ${c.play.clock ? '<p class="small"><b>Blitz:</b> you get 5 minutes plus 3 seconds a move. He moves instantly.</p>' : ''}
+    <p class="small mute">Win: +${c.reward} respect${S.streak > 1 ? ` · ${S.streak}-day streak bonus` : ''}</p>
+    <button class="btn pink full" id="goBtn" style="margin-top:10px">Let's go</button>`, (el, close) => {
+      speak(c, memory);
+      $$('#colSeg button', el).forEach(b => b.onclick = () => { color = b.dataset.v; $$('#colSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      $('#goBtn', el).onclick = () => { close(); const col = color === 'r' ? (Math.random() < .5 ? 'w' : 'b') : color; BGPLACE = effectivePlace(id); route('coaches'); ARRIVE = true; coachGame(id, col); };
+    });
+}
+
+/* ---------------- coach game ---------------- */
+let END_GAME = null; // lets the test page end a coach game
+function coachGame(id, userColor){
+  if (COACH[id] && COACH[id].lesson) return lessonRung(id);
+  const c = COACH[id];
+  const G = { c, ch: new Chess(), user: userColor, recs: [], s1p: null, s1: null, busy: false, over: false, pausing: null, clock: c.play.clock ? 300000 : 0, tick: null, takebacks: 0 };
+  main.innerHTML = `
+    <div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><h3 class="grow">${esc(c.name)}</h3><span class="load" id="engLoad"><span class="spin"></span> Waking the coach</span>${G.clock ? '<span class="clock" id="clk">5:00</span>' : ''}</div>
+    <div class="coachbar" id="cbar">${av(id, 'idle')}<div class="bubble" id="bub">${esc(pick(c.intro))}</div></div>
+    ${S.settings.eval ? '<div class="evalbar"><i id="evi" style="width:50%"></i></div>' : ''}
+    <div class="boardwrap" id="bw"></div>
+    ${(S.tapHints || 0) < 3 ? `<div class="taphint" id="tapHint">${A.icon('play')}<span>Tap one of your pieces, then tap where it goes</span></div>` : ''}
+    <div class="movelist imm-bottom" id="ml"></div>
+    <div class="gbar" id="gbar"><button class="btn ghost" id="hintBtn">Hint</button><button class="btn ghost" id="tbBtn">Take back</button><button class="btn ghost" id="radBtn">Radar ${S.settings.radar ? 'on' : 'off'}</button><button class="btn ghost" id="resBtn">Resign</button></div>
+    <div id="pauseBar"></div>`;
+  const board = new Board($('#bw'), { coach: id, venue: pickedPlace(), captures: true, immersive: true, hud: hudOf(S.settings.eval ? '.evalbar' : '#cbar', '#ml'), orient: userColor, movable: () => (!G.busy && !G.over && !G.pausing && G.ch.turn() === G.user) ? G.user : null, dests: destsFn(() => G.ch), onMove: (f, t, p) => userMove(f, t, p),
+    onSelect: (sq, why) => { const h = $('#tapHint span'); if (!h) return;
+      h.textContent = sq ? 'Now tap a glowing dot to move it there' : why === 'notYours' ? `Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces first` : 'Tap one of your pieces, then tap where it goes'; } });
+  G.board = board;
+  const say = (mood, line, fact, cls) => {
+    $('#cbar').innerHTML = av(id, mood) + `<div class="bubble" id="bub">${cls ? `<span class="cls ${cls}">${clsName(cls)}</span>` : ''}<b>${esc(line)}</b>${fact ? `<span class="fact">${esc(fact)}</span>` : ''}</div>`;
+    const bar = $('#cbar'); bar.classList.remove('talk'); void bar.offsetWidth; bar.classList.add('talk');
+    speak(c, line + (fact ? ' ' + fact : ''));
+    if (board.mood) board.mood(mood, 1200 + line.length * 45);
+  };
+  const radar = () => S.settings.radar && G.ch.turn() === G.user ? Object.fromEntries(E.hanging(G.ch, G.user).map(h => [h.square, 'danger'])) : {};
+  const paint = (opt={}) => {
+    board.setFen(G.ch.fen(), { last: lastOf(G.ch), marks: chessMarks(G.ch, radar()), arrows: opt.arrows || [], animate: opt.animate !== false });
+    $('#ml').innerHTML = G.ch.history().map((s, i) => { const rec = G.recs.find(r => r.ply === i); return `<span class="${rec ? 'm-' + rec.cls : ''}">${i%2===0 ? (i/2+1) + '.' : ''}${esc(s)}</span>`; }).join('');
+    const ml = $('#ml'); ml.scrollLeft = ml.scrollWidth;
+  };
+  paint();
+  cur.cleanup = () => { G.over = true; clearInterval(G.tick); ENG && ENG.stop(); };
+  $('#backBtn').onclick = async () => { if (G.over || G.ch.history().length < 2 || await confirmSheet('Leave this game? It counts as a loss.', 'Leave', 'Stay')){ if (!G.over && G.ch.history().length >= 2) finish('l', 'You walked away.'); else route('coaches'); } };
+  $('#radBtn').onclick = () => { S.settings.radar = !S.settings.radar; save(); $('#radBtn').textContent = 'Radar ' + (S.settings.radar ? 'on' : 'off'); paint({ animate:false }); if (S.settings.radar) toast('Danger radar: red squares are pieces you could lose'); };
+  $('#resBtn').onclick = async () => { if (!G.over && await confirmSheet('Resign this game?', 'Resign', 'Keep playing')) finish('l', 'You resigned.'); };
+  $('#hintBtn').onclick = async () => {
+    if (G.over || G.ch.turn() !== G.user || G.busy) return;
+    G.busy = true; $('#hintBtn').disabled = true;
+    const fen = G.ch.fen();
+    const res = await analysisFor(fen);
+    G.busy = false; $('#hintBtn').disabled = false;
+    if (G.ch.fen() !== fen || !res.lines[0]) return;
+    const u = res.lines[0].uci; addRespect(-2);
+    paint({ arrows: [{ from: u.slice(0,2), to: u.slice(2,4), kind: 'hint' }], animate: false });
+    say('smug', pick(c.hint), `Try ${E.sanOf(fen, u)}.`);
+  };
+  $('#tbBtn').onclick = () => takeBack();
+
+  function analysisFor(fen){
+    if (G.s1fen === fen && G.s1p){ setTimeout(() => ENG && ENG.stop(), 900); return G.s1p; }
+    return ENG.analyse(fen, { depth: 12, multipv: 2, movetime: 1500 });
+  }
+  function startClock(){
+    if (!G.clock) return;
+    clearInterval(G.tick);
+    let t0 = Date.now();
+    G.tick = setInterval(() => {
+      if (G.over || G.pausing || G.ch.turn() !== G.user){ t0 = Date.now(); return; }
+      const now = Date.now(); G.clock -= now - t0; t0 = now;
+      const el = $('#clk'); if (!el) return;
+      const s = Math.max(0, Math.ceil(G.clock/1000)); el.textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; el.classList.toggle('low', s <= 30);
+      if (G.clock <= 0){ clearInterval(G.tick); finish('l', 'Out of time.'); }
+    }, 200);
+  }
+  function userTurn(){
+    if (G.over) return;
+    paint({ animate: false });
+    G.s1fen = G.ch.fen();
+    G.s1p = ENG.analyse(G.s1fen, { depth: 12, multipv: 2, movetime: 2500 });
+    G.s1p.then(r => { if (S.settings.eval && $('#evi') && r.lines[0]) $('#evi').style.width = E.wp(r.lines[0].cp) + '%'; });
+  }
+  async function userMove(from, to, promo){
+    if (G.busy || G.over) return;
+    const fenBefore = G.ch.fen();
+    let mv; try { mv = G.ch.move({ from, to, promotion: promo || 'q' }); } catch(e){ paint({ animate:false }); return; }
+    G.busy = true;
+    if ($('#tapHint')){ $('#tapHint').remove(); S.tapHints = (S.tapHints || 0) + 1; save(); }
+    if (G.clock) G.clock += 3000;
+    (mv.captured ? SND.cap : SND.move)(); if (G.ch.inCheck()) SND.check();
+    paint();
+    if (board.mood) board.mood('think', 6000);
+    const uci = mv.from + mv.to + (mv.promotion || '');
+    ENG.stop();
+    const s1 = (G.s1fen === fenBefore && G.s1p) ? await G.s1p : await ENG.analyse(fenBefore, { depth: 10, multipv: 2, movetime: 800 });
+    if (G.over) return;
+    const fenAfter = G.ch.fen();
+    let s2;
+    if (G.ch.isGameOver()) s2 = { lines: G.ch.isCheckmate() ? [{ uci:'', cp: -E.MATE, mate: 0, pv: [] }] : [{ uci:'', cp:0, mate:null, pv:[] }] };
+    else s2 = await ENG.analyse(fenAfter, { depth: Math.max(10, c.play.depth), multipv: Math.max(2, c.play.K), movetime: 1800 });
+    if (G.over) return;
+    const j = E.judge(fenBefore, uci, s1, s2);
+    const fact = E.explain(fenBefore, uci, s1, s2, j);
+    G.recs.push({ ply: G.ch.history().length - 1, san: mv.san, cls: j.cls, loss: j.loss, best: j.bestUci ? E.sanOf(fenBefore, j.bestUci) : '', fen: fenBefore });
+    const moodBy = { best:'mad', great:'mad', good:'idle', inacc:'smug', mistake:'happy', blunder:'happy' };
+    const lineBy = { best:c.best, great:c.great, good:c.good, inacc:c.inacc, mistake:c.mistake, blunder:c.blunder };
+    if (j.cls === 'great' || j.cls === 'best'){ SND.good(); if (j.cls === 'great') addRespect(5, 'great move'); }
+    if (j.cls === 'blunder' || j.cls === 'mistake'){
+      SND.bad();
+      const th = E.theme(fenBefore, uci, s2, s1);
+      S.themes[th] = (S.themes[th] || 0) + 1;
+      if (j.bestUci && j.loss >= 15) remember({ fen: fenBefore, best: j.bestUci, bestSan: E.sanOf(fenBefore, j.bestUci), played: mv.san, theme: th, coach: id, bestCp: j.bestCp });
+    }
+    const showLine = j.cls !== 'good' || Math.random() < .5;
+    if (showLine || G.ch.isGameOver()) say(moodBy[j.cls], pick(lineBy[j.cls]), fact, j.cls);
+    paint();
+    if (G.ch.isGameOver()){ G.busy = false; return endCheck(); }
+    if (j.cls === 'blunder' || j.cls === 'mistake'){
+      paint({ arrows: j.bestUci ? [{ from: j.bestUci.slice(0,2), to: j.bestUci.slice(2,4), kind: 'best' }] : [], animate: false });
+      if (S.settings.pause && j.cls === 'blunder'){
+        G.pausing = true;
+        $('#pauseBar').innerHTML = `<div class="row" style="margin-top:10px"><button class="btn yel grow" id="pTb">Take it back</button><button class="btn ghost grow" id="pGo">Play on</button></div><p class="small mute">The green arrow shows the better move.</p>`;
+        await new Promise(res => { $('#pTb').onclick = () => { G.pausing = 'tb'; res(); }; $('#pGo').onclick = () => { G.pausing = 'go'; res(); }; });
+        $('#pauseBar').innerHTML = '';
+        const choice = G.pausing; G.pausing = null;
+        if (choice === 'tb'){ G.busy = false; takeBack(true); return; }
+      }
+    }
+    await coachMove(s2);
+  }
+  function bookMove(){
+    const book = c.play.book && D.BOOK[c.play.book];
+    if (!book || G.user === 'w') return null;
+    const mine = G.ch.history().filter((_, i) => i % 2 === 0);
+    for (const line of book){
+      if (mine.length >= line.length) continue;
+      if (!mine.every((s, i) => s === line[i])) continue;
+      const nx = line[mine.length];
+      try { const t = new Chess(G.ch.fen()); const m = t.move(nx); if (m.san.includes('Qxf7') && !m.san.includes('#')) continue; return m.from + m.to + (m.promotion || ''); } catch(e){}
+    }
+    return null;
+  }
+  async function coachMove(s2){
+    if (G.over) return;
+    const t0 = Date.now();
+    const fen = G.ch.fen();
+    let uci = bookMove() || E.pickMove(fen, s2.lines, c.play);
+    if (G.recs.length === 0 && G.user === 'b' && !uci) uci = E.pickMove(fen, s2.lines, c.play);
+    await sleep(Math.max(0, c.play.ms + Math.random()*300 - (Date.now() - t0)));
+    if (G.over) return;
+    let mv; try { mv = G.ch.move(E.uciToObj(uci)); } catch(e){ const ms = G.ch.moves({ verbose:true }); mv = G.ch.move(ms[0]); }
+    (mv.captured ? SND.cap : SND.move)(); if (G.ch.inCheck()) SND.check();
+    if (c.id === 'sarge' && !G.ch.isGameOver()){
+      const hs = E.hanging(G.ch, G.user);
+      if (hs.length) say('mad', 'RECRUIT!', `Your ${E.NAMES[hs[0].type]} on ${hs[0].square} is under attack and not properly guarded.`);
+    }
+    if (mv.captured && Math.random() < .5 && c.id !== 'sarge') say('happy', pick(['Mine now.', 'Yoink.', 'Thank you very much.', 'I\'ll take that.']), `Took your ${E.NAMES[mv.captured]} on ${mv.to}.`);
+    G.busy = false;
+    paint();
+    if (G.ch.isGameOver()) return endCheck();
+    userTurn();
+  }
+  function takeBack(fromPause){
+    if (G.over || G.busy) return;
+    const h = G.ch.history().length;
+    if (!h) return;
+    const plies = fromPause ? 1 : (G.ch.turn() === G.user ? 2 : 1);
+    if (h < plies || (!fromPause && G.ch.turn() !== G.user)) return;
+    for (let i=0;i<plies;i++) G.ch.undo();
+    const lim = G.ch.history().length;
+    G.recs = G.recs.filter(r => r.ply < lim);
+    G.takebacks++;
+    if (S.respect >= 3) addRespect(-3);
+    say('smug', pick(c.takeback), '');
+    if (G.ch.turn() !== G.user){ G.busy = true; ENG.analyse(G.ch.fen(), { depth: Math.max(10, c.play.depth), multipv: c.play.K, movetime: 1500 }).then(coachMove); }
+    else userTurn();
+  }
+  function endCheck(){
+    const ch = G.ch;
+    if (ch.isCheckmate()) finish(ch.turn() === G.user ? 'l' : 'w', 'Checkmate.');
+    else if (ch.isStalemate()) finish('d', 'Stalemate.');
+    else if (ch.isThreefoldRepetition()) finish('d', 'Same position three times.');
+    else if (ch.isInsufficientMaterial()) finish('d', 'Not enough pieces left to mate.');
+    else finish('d', 'Draw.');
+  }
+  END_GAME = finish;
+  function finish(res, why){
+    if (G.over) return; G.over = true; clearInterval(G.tick);
+    const r = coachRec(id);
+    const accs = G.recs.map(x => E.moveAcc(x.loss)); const acc = accs.length ? Math.round(accs.reduce((a,b)=>a+b,0)/accs.length) : 0;
+    const cnt = k => G.recs.filter(x => x.cls === k).length;
+    const bl = cnt('blunder'), mi = cnt('mistake'), bestN = cnt('best') + cnt('great');
+    let earn = 5 + bestN;
+    if (res === 'w'){ r.w++; S.wins++; earn += c.reward * (1 + 0.05 * Math.min(S.streak, 10)) + rungBeaten(id); }
+    else if (res === 'd'){ r.d++; earn += c.reward / 2; } else r.l++;
+    if (acc >= 80 && G.recs.length >= 8) earn += 15;
+    S.games.push({ coach: id, res, acc, blunders: bl, date: dayKey(), moves: G.ch.history().length });
+    S.games = S.games.slice(-60);
+    questProgress('game');
+    save();
+    addRespect(earn, res === 'w' ? 'win' : res === 'd' ? 'draw' : 'effort');
+    (res === 'w' ? SND.win : SND.lose)();
+    if (res === 'w') confetti();
+    const line = pick(res === 'w' ? c.lose : res === 'd' ? c.draw : c.win);
+    speak(c, line);
+    const worst = [...G.recs].sort((a,b) => b.loss - a.loss)[0];
+    sheet(`<div class="row">${av(id, res === 'w' ? 'mad' : 'happy', 'lg')}<div class="grow"><h2>${res === 'w' ? 'You won!' : res === 'd' ? 'Draw' : 'You lost'}</h2><p class="small mute">${esc(why)}</p></div></div>
+      <div class="bubble" style="margin:12px 0 12px 8px">${esc(line)}</div>
+      <div class="row"><div class="stat"><b>${acc}%</b><span>Accuracy</span></div><div class="stat"><b>${bestN}</b><span>Best moves</span></div><div class="stat"><b>${mi}</b><span>Mistakes</span></div><div class="stat"><b>${bl}</b><span>Blunders</span></div></div>
+      ${worst && worst.loss >= 15 ? `<p class="small" style="margin-top:12px"><b>Biggest slip:</b> ${esc(worst.san)}. Better was ${esc(worst.best)}. It's saved in your Blunder rehab.</p>` : ''}
+      <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-a="home">Done</button><button class="btn pink grow" data-a="again">Rematch</button></div>`,
+      (el, close, ov) => { ov.dataset.sticky = 1; el.querySelector('[data-a=home]').onclick = () => { close(); route('coaches'); }; el.querySelector('[data-a=again]').onclick = () => { close(); coachGame(id, G.user === 'w' ? 'b' : 'w'); }; });
+  }
+
+  engine().then(() => {
+    const ld = $('#engLoad'); if (ld) ld.remove();
+    if (G.over) return;
+    if (ENG.kind === 'mini') toast('The coach is half asleep: basic engine mode');
+    startClock();
+    if (userColor === 'w') userTurn();
+    else { G.busy = true; say('smug', pick(c.intro), ''); ENG.analyse(G.ch.fen(), { depth: Math.max(8, c.play.depth), multipv: c.play.K, movetime: 1200 }).then(coachMove); }
+  });
+}
+function clsName(c){ return { best:'Best', great:'Great find', good:'Good', inacc:'Meh', mistake:'Mistake', blunder:'Blunder' }[c]; }
+
+/* ---------------- blunder memory ---------------- */
+const BOXES = [1, 3, 7, 14, 30];
+function remember(b){
+  if (S.blunders.some(x => x.fen === b.fen)) return;
+  S.blunders.push(Object.assign({ box: 0, due: addDays(dayKey(), 1), added: dayKey() }, b));
+  S.blunders = S.blunders.slice(-150);
+  save();
+}
+function dueBlunders(){ const t = dayKey(); return S.blunders.filter(b => b.due <= t); }
+
+function rehabView(){
+  const due = dueBlunders();
+  const all = S.blunders.length;
+  if (!due.length){
+    main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Blunder rehab</h3></div>
+      <div class="card"><div class="row">${av('ex','smug','lg')}<div class="bubble">${all ? `Nothing due today. I've still got ${all} of your mistakes on file though. See you tomorrow.` : 'No blunders on file yet. Go play a coach. You will make some. Trust me.'}</div></div></div>
+      ${all ? `<button class="btn ghost full" id="early">Drill one early anyway</button>` : `<button class="btn pink full" data-go="coaches">Play a coach</button>`}`;
+    $('#backBtn').onclick = () => route('train');
+    bindGo();
+    const e = $('#early'); if (e) e.onclick = () => drill([...S.blunders].sort((a,b) => a.due < b.due ? -1 : 1).slice(0, 5));
+    return;
+  }
+  drill(due.slice(0, 8));
+}
+function drill(list){
+  let i = 0, fixedNow = 0;
+  const step = () => {
+    if (i >= list.length){
+      main.innerHTML = `<div class="card"><div class="row">${av('ex', fixedNow === list.length ? 'mad' : 'smug', 'lg')}<div class="bubble">${fixedNow === list.length ? "Okay. You actually fixed them. I'm... not sure how I feel." : `You fixed ${fixedNow} of ${list.length}. The rest come back soon. Like me.`}</div></div></div><button class="btn pink full" id="dn">Done</button>`;
+      $('#dn').onclick = () => route('train'); return;
+    }
+    const b = list[i]; const ch = new Chess(b.fen); const side = ch.turn();
+    let tries = 0;
+    main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Blunder rehab</h3><span class="tag">${i+1}/${list.length}</span></div>
+      <div class="coachbar" id="cbar">${av('ex','smug')}<div class="bubble">Remember this? You played <b>${esc(b.played)}</b> against ${esc(COACH[b.coach]?.name || 'a coach')}. ${esc(E.THEME_NAMES[b.theme] || '')}. Find the better move. You're ${side === 'w' ? 'White' : 'Black'}.</div></div>
+      <div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="shBtn">Show me</button></div>`;
+    $('#backBtn').onclick = () => route('train');
+    const board = new Board($('#bw'), { coach: 'ex', orient: side, movable: () => side, dests: destsFn(() => ch), onMove: async (f, t, p) => {
+      let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
+      const uci = mv.from + mv.to + (mv.promotion || '');
+      board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) });
+      let ok = uci === b.best;
+      if (!ok){
+        await engine();
+        const a = await ENG.analyse(ch.fen(), { depth: 11, multipv: 1, movetime: 1200 });
+        const after = a.lines[0] ? -a.lines[0].cp : 0;
+        ok = E.wp(b.bestCp ?? after) - E.wp(after) < 5;
+      }
+      if (ok){
+        SND.good(); fixedNow++; b.box++; S.fixed++;
+        if (b.box >= BOXES.length){ S.blunders = S.blunders.filter(x => x !== b); toast('Fixed for good'); } else b.due = addDays(dayKey(), BOXES[b.box]);
+        questProgress('rehab'); addRespect(8, 'blunder fixed');
+        $('#cbar').innerHTML = av('ex','mad') + `<div class="bubble"><span class="cls best">Fixed</span><b>${esc(pick(COACH.ex.best))}</b>${uci !== b.best ? `<span class="fact">${esc(b.bestSan)} also works.</span>` : ''}</div>`;
+        i++; setTimeout(step, 1300);
+      } else {
+        SND.bad(); tries++;
+        $('#cbar').innerHTML = av('ex','happy') + `<div class="bubble"><span class="cls mistake">Nope</span><b>${esc(pick(COACH.ex.mistake))}</b><span class="fact">Try again.</span></div>`;
+        setTimeout(() => { ch.undo(); board.setFen(ch.fen(), { marks: tries >= 2 ? { [b.best.slice(0,2)]: 'goal' } : {} }); }, 900);
+      }
+    }});
+    board.setFen(ch.fen(), {});
+    $('#shBtn').onclick = () => {
+      board.setFen(ch.fen(), { arrows: [{ from: b.best.slice(0,2), to: b.best.slice(2,4), kind: 'best' }] });
+      $('#cbar').innerHTML = av('ex','smug') + `<div class="bubble">It was <b>${esc(b.bestSan)}</b>. I'll ask you again tomorrow.</div>`;
+      b.due = addDays(dayKey(), 1); b.box = 0; save();
+      setTimeout(() => { i++; step(); }, 2200);
+    };
+  };
+  step();
+}
+
+/* ---------------- train ---------------- */
+VIEWS.train = () => {
+  const t = trapToday(); const due = dueBlunders().length;
+  const lessonsDone = D.LESSONS.filter(l => S.lessons[l.id]).length;
+  main.innerHTML = `<h1 style="margin:8px 0 4px">Learn</h1><p class="mute">From your first move to the big tables.</p>
+  <div class="card pink"><p class="small">Trap of the day</p><h2>${esc(t.name)}</h2><p class="small" style="margin:6px 0 12px">${S.traps[dayKey()] ? 'Cracked today. Replay it any time.' : 'Watch it, then spring it yourself. +25 respect.'}</p><button class="btn yel" data-go="trap">Learn the trap</button></div>
+  <h3 style="margin:18px 0 4px">Total beginner</h3>
+  <div class="grid2">
+    <button class="tile" id="tRules"><span class="small mute">Every rule, with pictures</span><span class="big">How chess works</span><span class="small">The board, pieces, special moves</span></button>
+    <button class="tile" id="tFacts"><span class="small mute">${Object.keys(S.facts || {}).length}/${D.FACTS.length} read</span><span class="big">Fun facts & stories</span><span class="small">Legends of the game</span></button>
+    <button class="tile" id="tLessons"><span class="small mute">${lessonsDone}/${D.LESSONS.length} done</span><span class="big">How the pieces move</span><span class="small">Collect the stars</span></button>
+    <button class="tile" id="tMate1"><span class="small mute">${S.puzzles.m1.length}/${D.MATE1.length} solved</span><span class="big">Mate in one</span><span class="small">Finish the king off</span></button>
+  </div>
+  <h3 style="margin:18px 0 4px">Getting good</h3>
+  <div class="grid2">
+    <button class="tile" data-go="rehab">${av('ex','smug','sm')}<span class="big">Blunder rehab</span><span class="small">${due ? `${due} due` : `${S.blunders.length} on file`}</span></button>
+    <button class="tile" id="tTac"><span class="small mute">${S.puzzles.tac.length}/${D.TACTICS.length} solved</span><span class="big">Tactics</span><span class="small">Forks, pins, skewers</span></button>
+  </div>
+  <h3 style="margin:18px 0 4px">Advanced</h3>
+  <div class="grid2">
+    <button class="tile" id="tOpen"><span class="small mute">${Object.keys(S.openings).length}/${D.OPENINGS.length} learned</span><span class="big">Opening school</span><span class="small">Play the book moves</span></button>
+    <button class="tile" id="tEnd">${av('madame','idle','sm')}<span class="big">Endgame gym</span><span class="small">${Object.keys(S.endgames).length}/${D.ENDGAMES.length} cleared</span></button>
+  </div>`;
+  bindGo();
+  $('#tRules').onclick = rulebookView; $('#tFacts').onclick = () => factsView();
+  $('#tLessons').onclick = lessonsMenu; $('#tMate1').onclick = () => mate1View(); $('#tTac').onclick = () => tacticView();
+  $('#tOpen').onclick = openingsMenu; $('#tEnd').onclick = endgameMenu;
+};
+function backHead(t, to='train', extra=''){ return `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">${esc(t)}</h3>${extra}</div>`; }
+function bindBack(to='train'){ $('#backBtn').onclick = () => route(to); }
+
+/* lessons on an empty board */
+function lessonsMenu(){
+  main.innerHTML = backHead('How the pieces move') + D.LESSONS.map(l => `<div class="card"><button class="coachcard" data-l="${l.id}"><div class="avw" style="background:var(--card2);padding:6px">${A.piece(l.piece, 'w')}</div><div class="grow"><h3>${esc(l.name)}</h3><p class="small mute">${esc(l.text)}</p><p class="small">${'★'.repeat(S.lessons[l.id]||0)}${'☆'.repeat(3-(S.lessons[l.id]||0))}</p></div></button></div>`).join('');
+  bindBack(); $$('[data-l]').forEach(b => b.onclick = () => lessonView(D.LESSONS.find(l => l.id === b.dataset.l)));
+}
+function pieceDests(type, sq, occupied={}){
+  const f = FILES.indexOf(sq[0]), r = +sq[1]-1, out = [];
+  const on = (x,y) => x>=0 && y>=0 && x<8 && y<8;
+  const add = (x,y) => out.push(FILES[x]+(y+1));
+  const slide = (dirs) => { for (const [dx,dy] of dirs){ let x=f+dx, y=r+dy; while (on(x,y)){ add(x,y); if (occupied[FILES[x]+(y+1)]) break; x+=dx; y+=dy; } } };
+  if (type === 'r') slide([[1,0],[-1,0],[0,1],[0,-1]]);
+  if (type === 'b') slide([[1,1],[-1,1],[1,-1],[-1,-1]]);
+  if (type === 'q') slide([[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]);
+  if (type === 'n') for (const [dx,dy] of [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]) if (on(f+dx,r+dy)) add(f+dx,r+dy);
+  if (type === 'k') for (let dx=-1;dx<=1;dx++) for (let dy=-1;dy<=1;dy++) if ((dx||dy) && on(f+dx,r+dy)) add(f+dx,r+dy);
+  if (type === 'p'){ if (on(f,r+1)) add(f,r+1); if (r === 1) add(f,r+2); }
+  return out;
+}
+let LESSON_MOVE = null; // lets the test page make lesson moves
+function lessonView(L, o = {}){
+  let sq = L.start, stars = [...L.stars], moves = 0, type = L.piece;
+  const who = o.coach || 'bully';
+  main.innerHTML = backHead(o.title || L.name, o.back || 'train') + `<div class="coachbar">${av(who,'talk')}<div class="bubble" id="bub">${esc(L.text)} Land on every star.</div></div><div class="boardwrap" id="bw"></div><p class="center small mute" id="cnt">Moves: 0 · Par ${L.par}</p><div class="row" id="lsBtns"><button class="btn ghost grow sm" id="rs">Restart</button></div>`;
+  bindBack(o.back || 'train');
+  const paint = (last) => board.set({ [sq]: { type, color:'w' } }, { stars, last, marks: last ? { [last.from]:'last', [last.to]:'last' } : {} });
+  const board = new Board($('#bw'), { coach: who, orient:'w', movable: () => stars.length ? 'w' : null, dests: (s) => pieceDests(type, s), promo:false, onMove: LESSON_MOVE = (f, t) => {
+    moves++; const last = { from:f, to:t }; sq = t;
+    if (stars.includes(t)){ stars = stars.filter(x => x !== t); SND.good(); } else SND.move();
+    if (type === 'p' && t[1] === '8'){ type = 'q'; $('#bub').innerHTML = '<b>Promotion!</b> Your pawn just became a queen.'; }
+    $('#cnt').textContent = `Moves: ${moves} · Par ${L.par}`;
+    paint(last);
+    if (!stars.length){
+      const got = moves <= L.par ? 3 : moves <= L.par + 2 ? 2 : 1;
+      const first = !S.lessons[L.id];
+      S.lessons[L.id] = Math.max(S.lessons[L.id]||0, got); save(); markActive();
+      if (first) addRespect(15, 'lesson');
+      confetti();
+      $('#bub').innerHTML = `<b>${got === 3 ? 'Perfect. Even I\'m impressed.' : got === 2 ? 'Not bad. Can you do it in fewer moves?' : 'Done. Took you a while though.'}</b><span class="fact">${'★'.repeat(got)}${'☆'.repeat(3-got)}</span>`;
+      if (o.next){ const b = document.createElement('button'); b.className = 'btn pink grow'; b.id = 'lsNext'; b.textContent = o.label || 'Next'; b.onclick = o.next; $('#lsBtns').appendChild(b); }
+    }
+  }});
+  paint();
+  $('#rs').onclick = () => lessonView(L, o);
+}
+
+/* ---------------- Beginner League lessons ----------------
+   Each tutor walks you through a few cards with a little board picture, then you try the pieces
+   on the board, then a quick quiz. Pass it and the next tutor opens. */
+function miniBoard(d){
+  const at = {};
+  if (d.fen === 'start'){ const back = 'rnbqkbnr'; for (let f = 0; f < 8; f++){ at[FILES[f] + 1] = 'w' + back[f]; at[FILES[f] + 2] = 'wp'; at[FILES[f] + 7] = 'bp'; at[FILES[f] + 8] = 'b' + back[f]; } }
+  (d.p || '').split(' ').filter(Boolean).forEach(t => { const ch = t[0]; at[t.slice(1)] = (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toLowerCase(); });
+  const set = (k) => new Set((d[k] || '').split(' ').filter(Boolean));
+  const dots = set('dots'), hl = set('hl'), x = set('x');
+  let h = '';
+  for (let r = 8; r >= 1; r--) for (let f = 0; f < 8; f++){
+    const sq = FILES[f] + r, pc = at[sq], light = (f + r) % 2 === 1;
+    h += `<i class="${light ? 'l' : 'd'}${hl.has(sq) ? ' hl' : ''}${x.has(sq) ? ' x' : ''}">${pc ? A.piece(pc[1], pc[0]) : ''}${dots.has(sq) ? '<b class="dt"></b>' : ''}` +
+      (d.coords && f === 0 ? `<em class="rk">${r}</em>` : '') + (d.coords && r === 1 ? `<em class="fl">${FILES[f]}</em>` : '') + (d.coords && hl.has(sq) ? `<em class="nm">${sq}</em>` : '') + `</i>`;
+  }
+  return `<div class="mb">${h}</div>`;
+}
+// the same lesson picture, shown on the real 3D table in the place you picked
+let SLIDE_BOARD = null; // lets the test page see the lesson board
+function slideBoard3d(el, d, coach){
+  const pos = {}, marks = {};
+  if (d.fen === 'start'){ const back = 'rnbqkbnr'; for (let f = 0; f < 8; f++){ pos[FILES[f] + 1] = { type: back[f], color: 'w' }; pos[FILES[f] + 2] = { type: 'p', color: 'w' }; pos[FILES[f] + 7] = { type: 'p', color: 'b' }; pos[FILES[f] + 8] = { type: back[f], color: 'b' }; } }
+  (d.p || '').split(' ').filter(Boolean).forEach(t => { const ch = t[0]; pos[t.slice(1)] = { type: ch.toLowerCase(), color: ch === ch.toUpperCase() ? 'w' : 'b' }; });
+  const each = (k, kind) => (d[k] || '').split(' ').filter(Boolean).forEach(sq => { marks[sq] = kind; });
+  each('dots', 'dot'); each('hl', 'goal'); each('x', 'bad');
+  const b = new Board(el, { coach, orient: 'w', movable: () => null, dests: () => [], promo: false, onMove: () => {} });
+  b.set(pos, { marks, animate: false });
+  SLIDE_BOARD = { pos, marks, is3d: !!(b && b.constructor && b.constructor.name === 'Board3D') };
+  return b;
+}
+function lessonRung(id){
+  const c = COACH[id], L = c.lesson, title = `Lesson ${c.rung}: ${c.name}`;
+  if (!L) return pregame(id);
+  document.body.classList.remove('intro', 'leaving');
+  let si = 0;
+  const slide = () => {
+    const sl = L.slides[si];
+    main.innerHTML = backHead(title, 'coaches') + `<div class="coachbar">${av(id, 'talk')}<div class="bubble"><b>${esc(sl.t)}</b><span class="fact">${esc(sl.s)}</span></div></div>
+      ${sl.d ? (use3d() ? '<div class="boardwrap" id="bw"></div>' : miniBoard(sl.d)) : ''}
+      <div class="lsdots">${L.slides.map((_, k) => `<i class="${k === si ? 'on' : k < si ? 'done' : ''}"></i>`).join('')}<span class="small mute">${si + 1} of ${L.slides.length}</span></div>
+      <div class="row lsnav"><button class="btn ghost" id="prv" ${si ? '' : 'disabled'}>Back</button><button class="btn pink grow" id="nxt">${si < L.slides.length - 1 ? 'Next' : 'Try it on the board'}</button></div>`;
+    bindBack('coaches'); speak(c, sl.t + '. ' + sl.s);
+    if (sl.d && use3d()) slideBoard3d($('#bw'), sl.d, id);
+    $('#prv').onclick = () => { si--; slide(); };
+    $('#nxt').onclick = () => { SND.tap && SND.tap(); if (si < L.slides.length - 1){ si++; slide(); } else drill(0); };
+  };
+  const drill = (k) => {
+    if (k >= L.drills.length) return quiz(0);
+    lessonView(D.LESSONS.find(x => x.id === L.drills[k]), { coach: id, back: 'coaches', title, next: () => drill(k + 1), label: k < L.drills.length - 1 ? 'Next piece' : 'Quiz time' });
+  };
+  const quiz = (qi) => {
+    const Q = L.quiz[qi], right = Q.a[0], opts = [...Q.a].sort(() => Math.random() - .5);
+    main.innerHTML = backHead(title, 'coaches') + `<div class="coachbar">${av(id, 'idle')}<div class="bubble" id="qb"><b>Quiz, question ${qi + 1} of ${L.quiz.length}</b><span class="fact">${esc(Q.q)}</span></div></div>
+      <div class="quiz">${opts.map(a => `<button class="qa" data-a="${esc(a)}">${esc(a)}</button>`).join('')}</div>`;
+    bindBack('coaches'); speak(c, Q.q);
+    let done = false;
+    $$('.qa').forEach(b => b.onclick = () => {
+      if (done) return;
+      if (b.dataset.a === right){ done = true; b.classList.add('yes'); SND.good();
+        $('#qb').innerHTML = `<b>${esc(pick(['Yes! That\'s it.', 'Correct. Look at you.', 'Nailed it.', 'Right answer.']))}</b><span class="fact">${esc(Q.q)}</span>`;
+        setTimeout(() => qi < L.quiz.length - 1 ? quiz(qi + 1) : finish(), 900);
+      } else { b.classList.add('no'); b.disabled = true; SND.bad ? SND.bad() : SND.move();
+        $('#qb').innerHTML = `<b>${esc(pick(['Not quite. Try again.', 'Nope. One more try.', 'Close, but no.']))}</b><span class="fact">${esc(Q.q)}</span>`; }
+    });
+  };
+  const finish = () => {
+    const r = coachRec(id), first = !r.w; r.w++;
+    const earn = (first ? c.reward : 5) + rungBeaten(id);
+    save(); markActive(); addRespect(earn, 'lesson'); confetti(); SND.win();
+    const nx = D.COACHES[D.COACHES.indexOf(c) + 1], fact = pick(D.FACTS);
+    main.innerHTML = backHead(title, 'coaches') + `<div class="card center lessondone">${av(id, 'happy', 'lg')}<h2>Lesson ${c.rung} done!</h2><p>${esc(pick(c.win))}</p><p class="small mute">+${Math.round(earn)} respect</p></div>
+      <div class="card factcard"><p class="small mute">Fun fact</p><h3>${esc(fact.t)}</h3><p class="small">${esc(fact.s)}</p></div>
+      <div class="row"><button class="btn ghost grow" id="ldBack">The ladder</button>${nx ? `<button class="btn pink grow" id="ldNext">${nx.lesson ? 'Next lesson: ' + esc(nx.name) : 'Play ' + esc(nx.name)}</button>` : ''}</div>`;
+    readFact(fact.id);
+    bindBack('coaches'); $('#ldBack').onclick = () => route('coaches');
+    if ($('#ldNext')) $('#ldNext').onclick = () => nx.lesson ? lessonRung(nx.id) : pregame(nx.id);
+  };
+  slide();
+}
+
+/* ---------------- the rule book and fun facts ---------------- */
+function rulebookView(){
+  const tutors = D.COACHES.filter(c => c.lesson);
+  main.innerHTML = backHead('How chess works') + `<p class="mute">Every rule of the game, from the Beginner League tutors.</p>` +
+    tutors.map(c => `<h2 class="lghead" style="--lc:${c.color}">${esc(c.skill)}<small>${esc(c.name)}</small></h2>` +
+      c.lesson.slides.map(sl => `<div class="card rule"><h3>${esc(sl.t)}</h3><p class="small">${esc(sl.s)}</p>${sl.d ? miniBoard(sl.d) : ''}</div>`).join('')).join('');
+  bindBack();
+}
+function readFact(fid){ S.facts = S.facts || {}; if (S.facts[fid]) return false; S.facts[fid] = 1; save(); return true; }
+function factsView(i){
+  S.facts = S.facts || {};
+  if (i == null){ i = D.FACTS.findIndex(f => !S.facts[f.id]); if (i < 0) i = 0; }
+  const f = D.FACTS[i], fresh = readFact(f.id);
+  if (fresh) addRespect(5, 'fun fact');
+  main.innerHTML = backHead('Fun facts & stories') + `<div class="card factcard big"><p class="small mute">${esc(f.tag)} · ${i + 1} of ${D.FACTS.length}</p><h2>${esc(f.t)}</h2><p>${esc(f.s)}</p>${fresh ? '<p class="small" style="color:#9be36b">+5 respect for learning something</p>' : ''}</div>
+    <div class="row"><button class="btn ghost" id="fPrev">Back</button><button class="btn pink grow" id="fNext">Next story</button></div>
+    <h3 style="margin:18px 0 6px">All stories <small class="mute">${Object.keys(S.facts).length}/${D.FACTS.length} read</small></h3>
+    <div class="factlist">${D.FACTS.map((x, k) => `<button class="fl${S.facts[x.id] ? ' read' : ''}${k === i ? ' on' : ''}" data-f="${k}"><b>${esc(x.t)}</b><span class="small mute">${esc(x.tag)}</span></button>`).join('')}</div>`;
+  bindBack();
+  $('#fPrev').onclick = () => factsView((i - 1 + D.FACTS.length) % D.FACTS.length);
+  $('#fNext').onclick = () => factsView((i + 1) % D.FACTS.length);
+  $$('[data-f]').forEach(b => b.onclick = () => { factsView(+b.dataset.f); main.scrollTop = 0; scrollTo && scrollTo(0, 0); });
+}
+
+/* puzzles */
+function mate1View(i){
+  if (i == null){ i = D.MATE1.findIndex((_, k) => !S.puzzles.m1.includes(k)); if (i < 0) i = 0; }
+  const P = D.MATE1[i]; const ch = new Chess(P.fen); const side = ch.turn();
+  main.innerHTML = backHead('Mate in one', 'train', `<span class="tag">${i+1}/${D.MATE1.length}</span>`) + `<div class="coachbar" id="cbar">${av('gertie','talk')}<div class="bubble"><b>${esc(P.name)}.</b> ${side === 'w' ? 'White' : 'Black'} to move. Find checkmate in one move, dear.</div></div><div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="pv">Previous</button><button class="btn ghost grow" id="nx">Skip</button></div>`;
+  bindBack();
+  const board = new Board($('#bw'), { coach: 'gertie', orient: side, movable: () => side, dests: destsFn(() => ch), onMove: (f, t, p) => {
+    let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
+    board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) });
+    if (ch.isCheckmate()){
+      SND.win(); confetti();
+      if (!S.puzzles.m1.includes(i)){ S.puzzles.m1.push(i); addRespect(10, 'puzzle'); }
+      questProgress('puzzle');
+      $('#cbar').innerHTML = av('gertie','happy') + `<div class="bubble"><span class="cls best">Mate</span><b>${esc(pick(COACH.gertie.best))}</b></div>`;
+      $('#nx').textContent = 'Next';
+    } else {
+      SND.bad();
+      $('#cbar').innerHTML = av('gertie','smug') + `<div class="bubble"><span class="cls mistake">Not mate</span><b>${ch.inCheck() ? 'That\'s check, but the king can still get away.' : 'That isn\'t even check, sweetie.'}</b><span class="fact">Try again.</span></div>`;
+      setTimeout(() => { ch.undo(); board.setFen(ch.fen(), {}); }, 1000);
+    }
+  }});
+  board.setFen(ch.fen(), {});
+  $('#nx').onclick = () => mate1View((i+1) % D.MATE1.length);
+  $('#pv').onclick = () => mate1View((i-1+D.MATE1.length) % D.MATE1.length);
+}
+function tacticView(i){
+  if (i == null){ i = D.TACTICS.findIndex((_, k) => !S.puzzles.tac.includes(k)); if (i < 0) i = 0; }
+  const P = D.TACTICS[i]; const ch = new Chess(P.fen); const side = ch.turn(); let best = null;
+  main.innerHTML = backHead('Tactics', 'train', `<span class="tag">${i+1}/${D.TACTICS.length}</span>`) + `<div class="coachbar" id="cbar">${av('prodigy','talk')}<div class="bubble"><b>${esc(P.name)}.</b> ${side === 'w' ? 'White' : 'Black'} wins something here. ${esc(P.tip)}</div></div><div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="pv">Previous</button><button class="btn ghost grow" id="nx">Skip</button></div><p class="load" id="ld"><span class="spin"></span> Checking with the engine</p>`;
+  bindBack();
+  engine().then(async () => { const a = await ENG.analyse(P.fen, { depth: 14, multipv: 1, movetime: 2000 }); best = a.lines[0]; const l = $('#ld'); if (l) l.remove(); });
+  const board = new Board($('#bw'), { coach: 'prodigy', orient: side, movable: () => best ? side : null, dests: destsFn(() => ch), onMove: async (f, t, p) => {
+    let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
+    board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) });
+    const uci = mv.from + mv.to + (mv.promotion || '');
+    let ok = uci === best.uci;
+    if (!ok){ const a = await ENG.analyse(ch.fen(), { depth: 12, multipv: 1, movetime: 1500 }); ok = E.wp(best.cp) - E.wp(a.lines[0] ? -a.lines[0].cp : 0) < 5; }
+    if (ok){ SND.win(); confetti(); if (!S.puzzles.tac.includes(i)){ S.puzzles.tac.push(i); addRespect(15, 'tactic'); } questProgress('puzzle');
+      $('#cbar').innerHTML = av('prodigy','mad') + `<div class="bubble"><span class="cls best">Solved</span><b>${esc(pick(COACH.prodigy.best))}</b><span class="fact">Engine line: ${esc(E.pvSan(P.fen, best.pv, 4).join(' '))}</span></div>`; $('#nx').textContent = 'Next'; }
+    else { SND.bad(); $('#cbar').innerHTML = av('prodigy','happy') + `<div class="bubble"><span class="cls mistake">Nope</span><b>${esc(pick(COACH.prodigy.mistake))}</b><span class="fact">Try again.</span></div>`; setTimeout(() => { ch.undo(); board.setFen(ch.fen(), {}); }, 1000); }
+  }});
+  board.setFen(ch.fen(), {});
+  $('#nx').onclick = () => tacticView((i+1) % D.TACTICS.length);
+  $('#pv').onclick = () => tacticView((i-1+D.TACTICS.length) % D.TACTICS.length);
+}
+
+/* trap of the day */
+function trapView(T = trapToday()){
+  const ch = new Chess(T.fen || undefined);
+  let k = 0, wrong = 0;
+  main.innerHTML = backHead('Trap of the day', 'home') + `<h2 style="margin:4px 0">${esc(T.name)}</h2>
+    <div class="coachbar" id="cbar">${av('gertie','talk')}<div class="bubble" id="bub">Watch closely, dear. Then it's your turn.</div></div>
+    <div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="other">Another trap</button></div>`;
+  bindBack('home');
+  const board = new Board($('#bw'), { coach: 'gertie', orient: T.side, movable: () => (k >= T.quiz && k < T.moves.length && ch.turn() === T.side) ? T.side : null, dests: destsFn(() => ch), onMove: (f, t, p) => {
+    const want = new Chess(ch.fen()).move(T.moves[k]);
+    if (want.from === f && want.to === t && (!want.promotion || want.promotion === (p || 'q') || (want.promotion === 'n' && p === 'n'))){
+      const mv = ch.move(T.moves[k]); k++; (mv.captured ? SND.cap : SND.move)();
+      board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) });
+      $('#bub').innerHTML = `<span class="cls best">Yes</span><b>${esc(mv.san)}</b>`;
+      autoplay();
+    } else {
+      wrong++; SND.bad();
+      $('#bub').innerHTML = `<span class="cls mistake">Not that one</span><b>Look again, sweetie.</b>${wrong >= 2 ? `<span class="fact">Hint: move the piece on ${want.from}.</span>` : ''}`;
+      board.setFen(ch.fen(), { last: lastOf(ch), marks: chessMarks(ch, wrong >= 2 ? { [want.from]: 'goal' } : {}) });
+    }
+  }});
+  board.setFen(ch.fen(), {});
+  const autoplay = async () => {
+    while (k < T.moves.length && (k < T.quiz || ch.turn() !== T.side)){
+      await sleep(k < T.quiz ? 750 : 600);
+      if (!document.body.contains(board.el)) return;
+      const mv = ch.move(T.moves[k]); k++;
+      (mv.captured ? SND.cap : SND.move)(); if (ch.inCheck()) SND.check();
+      board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) });
+      if (k === T.quiz) break;
+    }
+    if (k === T.quiz && k < T.moves.length) { $('#bub').innerHTML = `<b>Your turn.</b> You're ${T.side === 'w' ? 'White' : 'Black'}. Spring the trap.`; board.draw(null); }
+    if (k >= T.moves.length){
+      SND.win(); confetti();
+      $('#bub').innerHTML = `<b>That's the ${esc(T.name)}!</b><span class="fact">${esc(T.lesson)}</span>`;
+      if (T === trapToday() && !S.traps[dayKey()]){ S.traps[dayKey()] = true; addRespect(25, 'trap of the day'); questProgress('trap'); }
+    }
+  };
+  autoplay();
+  $('#other').onclick = () => { const list = D.TRAPS.filter(x => x !== T); trapView(pick(list)); };
+}
+
+/* opening school */
+function openingsMenu(){
+  main.innerHTML = backHead('Opening school') + `<p class="mute">Play the book moves. Get one wrong and the coach shows you why the book move is better.</p>` + D.OPENINGS.map(o => `<div class="card"><button class="coachcard" data-o="${o.id}"><div class="grow"><h3>${esc(o.name)}</h3><p class="small mute">${o.side === 'w' ? 'As White' : 'As Black'} · ${esc(o.level)} · ${Math.ceil(o.moves.length/2)} moves</p><p class="small">${S.openings[o.id] ? '★'.repeat(S.openings[o.id]) + '☆'.repeat(3-S.openings[o.id]) : 'Not learned yet'}</p></div></button></div>`).join('');
+  bindBack(); $$('[data-o]').forEach(b => b.onclick = () => openingView(D.OPENINGS.find(o => o.id === b.dataset.o)));
+}
+function openingView(O){
+  const ch = new Chess(); let k = 0, errs = 0;
+  main.innerHTML = backHead(O.name) + `<div class="coachbar" id="cbar">${av('madame','talk')}<div class="bubble" id="bub">You are ${O.side === 'w' ? 'White' : 'Black'}. Play the ${esc(O.name)} with me.</div></div><div class="boardwrap" id="bw"></div><div class="movelist" id="ml"></div>`;
+  bindBack();
+  const paintML = () => { $('#ml').innerHTML = ch.history().map((s,i) => `<span>${i%2===0 ? (i/2+1)+'.' : ''}${esc(s)}</span>`).join(''); };
+  const board = new Board($('#bw'), { coach: 'madame', orient: O.side, movable: () => (k < O.moves.length && ch.turn() === O.side) ? O.side : null, dests: destsFn(() => ch), onMove: (f, t, p) => {
+    const want = new Chess(ch.fen()).move(O.moves[k]);
+    if (want.from === f && want.to === t){
+      const mv = ch.move(O.moves[k]); k++; SND.move();
+      board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) }); paintML();
+      $('#bub').innerHTML = `<span class="cls best">Book</span><b>${esc(mv.san)}</b><span class="fact">${esc(O.tips[mv.san] || 'Good, that is the book move.')}</span>`;
+      setTimeout(reply, 700);
+    } else {
+      errs++; SND.bad();
+      board.setFen(ch.fen(), { last: lastOf(ch), marks: chessMarks(ch), arrows: [{ from: want.from, to: want.to, kind: 'best' }] });
+      $('#bub').innerHTML = `<span class="cls mistake">Off book</span><b>The book move is ${esc(want.san)}.</b><span class="fact">${esc(O.tips[want.san] || '')}</span>`;
+    }
+  }});
+  const reply = () => {
+    if (k >= O.moves.length){
+      const got = errs === 0 ? 3 : errs <= 2 ? 2 : 1; const first = !S.openings[O.id];
+      S.openings[O.id] = Math.max(S.openings[O.id]||0, got); save(); markActive(); if (first) addRespect(20, 'opening learned'); confetti();
+      $('#bub').innerHTML = `<b>${got === 3 ? 'Flawless. You know this one.' : 'Line complete. Again, with fewer slips.'}</b><span class="fact">${'★'.repeat(got)}${'☆'.repeat(3-got)}</span>`;
+      return;
+    }
+    if (ch.turn() !== O.side){ const mv = ch.move(O.moves[k]); k++; SND.move(); board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) }); paintML(); if (k >= O.moves.length) reply(); }
+  };
+  board.setFen(ch.fen(), {});
+  if (O.side === 'b') setTimeout(reply, 600);
+}
+
+/* endgame gym */
+function endgameMenu(){
+  main.innerHTML = backHead('Endgame gym') + `<div class="coachbar">${av('madame','idle')}<div class="bubble">Openings win games. Endgames win tournaments. I defend at full strength.</div></div>` + D.ENDGAMES.map(g => `<div class="card"><button class="coachcard" data-g="${g.id}"><div class="grow"><h3>${esc(g.name)}</h3><p class="small mute">${g.goal === 'mate' ? 'Checkmate' : 'Make a queen'} within ${g.limit} moves</p><p class="small">${S.endgames[g.id] ? 'Cleared' : 'Not cleared yet'}</p></div></button></div>`).join('');
+  bindBack(); $$('[data-g]').forEach(b => b.onclick = () => endgameView(D.ENDGAMES.find(g => g.id === b.dataset.g)));
+}
+function endgameView(Gm){
+  const ch = new Chess(Gm.fen); const side = ch.turn(); let n = 0, busy = false, done = false;
+  main.innerHTML = backHead(Gm.name) + `<div class="coachbar" id="cbar">${av('madame','talk')}<div class="bubble" id="bub">${esc(Gm.tip)}</div></div><div class="boardwrap" id="bw"></div><p class="small mute" id="cnt">Moves used: 0 of ${Gm.limit}</p><button class="btn ghost full sm" id="rs">Restart</button>`;
+  bindBack();
+  const end = (ok, msg) => { done = true; if (ok){ SND.win(); confetti(); if (!S.endgames[Gm.id]){ S.endgames[Gm.id] = true; addRespect(40, 'endgame cleared'); } else markActive(); } else SND.lose(); $('#bub').innerHTML = `<b>${esc(msg)}</b>`; save(); };
+  const board = new Board($('#bw'), { coach: 'madame', orient: side, movable: () => (!busy && !done && ch.turn() === side) ? side : null, dests: destsFn(() => ch), onMove: async (f, t, p) => {
+    let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
+    n++; busy = true; (mv.captured ? SND.cap : SND.move)();
+    board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) }); $('#cnt').textContent = `Moves used: ${n} of ${Gm.limit}`;
+    if (ch.isCheckmate()) return end(true, 'Checkmate. Precisely.');
+    if (ch.isStalemate()) return end(false, 'Stalemate. All that work, and a draw. Try again.');
+    if (ch.isDraw()) return end(false, 'A draw. Not good enough.');
+    if (Gm.goal === 'promote' && mv.promotion) return end(true, 'A new queen. That is how it is done.');
+    if (n >= Gm.limit) return end(false, 'Out of moves. Tighten your technique.');
+    await engine();
+    const a = await ENG.analyse(ch.fen(), { depth: 12, multipv: 1, movetime: 900 });
+    if (!document.body.contains(board.el)) return;
+    const r = ch.move(E.uciToObj(a.lines[0].uci)); (r.captured ? SND.cap : SND.move)();
+    board.setFen(ch.fen(), { last: r, marks: chessMarks(ch) }); busy = false;
+    if (r.captured && Gm.goal === 'promote' && r.captured === 'p') return end(false, 'Your pawn is gone. Again.');
+    if (r.captured && (r.captured === 'q' || r.captured === 'r')) return end(false, 'You lost your piece. Again.');
+    if (ch.isDraw()) return end(false, 'A draw. Not good enough.');
+  }});
+  board.setFen(ch.fen(), {});
+  engine();
+  $('#rs').onclick = () => endgameView(Gm);
+}
+
+/* ---------------- versus ---------------- */
+VIEWS.versus = () => {
+  main.innerHTML = `<h1 style="margin:8px 0 4px">Versus</h1><p class="mute">Real people, no coaches. Bragging rights only.</p>
+  <div class="card"><button class="coachcard" id="vPass">${A.player('#c8102e').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Pass and play</h3><p class="small mute">Two players, one phone. The board flips each turn.</p></div></button></div>
+  <div class="card"><button class="coachcard" id="vLive">${A.player('#3fb6ff').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Play a friend live</h3><p class="small mute">Make a game code, your friend types it in on their phone.</p></div></button></div>
+  <div class="card"><button class="coachcard" id="vQuick">${A.player('#7fbf3f').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Quick match</h3><p class="small mute">Get paired with whoever else is looking for a game right now.</p></div></button></div>
+  <div class="card"><button class="coachcard" id="vTour">${A.player('#ffd23f').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Tournament night</h3><p class="small mute">Up to 8 players, knockout bracket, one champion.</p></div></button></div>
+  <p class="small mute">Versus record: ${S.versus.won} wins from ${S.versus.played} games.</p>`;
+  $('#vPass').onclick = () => humanGame({ names:['White','Black'], local:true, done: () => route('versus') });
+  $('#vLive').onclick = liveMenu; $('#vQuick').onclick = quickMatch; $('#vTour').onclick = tourneySetup;
+};
+/* A human vs human game. opts: {names:[w,b], local, mySide, net, done(result)} */
+function humanGame(opts){
+  const ch = new Chess(opts.fen || undefined);
+  let over = false;
+  const mySide = opts.local ? null : opts.mySide;
+  main.innerHTML = `${backHead(opts.title || 'Versus', 'versus')}
+    <div class="row" id="topP"></div><div class="boardwrap" id="bw"></div><div class="row imm-bottom" id="botP"></div>
+    <div class="movelist" id="ml"></div>
+    <div class="row wrap" id="taunts" style="gap:6px;margin-top:6px">${D.TAUNTS.map(t => `<button class="btn ghost sm" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="resign">Resign</button></div><p class="small mute" id="netNote"></p>`;
+  $('#backBtn').onclick = async () => { if (over || await confirmSheet('Leave this game?', 'Leave', 'Stay')){ over = true; opts.onLeave && opts.onLeave(); route('versus'); } };
+  const orient = () => opts.local ? (S.settings.flip ? ch.turn() : 'w') : mySide;
+  const pl = (side) => `<div class="row" style="gap:8px;padding:4px 0">${A.player(side === 'w' ? '#fbf6ea' : '#2a2632').replace('class="av"', 'class="av" style="width:36px;height:36px;border:2px solid var(--line);border-radius:50%"')}<b class="grow">${esc(opts.names[side === 'w' ? 0 : 1])}</b>${ch.turn() === side && !over ? '<span class="tag">to move</span>' : ''}<span class="small mute" id="bub-${side}"></span></div>`;
+  const board = new Board($('#bw'), { venue: pickedPlace() || 'night', captures: true, immersive: true, hud: hudOf('#topP', '#botP'), orient: orient(), movable: () => over ? null : opts.local ? ch.turn() : (ch.turn() === mySide ? mySide : null), dests: destsFn(() => ch), onMove: (f, t, p) => {
+    let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
+    after(mv, true);
+  }});
+  const paint = (last) => {
+    const o = orient(); board.setOrient(o);
+    $('#topP').innerHTML = pl(o === 'w' ? 'b' : 'w'); $('#botP').innerHTML = pl(o);
+    board.setFen(ch.fen(), { last, marks: chessMarks(ch) });
+    $('#ml').innerHTML = ch.history().map((s,i) => `<span>${i%2===0 ? (i/2+1)+'.' : ''}${esc(s)}</span>`).join('');
+  };
+  const after = (mv, mine) => {
+    (mv.captured ? SND.cap : SND.move)(); if (ch.inCheck()) SND.check();
+    paint(mv);
+    if (mine && opts.net) opts.net.send({ moves: ch.history({ verbose:true }).map(m => m.lan) });
+    if (ch.isGameOver()) end(ch.isCheckmate() ? (ch.turn() === 'w' ? 'b' : 'w') : 'd', ch.isCheckmate() ? 'Checkmate' : 'Draw');
+  };
+  const end = (winner, why) => {
+    if (over) return; over = true;
+    S.versus.played++; if (!opts.local && winner === mySide) S.versus.won++;
+    markActive(); save();
+    if (!opts.local && winner === mySide) addRespect(30, 'versus win');
+    (winner === 'd' || opts.local || winner === mySide ? SND.win : SND.lose)();
+    if (winner !== 'd') confetti();
+    paint(lastOf(ch));
+    const wn = winner === 'd' ? null : opts.names[winner === 'w' ? 0 : 1];
+    if (opts.done && opts.tourney){ setTimeout(() => opts.done(winner), 300); return; }
+    sheet(`<h2>${wn ? esc(wn) + ' wins' : 'Draw'}</h2><p class="mute">${esc(why)}.</p><div class="row" style="margin-top:14px"><button class="btn ghost grow" data-a="x">Done</button>${opts.rematch ? '<button class="btn pink grow" data-a="r">Rematch</button>' : ''}</div>`,
+      (el, close) => { el.querySelector('[data-a=x]').onclick = () => { close(); opts.done ? opts.done(winner) : route('versus'); }; const r = el.querySelector('[data-a=r]'); if (r) r.onclick = () => { close(); opts.rematch(); }; });
+  };
+  $('#resign').onclick = async () => {
+    if (over) return;
+    const side = opts.local ? ch.turn() : mySide;
+    if (!await confirmSheet(`${opts.names[side === 'w' ? 0 : 1]}, resign?`, 'Resign', 'Keep playing')) return;
+    if (opts.net) opts.net.send({ moves: ch.history({ verbose:true }).map(m => m.lan), resign: side });
+    end(side === 'w' ? 'b' : 'w', `${opts.names[side === 'w' ? 0 : 1]} resigned`);
+  };
+  $('#taunts').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; const side = opts.local ? ch.turn() : mySide; showTaunt(side, b.dataset.t); if (opts.net) opts.net.taunt(b.dataset.t); };
+  const showTaunt = (side, t) => { const el = $('#bub-' + side); if (el){ el.textContent = '"' + t + '"'; tone(520, .06); setTimeout(() => { if (el.textContent === '"' + t + '"') el.textContent = ''; }, 3000); } };
+  paint();
+  /* network hooks */
+  if (opts.net){
+    opts.net.onState = (st) => {
+      if (over || !st || !Array.isArray(st.moves)) return;
+      const mine = ch.history({ verbose:true }).map(m => m.lan);
+      if (st.moves.length < mine.length) { opts.net.send({ moves: mine }); return; }
+      if (st.moves.length === mine.length && !st.resign) return;
+      const t = new Chess();
+      try { for (const m of st.moves) t.move(m); } catch(e){ return; }
+      for (let i=0;i<mine.length;i++) if (mine[i] !== st.moves[i]) return;
+      const fresh = st.moves.slice(mine.length);
+      let last = null;
+      for (const m of fresh){ const side = ch.turn(); if (side === mySide) return; last = ch.move(m); }
+      if (last) after(last, false);
+      if (st.resign && st.resign !== mySide) end(mySide, `${opts.names[st.resign === 'w' ? 0 : 1]} resigned`);
+    };
+    opts.net.onTaunt = (t) => showTaunt(mySide === 'w' ? 'b' : 'w', t);
+    opts.net.onGone = () => { const n = $('#netNote'); if (n) n.textContent = 'Your opponent looks disconnected. Waiting for them to come back.'; };
+    opts.net.onBack = () => { const n = $('#netNote'); if (n) n.textContent = ''; opts.net.send({ moves: ch.history({ verbose:true }).map(m => m.lan) }); };
+  }
+}
+
+/* live play through the room capability */
+function needNick(then){
+  if (S.nick) return then();
+  sheet(`<h3>What do they call you on the block?</h3><input id="nk" maxlength="16" placeholder="Street name" autocomplete="off"><button class="btn pink full" style="margin-top:12px" id="ok">Save</button>`, (el, close) => {
+    $('#ok', el).onclick = () => { const v = cleanNick($('#nk', el).value); if (!v) return; S.nick = v; save(); close(); then(); };
+  });
+}
+function noRoom(){
+  sheet(`<h3>Live play isn't available here</h3><p class="mute">Live games work when this page is open in Claude and shared with your friend as a Contributor. Until then, try Pass and play.</p><button class="btn pink full" style="margin-top:12px" data-x>Got it</button>`, (el, close) => { el.querySelector('[data-x]').onclick = close; });
+}
+function liveMenu(){
+  if (!CAP.room) return noRoom();
+  needNick(() => {
+    main.innerHTML = backHead('Play a friend live', 'versus') + `<div class="card"><h3>Start a game</h3><p class="small mute">You get a 4-letter code. Your friend opens Chess Bully, taps Versus, then Play a friend live, and types it in.</p><button class="btn pink full" id="mk" style="margin-top:10px">Make a game code</button></div>
+      <div class="card"><h3>Join a game</h3><input id="code" maxlength="4" placeholder="Code" autocomplete="off" style="text-transform:uppercase;letter-spacing:6px;font:24px Bungee,sans-serif;text-align:center"><button class="btn full" id="jn" style="margin-top:10px">Join</button></div>`;
+    bindBack('versus');
+    $('#mk').onclick = () => { const code = Array.from({length:4}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join(''); liveGame(code, true); };
+    $('#jn').onclick = () => { const code = $('#code').value.trim().toUpperCase(); if (/^[A-Z]{4}$/.test(code)) liveGame(code, false); else toast('Codes are 4 letters'); };
+  });
+}
+async function liveGame(code, host, quick){
+  main.innerHTML = backHead(quick ? 'Quick match' : 'Play a friend live', 'versus') + `<div class="card" style="text-align:center">${quick ? '' : `<p class="small mute">Game code</p><p style="font:44px Bungee,sans-serif;letter-spacing:8px;margin:4px 0">${esc(code)}</p>`}<p class="load" style="justify-content:center"><span class="spin"></span> ${host ? 'Waiting for your opponent' : 'Joining'}...</p></div>`;
+  bindBack('versus');
+  let rm;
+  try { rm = await CAP.room.join('cb-' + code.toLowerCase()); } catch(e){ toast('Could not open that game. Try again.'); return route('versus'); }
+  let started = false, colors = null, heard = false, resend = null;
+  const unsub = [];
+  const myPeer = () => (rm.peers().find(p => p.sameTab) || {}).peer;
+  const leave = () => { clearInterval(resend); unsub.forEach(u => { try{ u(); }catch(e){} }); rm.leave().catch(()=>{}); };
+  cur.cleanup = leave;
+  let lastSt = { moves: [] };
+  const net = { send: (st) => { lastSt = st; return rm.emit('state', Object.assign({ colors }, st)).catch(()=>{}); }, taunt: (t) => rm.emit('emote', { t: String(t).slice(0,30) }).catch(()=>{}) };
+  const begin = (cols) => {
+    if (started) return; started = true; colors = cols;
+    const mySide = cols.w === myPeer() ? 'w' : 'b';
+    const nk = (side) => cleanNick(String((cols.nicks || {})[side] || '')) || (side === 'w' ? 'White' : 'Black');
+    humanGame({ names:[nk('w'), nk('b')], mySide, net, title: quick ? 'Quick match' : 'Live game ' + code, onLeave: leave,
+      done: () => { leave(); route('versus'); } });
+    cur.cleanup = leave;
+    if (!host) net.send({ moves: [] });
+  };
+  unsub.push(rm.on('state', (msg) => {
+    if (msg.sameTab) return;
+    const d = (msg.data && typeof msg.data === 'object') ? msg.data : {};
+    const me = myPeer();
+    if (!started && !host && d.colors && (d.colors.w === me || d.colors.b === me) && (d.colors.w === msg.peer || d.colors.b === msg.peer)) begin(d.colors);
+    if (started && colors && (msg.peer === colors.w || msg.peer === colors.b)){ heard = true; net.onState && net.onState(d); }
+  }));
+  unsub.push(rm.on('emote', (msg) => { if (!msg.sameTab && started && net.onTaunt && colors && (msg.peer === colors.w || msg.peer === colors.b)) net.onTaunt(String((msg.data||{}).t || '').slice(0,30)); }));
+  unsub.push(rm.onPeers((ch) => {
+    const me = myPeer();
+    if (host && !started && me){
+      const opp = ch.peers.find(p => !p.sameTab && p.kind === 'viewer' && p.presence && p.presence.ready);
+      if (opp){
+        const hostWhite = Math.random() < .5;
+        const cols = { w: hostWhite ? me : opp.peer, b: hostWhite ? opp.peer : me, nicks: {} };
+        cols.nicks[hostWhite ? 'w' : 'b'] = S.nick; cols.nicks[hostWhite ? 'b' : 'w'] = cleanNick(String(opp.presence.nick || '')) || 'Friend';
+        begin(cols);
+        net.send({ moves: [] });
+        resend = setInterval(() => { if (heard) clearInterval(resend); else net.send(lastSt); }, 2000);
+      }
+    }
+    if (started && colors){
+      const oppPeer = colors.w === me ? colors.b : colors.w;
+      if (ch.left.some(p => p.peer === oppPeer)) net.onGone && net.onGone();
+      if (ch.joined.some(p => p.peer === oppPeer)) net.onBack && net.onBack();
+    }
+  }, () => { toast('Lost the connection to the game.'); }));
+  rm.presence({ nick: S.nick, ready: true }).catch(()=>{});
+}
+async function quickMatch(){
+  if (!CAP.room) return noRoom();
+  needNick(() => {
+    main.innerHTML = backHead('Quick match', 'versus') + `<div class="card" style="text-align:center"><p class="load" style="justify-content:center"><span class="spin"></span> Looking for someone to play...</p><p class="small mute" id="qmN"></p></div>`;
+    bindBack('versus');
+    const r = CAP.room; let done = false;
+    r.presence({ seek: { nick: S.nick, t: Date.now() } }).catch(()=>{});
+    const codeFor = (x, y) => { const [lo, hi] = x < y ? [x, y] : [y, x]; return { lo, code: ('q' + lo.slice(0,9) + hi.slice(0,9)).toLowerCase().replace(/[^a-z0-9]/g, '') }; };
+    const go = (meP, otherPeer) => {
+      done = true; off();
+      const { lo, code } = codeFor(meP, otherPeer);
+      r.presence({ seek: { nick: S.nick, t: Date.now(), with: otherPeer } }).catch(()=>{});
+      setTimeout(() => r.presence({ seek: null }).catch(()=>{}), 8000);
+      liveGame(code.toUpperCase(), lo === meP, true);
+    };
+    const off = r.onPeers((ch) => {
+      if (done) return;
+      const meP = (ch.peers.find(p => p.sameTab) || {}).peer; if (!meP) return;
+      const seekOf = (p) => p.presence && p.presence.seek && typeof p.presence.seek === 'object' ? p.presence.seek : null;
+      const asked = ch.peers.find(p => !p.sameTab && seekOf(p) && seekOf(p).with === meP);
+      if (asked) return go(meP, asked.peer);
+      const seekers = ch.peers.filter(p => p.kind === 'viewer' && seekOf(p) && !seekOf(p).with).sort((a,b) => a.peer < b.peer ? -1 : 1);
+      const n = $('#qmN'); if (n) n.textContent = `${Math.max(0, seekers.length - 1)} other ${seekers.length === 2 ? 'player' : 'players'} looking right now`;
+      const idx = seekers.findIndex(p => p.peer === meP);
+      if (idx < 0) return;
+      const other = seekers[idx % 2 === 0 ? idx + 1 : idx - 1]; if (!other) return;
+      go(meP, other.peer);
+    });
+    cur.cleanup = () => { off(); r.presence({ seek: null }).catch(()=>{}); };
+  });
+}
+
+/* tournament night (pass and play bracket) */
+function tourneySetup(){
+  let n = 4;
+  const draw = () => {
+    main.innerHTML = backHead('Tournament night', 'versus') + `<p class="mute">Everyone plays on this phone. Winner moves on, loser buys the snacks.</p>
+      <div class="seg" id="nSeg">${[4,8].map(k => `<button data-n="${k}" aria-pressed="${k===n}">${k} players</button>`).join('')}</div>
+      ${Array.from({length:n}, (_, i) => `<input class="pn" maxlength="14" placeholder="Player ${i+1}" value="${i===0 && S.nick ? esc(S.nick) : ''}" style="margin:5px 0">`).join('')}
+      <button class="btn pink full" id="go" style="margin-top:10px">Start the bracket</button>`;
+    bindBack('versus');
+    $$('#nSeg button').forEach(b => b.onclick = () => { n = +b.dataset.n; draw(); });
+    $('#go').onclick = () => { const names = $$('.pn').map((x, i) => cleanNick(x.value) || `Player ${i+1}`); for (let i=names.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [names[i], names[j]] = [names[j], names[i]]; } tourney({ rounds: [names.map(x => x)], results: [] }); };
+  };
+  draw();
+}
+function tourney(T){
+  const rnd = T.rounds[T.rounds.length-1];
+  if (rnd.length === 1){
+    S.tourneys++; save(); confetti(); SND.win();
+    main.innerHTML = backHead('Tournament night', 'versus') + `<div class="card hero" style="text-align:center"><div style="width:72px;height:72px;margin:0 auto;color:var(--yel)">${A.icon('trophy').replace('class="ic"','class="ic" style="width:72px;height:72px"')}</div><p class="mute">Champion</p><h1>${esc(rnd[0])}</h1></div>${bracketHtml(T)}<button class="btn pink full" id="again">New tournament</button>`;
+    bindBack('versus'); $('#again').onclick = tourneySetup; return;
+  }
+  const res = T.results[T.rounds.length-1] || (T.results[T.rounds.length-1] = []);
+  const mi = res.length;
+  if (mi * 2 >= rnd.length){ T.rounds.push(res.slice()); return tourney(T); }
+  const a = rnd[mi*2], b = rnd[mi*2+1];
+  main.innerHTML = backHead('Tournament night', 'versus') + bracketHtml(T) + `<div class="card" style="text-align:center"><p class="small mute">Next match</p><h2>${esc(a)} vs ${esc(b)}</h2><p class="small mute">${esc(a)} plays White.</p><button class="btn pink full" id="play" style="margin-top:10px">Play it</button></div>`;
+  bindBack('versus');
+  $('#play').onclick = () => humanGame({ names:[a, b], local:true, tourney:true, title:`${a} vs ${b}`, done: (w) => {
+    if (w === 'd'){ toast('A draw! Play it again with colours swapped.'); rnd[mi*2] = b; rnd[mi*2+1] = a; tourney(T); return; }
+    res.push(w === 'w' ? a : b); tourney(T);
+  }});
+}
+function bracketHtml(T){
+  return `<div class="bracket">${T.rounds.map((r, ri) => { const res = T.results[ri] || []; if (r.length === 1) return `<div class="rd"><div class="mt"><div class="w">${esc(r[0])}</div></div></div>`;
+    return `<div class="rd">${Array.from({length: r.length/2}, (_, i) => `<div class="mt"><div class="${res[i] === r[i*2] ? 'w' : ''}">${esc(r[i*2])}</div><div class="${res[i] === r[i*2+1] ? 'w' : ''}">${esc(r[i*2+1])}</div></div>`).join('')}</div>`; }).join('')}</div>`;
+}
+
+/* ---------------- scoreboard ---------------- */
+let boardTab = 'week';
+VIEWS.board = () => {
+  rollWeek();
+  const wk = weekKey();
+  const players = BOARD_ROWS.filter(r => r && typeof r.nick === 'string');
+  let rows = [];
+  if (boardTab === 'week'){
+    rows = leagueOf(nextCoach().id).ids.map(id => ({ name: COACH[id].name, coach: id, pts: D.RIVALS[id] })); // your league's five rivals
+    const meIn = players.find(p => p.id === CAP.uid);
+    for (const p of players) if (p.week === wk && p.id !== CAP.uid) rows.push({ name: cleanNick(p.nick) || 'Player', pts: +p.weekRespect || 0, streak: +p.streak || 0 });
+    rows.push({ name: S.nick || 'You', pts: S.weekRespect, me: true, streak: S.streak });
+    void meIn;
+  } else if (boardTab === 'all'){
+    for (const p of players) if (p.id !== CAP.uid) rows.push({ name: cleanNick(p.nick) || 'Player', pts: +p.total || 0, streak: +p.streak || 0 });
+    rows.push({ name: S.nick || 'You', pts: S.respect, me: true, streak: S.streak });
+  }
+  rows.sort((a,b) => b.pts - a.pts);
+  const myRank = rows.findIndex(r => r.me);
+  const ahead = myRank > 0 ? rows[myRank-1] : null;
+  const top3 = rows.slice(0,3);
+  const face = (r) => r.coach ? av(r.coach, 'smug', '') : `<div class="avw">${A.player(r.me ? '#c8102e' : '#3fb6ff')}</div>`;
+  const tabs = `<div class="seg" id="bSeg">${[['week','This week'],['all','All time'],['me','My stats']].map(([k,l]) => `<button data-b="${k}" aria-pressed="${boardTab===k}">${l}</button>`).join('')}</div>`;
+  if (boardTab === 'me'){
+    const games = S.games; const last = games.slice(-12);
+    const accs = last.map(g => g.acc);
+    const W = 300, H = 60;
+    const pts = accs.map((a, i) => `${(i/(Math.max(1, accs.length-1)))*W},${H - a/100*H}`).join(' ');
+    const themes = Object.entries(S.themes).sort((a,b) => b[1]-a[1]);
+    main.innerHTML = `<h1 style="margin:8px 0 4px">Scoreboard</h1>${tabs}
+      <div class="row"><div class="stat"><b>${S.wins}</b><span>Coach wins</span></div><div class="stat"><b>${S.bestStreak}</b><span>Best streak</span></div><div class="stat"><b>${S.fixed}</b><span>Blunders fixed</span></div></div>
+      <div class="card"><h3>Accuracy, last ${last.length} games</h3>${accs.length > 1 ? `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--pink)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><p class="small mute">Latest ${accs[accs.length-1]}%</p>` : '<p class="small mute">Play two coach games to see your trend.</p>'}</div>
+      <div class="card"><h3>Trophy shelf</h3><div class="trophies" style="margin-top:10px">${D.COACHES.map(c => `<div class="${coachRec(c.id).w ? '' : 'no'}">${av(c.id, coachRec(c.id).w ? 'mad' : 'idle')}${esc(c.name)}<br><span class="mute">${coachRec(c.id).w ? 'Beaten' : 'Not yet'}</span></div>`).join('')}</div></div>
+      <div class="card"><h3>What the coaches remember</h3>${themes.length ? themes.map(([t,n]) => `<div class="quest"><span class="grow">${esc(E.THEME_NAMES[t] || t)}</span><b>${n}</b></div>`).join('') : '<p class="small mute">Nothing yet. Enjoy it while it lasts.</p>'}</div>`;
+  } else {
+    main.innerHTML = `<h1 style="margin:8px 0 4px">Scoreboard</h1>${tabs}
+      <div class="podium">${[1,0,2].map(i => top3[i] ? `<div>${face(top3[i])}${esc(top3[i].name)}<i style="height:${[90,64,48][i]}px">${i+1}</i></div>` : '').join('')}</div>
+      ${ahead ? `<div class="banner"><b>${(ahead.pts - rows[myRank].pts + 1).toLocaleString()} respect</b> to pass ${esc(ahead.name)}${boardTab === 'week' ? ' this week' : ''}.</div>` : myRank === 0 ? '<div class="banner"><b>You run this board.</b> For now.</div>' : ''}
+      <ol class="lb">${rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="rk">${i+1}</span>${r.coach ? av(r.coach, 'idle', 'sm') : `<div class="avw sm">${A.player(r.me ? '#c8102e' : '#3fb6ff')}</div>`}<span class="grow"><b>${esc(r.name)}</b>${r.me ? ' (you)' : ''}${r.coach ? '<br><span class="small mute">Coach</span>' : r.streak ? `<br><span class="small mute">${r.streak}-day streak</span>` : ''}</span><span class="pts">${(+r.pts).toLocaleString()}</span></li>`).join('')}</ol>
+      <p class="small mute">${CAP.db ? 'Players who open Chess Bully show up here as they earn respect.' : 'Other players show up here once this page is shared in Claude.'} Week resets Monday.</p>`;
+  }
+  $$('#bSeg button').forEach(b => b.onclick = () => { boardTab = b.dataset.b; VIEWS.board(); });
+};
+
+/* ---------------- settings, reminder, onboarding ---------------- */
+const BAD = ['fuck','shit','bitch','cunt','nigg','fag','dick','pussy','whore','slut','rape','nazi','cock','penis','vagina'];
+function cleanNick(v){ v = String(v || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 16); const low = v.toLowerCase().replace(/[^a-z]/g, ''); return BAD.some(b => low.includes(b)) ? '' : v; }
+function settingsSheet(){
+  const sw = (k, l, d) => `<button class="switch" role="switch" aria-checked="${!!S.settings[k]}" data-s="${k}"><span><b>${l}</b><br><span class="small mute">${d}</span></span><i></i></button>`;
+  sheet(`<h2>Settings</h2>
+    <label class="small mute" for="nk2" style="display:block;margin-top:12px">Street name</label><input id="nk2" maxlength="16" value="${esc(S.nick)}">
+    ${self.CB_3D && CB_3D.ok() ? sw('three','3D table','A real wooden set at each coach\'s place. Turn it off on older phones') : ''}
+    ${sw('sound','Sounds','Moves, captures and wins')}
+    ${self.CB_3D && CB_3D.ok() ? sw('ambient','Place sounds','Birds in the park, waves by the sea, crickets at night') : ''}
+    ${CAP.tts ? sw('voice','Coach voice','Coaches read their trash talk out loud') : ''}
+    ${sw('radar','Danger radar','Red outline on your pieces that could be taken')}
+    ${sw('pause','Stop on blunders','The coach pauses so you can take a blunder back')}
+    ${sw('eval','Eval bar','Shows who is winning during coach games')}
+    ${sw('flip','Flip board in pass and play','The board turns to face whoever is moving')}
+    <p class="small mute" style="margin-top:12px">Board</p><div class="seg" id="skinSeg">${[['park','Park'],['chalk','Chalk'],['sunset','Sunset']].map(([k,l]) => `<button data-k="${k}" aria-pressed="${S.settings.skin===k}">${l}</button>`).join('')}</div>
+    ${self.CB_3D && CB_3D.ok() ? '<button class="btn ghost full" id="plc" style="margin-top:8px">Places</button>' : ''}
+    <button class="btn ghost full" id="rem" style="margin-top:8px">Daily reminder</button>
+    <button class="btn ghost full" id="rst" style="margin-top:8px">Start over</button>
+    <p class="small mute" style="margin-top:12px">Engine: ${esc(engLabel || 'starts with your first game')}. Chess engine Stockfish (GPLv3) and chess.js (BSD). The 360° place photos are from Poly Haven (CC0). Everything else, art and sounds, is original.</p>
+    <button class="btn pink full" id="ok" style="margin-top:12px">Done</button>`, (el, close) => {
+      $$('[data-s]', el).forEach(b => b.onclick = () => { const k = b.dataset.s; S.settings[k] = !S.settings[k]; b.setAttribute('aria-checked', S.settings[k]); applySettings(); save(); });
+      $$('#skinSeg button', el).forEach(b => b.onclick = () => { S.settings.skin = b.dataset.k; applySettings(); save(); $$('#skinSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      $('#rem', el).onclick = () => { close(); remindSheet(); };
+      if ($('#plc', el)) $('#plc', el).onclick = () => { close(); route('places'); };
+      $('#rst', el).onclick = async () => { close(); if (await confirmSheet('Erase all your progress on this device?', 'Erase', 'Keep it')){ S = fresh(); save(); applySettings(); paintTop(); route('home'); if (!use3d()) onboarding(); } };
+      $('#ok', el).onclick = () => { const v = cleanNick($('#nk2', el).value); if (v) S.nick = v; save(); boardSync(); close(); route(cur.tab); };
+    });
+}
+function remindSheet(){
+  sheet(`<h2>Daily reminder</h2><p class="mute">The Bully checks on you every day at this time.</p>
+    <label class="small mute" for="rt">Time</label><input id="rt" type="time" value="${esc(S.settings.remind)}">
+    <button class="btn pink full" id="ics" style="margin-top:12px">${CAP.downloads ? 'Add it to my calendar' : 'Save the time'}</button>
+    <p class="small mute" style="margin-top:10px">${CAP.downloads ? 'This saves a calendar file. Open it to add a repeating daily alert.' : ''} Phone notifications come with the iPhone app.</p>`, (el, close) => {
+      $('#ics', el).onclick = async () => {
+        const t = ($('#rt', el).value || '19:00').replace(/[^0-9:]/g, ''); S.settings.remind = t; save();
+        if (!CAP.downloads){ toast('Saved'); close(); return; }
+        const [hh, mm] = t.split(':'); const d = dayKey().replace(/-/g, '');
+        const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Chess Bully//EN','BEGIN:VEVENT',`UID:chessbully-${Date.now()}@chessbully`,`DTSTAMP:${d}T000000Z`,`DTSTART:${d}T${hh}${mm}00`,'DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:Chess Bully: keep your streak alive','DESCRIPTION:The Bully is waiting on the bench.','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Chess Bully time','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+        try { await CAP.downloads.save({ filename: 'chess-bully-reminder.ics', data: ics }); toast('Reminder file saved'); close(); }
+        catch(e){ toast('The file was not saved'); }
+      };
+    });
+}
+function onboarding(){
+  let level = '';
+  sheet(`<div class="row">${av('bully','talk','lg')}<div class="bubble">New face on my bench. What do they call you, and how good are you? Be honest. I'll find out anyway.</div></div>
+    <label class="small mute" for="nk" style="display:block;margin-top:14px">Street name</label><input id="nk" maxlength="16" placeholder="Like Knightmare or Pawnstar" autocomplete="off">
+    <p class="small mute" style="margin-top:12px">Your chess right now</p>
+    <div id="lv">${LEVELS.map(([k,t,s]) => `<button class="switch" data-l="${k}" aria-checked="false"><span><b>${t}</b><br><span class="small mute">${s}</span></span><i></i></button>`).join('')}</div>
+    <button class="btn pink full" id="go" style="margin-top:14px" disabled>Let's play</button>`, (el, close, ov) => {
+      ov.dataset.sticky = 1;
+      const chk = () => { $('#go', el).disabled = !(level && cleanNick($('#nk', el).value)); };
+      $('#nk', el).oninput = chk;
+      $$('#lv [data-l]', el).forEach(b => b.onclick = () => { level = b.dataset.l; $$('#lv [data-l]', el).forEach(x => x.setAttribute('aria-checked', x === b)); chk(); });
+      $('#go', el).onclick = () => {
+        S.nick = cleanNick($('#nk', el).value); S.level = level;
+        startLadder(level);
+        if (level === 'club' || level === 'pro' || level === 'master'){ S.settings.radar = false; S.settings.pause = false; }
+        save(); close(); markActive(); boardSync();
+        if (level === 'new'){ route('coaches'); lessonRung(D.COACHES[0].id); } else route('home');
+      };
+    });
+}
+
+/* ---------------- start ---------------- */
+applySettings(); paintTop(); rollWeek();
+{ const lg = $('header.top .logo'); if (lg) lg.innerHTML = logoSVG(true); }
+if (!S.nick && !S.level) { route('home'); if (!use3d()) onboarding(); } else { markActive(); route('home'); }
+capsInit();
+setTimeout(() => engine(), 1500);
+self.__CB = { get S(){ return S; }, endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourney, CAP };
+}

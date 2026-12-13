@@ -1,0 +1,996 @@
+/* Chess Bully: the 3D table.
+   Each coach's place is a real 360° photo (CC0 HDR panoramas from Poly Haven) that also lights the scene, so the wood,
+   the shine on the pieces and the shadows match the place. Wood, stone and felt are generated here. Ambient sound is
+   synthesized live. If WebGL or three.js is missing, boards fall back to the flat 2D board. */
+(function(){
+const FILES = 'abcdefgh';
+const CDN = ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'];
+let T = null, loading = null, broken = false;
+function loadThree(){
+  if (self.THREE) return Promise.resolve(T = self.THREE);
+  if (loading) return loading;
+  loading = (async () => {
+    for (const u of CDN){
+      try { await new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); if (self.THREE) return (T = self.THREE); } catch(e){}
+    }
+    throw new Error('three.js did not load');
+  })();
+  return loading;
+}
+let glChecked = null;
+function webglOK(){
+  if (glChecked !== null) return glChecked;
+  if (typeof WebGLRenderingContext === 'undefined') return (glChecked = false);
+  try { const c = document.createElement('canvas'); glChecked = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch(e){ glChecked = false; }
+  return glChecked;
+}
+
+/* ---------------- the places ---------------- */
+// sun: the brightest direction in each photo, so the shadows fall the way the photo's light does
+// sun: the photo's own sun (or brightest windows and lamps), cut out of the photo and given back as a real light,
+// so the shadows fall the way the light in the photo does. sunI is that light's measured strength.
+const PLACES = {
+  // painted places (made here, not photos)
+  centralpark: { label: 'Central Park, New York', exposure: 1.0, sun: [.826, .225, -.516], sunC: 0xffe2b8, sunI: 2.6, table: 'stone', prop: 'coffee', fx: 'pollen', sound: 'centralpark' },
+  paris:     { label: 'Café in Paris', exposure: 1.05, sun: [-.788, .559, -.256], sunC: 0xfff1dc, sunI: 1.8, table: 'marble', prop: 'coffee', fx: 'steam', sound: 'paris' },
+  vegas:     { label: 'Desert outside Las Vegas', exposure: 1.5, sun: [-.78, .139, .61], sunC: 0xffb07a, sunI: .45, table: 'stone', prop: 'can', fx: 'dust', sound: 'desert' },
+  pier:      { label: 'Ocean pier at sunset', exposure: 1.15, sun: [.069, .156, -.985], sunC: 0xffb27a, sunI: 1.4, table: 'walnut', prop: 'bottle', fx: 'sparkle', sound: 'beach' },
+  tokyo:     { label: 'Tokyo at night', exposure: 1.7, sun: [.321, .766, -.557], sunC: 0xffa8d8, sunI: .3, table: 'steel', prop: 'mug', fx: 'motes', sound: 'tokyo' },
+  aurora:    { label: 'Northern lights by the lake', exposure: 2.4, sun: [-.433, .5, -.75], sunC: 0xa8ffd0, sunI: .14, table: 'walnut', prop: 'lantern', fx: 'sparkle', sound: 'arctic' },
+  park:      { label: 'The park bench', exposure: 1.1, sun: [.894, .14, -.425], sunC: 0xffd9a8, sunI: 3.9, table: 'stone', prop: 'can', fx: 'pollen', sound: 'park' },
+  sunroom:   { label: "Grandma's sunroom", exposure: 1.35, sun: [.256, .326, -.91], sunC: 0xfff1dc, sunI: .35, table: 'oak', prop: 'teacup', fx: 'motes', sound: 'sunroom' },
+  rec:       { label: 'The rec center', exposure: 1.0, sun: [.079, .996, -.035], sunC: 0xfff4e6, sunI: .5, table: 'laminate', prop: 'bottle', fx: 'motes', sound: 'rec' },
+  canal:     { label: 'The canal café', exposure: .9, sun: [.834, .479, -.275], sunC: 0xfff2de, sunI: 1.4, table: 'marble', prop: 'coffee', fx: 'steam', sound: 'canal' },
+  drill:     { label: 'The drill hall', exposure: .9, sun: [.38, .843, -.382], sunC: 0xf2f6ff, sunI: 1.05, table: 'steel', prop: 'mug', fx: 'dust', sound: 'drill' },
+  promenade: { label: 'The big tables by the sea', exposure: 1.25, sun: [.586, .3, -.808], sunC: 0xffc896, sunI: .35, table: 'walnut', prop: 'crystal', fx: 'sparkle', sound: 'promenade' },
+  night:     { label: 'Under the stars', exposure: 2.8, sun: [-.613, .25, -.782], sunC: 0xffd7a0, sunI: .15, table: 'walnut', prop: 'lantern', fx: 'fireflies', sound: 'night' },
+  forest:    { label: 'Deep in the pines', exposure: .95, sun: [-.083, .7, -.71], sunC: 0xfff0d0, sunI: .45, table: 'oak', prop: 'mug', fx: 'pollen', sound: 'forest' },
+  beach:     { label: 'The beach at sunrise', exposure: 1.2, sun: [-.15, .25, .97], sunC: 0xffd2a8, sunI: .4, table: 'oak', prop: 'bottle', fx: 'sparkle', sound: 'beach' },
+  city:      { label: 'Downtown plaza', exposure: .8, sun: [-.757, .535, -.376], sunC: 0xf0f2f6, sunI: .3, table: 'steel', prop: 'coffee', fx: 'motes', sound: 'city' },
+  desert:    { label: 'The desert flats', exposure: 1.3, sun: [-.124, .2, -.977], sunC: 0xffe6c4, sunI: 1.35, table: 'stone', prop: 'can', fx: 'dust', sound: 'desert' },
+  mountain:  { label: 'Mountain top at dawn', exposure: .95, sun: [.883, .25, -.459], sunC: 0xffd6c8, sunI: .4, table: 'stone', prop: 'mug', fx: 'pollen', sound: 'mountain' },
+  savanna:   { label: 'Savanna under the Milky Way', exposure: 3, sun: [-.636, .3, .75], sunC: 0xffd7a0, sunI: .1, table: 'walnut', prop: 'lantern', fx: 'fireflies', sound: 'night' },
+};
+const PLACE_ORDER = ['centralpark', 'paris', 'vegas', 'pier', 'tokyo', 'aurora', 'park', 'sunroom', 'rec', 'canal', 'drill', 'promenade', 'night', 'forest', 'beach', 'city', 'desert', 'mountain', 'savanna'];
+const COACH_PLACE = { bully: 'park', gertie: 'sunroom', prodigy: 'rec', ex: 'canal', sarge: 'drill', madame: 'promenade',
+  jimmy: 'park', pete: 'park', sal: 'night', ike: 'beach', dave: 'city', kai: 'city', scratch: 'night', carl: 'rec', pip: 'sunroom', tony: 'canal', frost: 'mountain', vic: 'city', count: 'forest', robo: 'desert',
+  carla: 'park', mo: 'city', fran: 'forest', benny: 'sunroom', brick: 'night', sora: 'mountain', delphine: 'promenade', winters: 'park', blitz: 'beach', kingmaker: 'savanna' };
+
+/* ---------------- noise and generated textures ---------------- */
+function hash(x, y, s){ let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
+function vnoise(x, y, s){ const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi; const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function fbm(x, y, s, oct=4){ let t = 0, a = .5, f = 1; for (let i = 0; i < oct; i++){ t += a * vnoise(x * f, y * f, s + i * 17); f *= 2; a *= .5; } return t; }
+function cv(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
+function hexRGB(h){ return [(h >> 16) & 255, (h >> 8) & 255, h & 255]; }
+// paints colour and a matching roughness map; fn(u, v) gives [t (0..1 dark->light), rough]
+function paint(size, a, b, fn){
+  const [c, x] = cv(size, size), [r, rx] = cv(size, size);
+  const id = x.createImageData(size, size), rd = rx.createImageData(size, size), A = hexRGB(a), B = hexRGB(b);
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++){
+    const [t, ro] = fn(i / size, j / size), k = (j * size + i) * 4;
+    for (let ch = 0; ch < 3; ch++) id.data[k + ch] = A[ch] + (B[ch] - A[ch]) * t;
+    id.data[k + 3] = 255; const g = Math.max(0, Math.min(255, ro * 255)); rd.data[k] = rd.data[k + 1] = rd.data[k + 2] = g; rd.data[k + 3] = 255;
+  }
+  x.putImageData(id, 0, 0); rx.putImageData(rd, 0, 0); return [c, r];
+}
+const woodFn = (seed, rings=34, wav=2.2) => (u, v) => {
+  const n = fbm(u * 3, v * 22, seed, 4);
+  const ring = Math.sin((u + n * .08) * rings * Math.PI * 2 + fbm(u * 2, v * 3, seed + 5, 3) * wav * 6) * .5 + .5;
+  const pores = fbm(u * 90, v * 520, seed + 9, 2);
+  const t = .62 + (ring - .5) * .34 + (n - .5) * .3 - (pores > .72 ? .14 : 0);
+  return [Math.max(0, Math.min(1, t)), .42 + (1 - ring) * .12 + (pores > .72 ? .1 : 0)];
+};
+const stoneFn = (seed) => (u, v) => { const n = fbm(u * 14, v * 14, seed, 5), sp = hash(Math.floor(u * 900), Math.floor(v * 900), seed); return [Math.max(0, Math.min(1, .55 + (n - .5) * .7 + (sp > .985 ? .3 : sp < .02 ? -.35 : 0))), .86 + (n - .5) * .1]; };
+const marbleFn = (seed) => (u, v) => { const n = fbm(u * 3, v * 3, seed, 6); const vein = Math.abs(Math.sin((u * 2.2 + v * 1.4 + n * 2.6) * Math.PI * 2)); const t = 1 - Math.pow(1 - vein, 9) * .55 - (n - .5) * .08; return [Math.max(0, Math.min(1, t)), .18 + (1 - vein) * .05]; };
+const steelFn = (seed) => (u, v) => { const n = vnoise(u * 2, v * 900, seed) * .5 + fbm(u * 6, v * 6, seed + 3, 3) * .5; return [.5 + (n - .5) * .5, .34 + (n - .5) * .2]; };
+const laminateFn = (seed) => (u, v) => { const n = fbm(u * 40, v * 40, seed, 3); return [.5 + (n - .5) * .12, .5 + (n - .5) * .08]; };
+const feltFn = (seed) => (u, v) => { const n = fbm(u * 120, v * 120, seed, 3); return [.5 + (n - .5) * .5, 1]; };
+let TEXC = {};
+function texPair(key, size, a, b, fn, rep=1){
+  if (TEXC[key]) return TEXC[key];
+  const [c, r] = paint(size, a, b, fn);
+  const map = new T.CanvasTexture(c), rough = new T.CanvasTexture(r);
+  for (const t of [map, rough]){ t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; }
+  map.encoding = T.sRGBEncoding;
+  return (TEXC[key] = { map, rough });
+}
+function glyphCanvas(side){
+  const S = 1024, [c, x] = cv(S, S); x.clearRect(0, 0, S, S);
+  const m = S * .6 / 9.2, sq = (S - 2 * m) / 8;
+  x.strokeStyle = 'rgba(226,196,140,.75)'; x.lineWidth = 4; x.strokeRect(m - 9, m - 9, S - 2 * m + 18, S - 2 * m + 18);
+  x.fillStyle = 'rgba(226,196,140,.85)'; x.font = `500 ${Math.round(m * .42)}px Georgia, 'Times New Roman', serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const g = (t, px, py, rot) => { x.save(); x.translate(px, py); x.rotate(rot); x.fillText(t, 0, 0); x.restore(); };
+  for (let i = 0; i < 8; i++){
+    if (side === 'w'){ g(FILES[i], m + sq * (i + .5), S - m / 2, 0); g(String(i + 1), m / 2, S - m - sq * (i + .5), 0); }
+    else { g(FILES[i], m + sq * (i + .5), m / 2, Math.PI); g(String(i + 1), S - m / 2, S - m - sq * (i + .5), Math.PI); }
+  }
+  return c;
+}
+function softDot(inner='rgba(255,255,255,1)', outer='rgba(255,255,255,0)'){ const [c, x] = cv(64, 64); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, inner); g.addColorStop(.35, inner.replace(/[\d.]+\)$/, '.55)')); g.addColorStop(1, outer); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); return t; }
+
+/* ---------------- materials ---------------- */
+let M = null;
+function mats(){
+  if (M) return M;
+  const box = texPair('box', 512, 0xb88a52, 0xf0d6a8, woodFn(11, 18, 1.4));
+  const ebo = texPair('ebony', 512, 0x140c08, 0x4a2c1c, woodFn(23, 22, 1.8));
+  const maple = texPair('maple', 512, 0xc79a62, 0xf1dcb2, woodFn(31, 30));
+  const walnut = texPair('walnutSq', 512, 0x3b2112, 0x87593a, woodFn(47, 30));
+  const frame = texPair('frame', 512, 0x24130a, 0x5e3a22, woodFn(53, 40));
+  const felt = texPair('felt', 128, 0x0c2a17, 0x1f5a35, feltFn(5), 2);
+  M = {
+    w: new T.MeshPhysicalMaterial({ color: 0xffffff, map: box.map, roughnessMap: box.rough, roughness: .75, clearcoat: .55, clearcoatRoughness: .25, envMapIntensity: 1 }),
+    b: new T.MeshPhysicalMaterial({ color: 0xffffff, map: ebo.map, roughnessMap: ebo.rough, roughness: .7, clearcoat: .7, clearcoatRoughness: .18, envMapIntensity: 1 }),
+    felt: new T.MeshStandardMaterial({ color: 0xffffff, map: felt.map, roughness: 1 }),
+    lt: new T.MeshPhysicalMaterial({ color: 0xffffff, map: maple.map, roughnessMap: maple.rough, roughness: .8, clearcoat: .35, clearcoatRoughness: .3 }),
+    dk: new T.MeshPhysicalMaterial({ color: 0xffffff, map: walnut.map, roughnessMap: walnut.rough, roughness: .8, clearcoat: .35, clearcoatRoughness: .3 }),
+    frame: new T.MeshPhysicalMaterial({ color: 0xffffff, map: frame.map, roughnessMap: frame.rough, roughness: .8, clearcoat: .5, clearcoatRoughness: .2 }),
+    gold: new T.MeshStandardMaterial({ color: 0xe8c27a, roughness: .28, metalness: 1 }),
+    brass: new T.MeshStandardMaterial({ color: 0xc9a04e, roughness: .35, metalness: 1 }),
+    glyph: {},
+    dot: new T.MeshBasicMaterial({ color: 0x0a0806, transparent: true, opacity: .38, depthWrite: false }),
+    ring: new T.MeshBasicMaterial({ color: 0x0a0806, transparent: true, opacity: .42, depthWrite: false, side: T.DoubleSide }),
+  };
+  for (const s of ['w', 'b']){ const t = new T.CanvasTexture(glyphCanvas(s)); t.encoding = T.sRGBEncoding; t.anisotropy = 8; M.glyph[s] = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }); }
+  M.mark = {};
+  for (const [k, col, op] of [['last',0xf6d743,.36],['sel',0x5fe08a,.5],['chk',0xff2b2b,.55],['hint',0xb98cff,.55],['goal',0xffd23f,.55],['good',0x3fd06a,.5],['bad',0xff3b3b,.5]])
+    M.mark[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false });
+  M.gdot = new T.MeshBasicMaterial({ color: 0x2fbf62, transparent: true, opacity: .85, depthWrite: false });
+  M.danger = new T.MeshBasicMaterial({ color: 0xff2b2b, transparent: true, opacity: .85, depthWrite: false, side: T.DoubleSide });
+  M.arrow = {};
+  for (const [k, col] of [['best',0x1fb45a],['hint',0xb98cff],['bad',0xe02a3a],['you',0x3fb6ff]]) M.arrow[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .8, depthWrite: false, side: T.DoubleSide });
+  return M;
+}
+function tableMat(kind){
+  const key = 'table-' + kind;
+  if (M[key]) return M[key];
+  let m;
+  if (kind === 'stone'){ const t = texPair('stone', 512, 0x6b675f, 0xb9b3a6, stoneFn(3), 2); m = new T.MeshStandardMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, bumpMap: t.rough, bumpScale: .02 }); }
+  else if (kind === 'marble'){ const t = texPair('marble', 512, 0x8f8a82, 0xf4f1ec, marbleFn(7), 1); m = new T.MeshPhysicalMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, clearcoat: .6, clearcoatRoughness: .1 }); }
+  else if (kind === 'steel'){ const t = texPair('steel', 512, 0x7c8186, 0xb9bec3, steelFn(9), 1); m = new T.MeshStandardMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, metalness: .9 }); }
+  else if (kind === 'laminate'){ const t = texPair('lam', 512, 0xd8d6d0, 0xf2f1ed, laminateFn(13), 3); m = new T.MeshStandardMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1 }); }
+  else if (kind === 'oak'){ const t = texPair('oak', 512, 0x8a5a32, 0xd9ad74, woodFn(61, 22), 1); m = new T.MeshPhysicalMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, clearcoat: .45, clearcoatRoughness: .25 }); }
+  else { const t = texPair('walnutT', 512, 0x2a160c, 0x6d4529, woodFn(67, 26), 1); m = new T.MeshPhysicalMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, clearcoat: .7, clearcoatRoughness: .12 }); }
+  return (M[key] = m);
+}
+
+/* ---------------- pieces: turned Staunton profiles ---------------- */
+const Y = 1.2;
+let PG = null;
+function lathe(pts, seg=64){ return new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(Math.max(0, r), y * Y)), seg); }
+function arc(cx, cy, r, a0, a1, n=12){ const o = []; for (let i = 0; i <= n; i++){ const a = a0 + (a1 - a0) * i / n; o.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return o; }
+const BASE = [[0,.012],[.355,.012], ...arc(.355, .05, .038, -Math.PI / 2, Math.PI / 2, 6), [.34,.095], ...arc(.335, .125, .028, -Math.PI / 2, Math.PI / 2, 5), [.3,.16], [.27,.2]];
+function pieceGeos(){
+  if (PG) return PG;
+  PG = {
+    p: [lathe([...BASE, [.2,.24],[.15,.3],[.115,.42],[.105,.47],[.19,.5],[.2,.53],[.11,.56], ...arc(0, .7, .155, -1.25, Math.PI / 2, 16)])],
+    r: [lathe([...BASE, [.25,.25],[.225,.32],[.2,.62],[.24,.68],[.285,.71],[.29,.92],[.235,.92],[.235,.86],[0,.86]])],
+    b: [lathe([...BASE, [.2,.25],[.15,.32],[.11,.6],[.21,.64],[.215,.67],[.1,.7], ...arc(0, .86, .165, -1.32, 1.28, 18), [.035,1.05],[0,1.06]]), new T.SphereGeometry(.05, 20, 14)],
+    q: [lathe([...BASE, [.22,.25],[.16,.33],[.12,.72],[.25,.76],[.255,.79],[.13,.83],[.165,.9],[.255,1.08],[.235,1.1],[.15,1.05],[0,1.06]]), new T.SphereGeometry(.042, 14, 10), new T.SphereGeometry(.07, 20, 14)],
+    k: [lathe([...BASE, [.23,.25],[.17,.33],[.13,.8],[.265,.84],[.27,.87],[.14,.91],[.2,.98],[.24,1.12],[.18,1.15],[0,1.16]]), null, null],
+    n: [lathe([...BASE, [.25,.25],[.24,.29],[0,.29]])],
+    felt: new T.CylinderGeometry(.345, .345, .012, 48),
+  };
+  // the king's cross, as a bevelled extrusion
+  const cs = new T.Shape(); const a = .035, b = .11;
+  cs.moveTo(-a, 0); cs.lineTo(a, 0); cs.lineTo(a, b); cs.lineTo(a + .075, b); cs.lineTo(a + .075, b + .07); cs.lineTo(a, b + .07); cs.lineTo(a, b + .17); cs.lineTo(-a, b + .17); cs.lineTo(-a, b + .07); cs.lineTo(-a - .075, b + .07); cs.lineTo(-a - .075, b); cs.lineTo(-a, b); cs.closePath();
+  const cg = new T.ExtrudeGeometry(cs, { depth: .05, bevelEnabled: true, bevelThickness: .015, bevelSize: .012, bevelSegments: 3 }); cg.translate(0, 0, -.025); PG.k[1] = cg;
+  // the knight's head
+  const sh = new T.Shape();
+  sh.moveTo(-.24, .27); sh.lineTo(.24, .27);
+  sh.splineThru([new T.Vector2(.2, .4), new T.Vector2(.12, .5), new T.Vector2(.2, .57), new T.Vector2(.33, .66), new T.Vector2(.36, .73), new T.Vector2(.31, .79), new T.Vector2(.18, .85), new T.Vector2(.12, .97)]);
+  sh.lineTo(.07, 1.0); sh.lineTo(.03, .94); sh.lineTo(-.02, 1.0);
+  sh.splineThru([new T.Vector2(-.1, .93), new T.Vector2(-.2, .8), new T.Vector2(-.26, .6), new T.Vector2(-.27, .42), new T.Vector2(-.24, .27)]);
+  const hg = new T.ExtrudeGeometry(sh, { depth: .14, bevelEnabled: true, bevelThickness: .07, bevelSize: .06, bevelSegments: 8, curveSegments: 28 });
+  hg.translate(0, 0, -.07); hg.scale(1, Y, 1); hg.computeVertexNormals();
+  const mane = new T.Shape(); mane.moveTo(-.27, .45); mane.splineThru([new T.Vector2(-.25, .65), new T.Vector2(-.17, .84), new T.Vector2(-.08, .93)]); mane.lineTo(-.03, .9); mane.splineThru([new T.Vector2(-.13, .8), new T.Vector2(-.2, .62), new T.Vector2(-.21, .45)]); mane.closePath();
+  const mg = new T.ExtrudeGeometry(mane, { depth: .02, bevelEnabled: true, bevelThickness: .03, bevelSize: .025, bevelSegments: 4, curveSegments: 20 }); mg.translate(0, 0, -.01); mg.scale(1, Y, 1);
+  PG.n.push(hg, mg, new T.SphereGeometry(.028, 12, 8));
+  return PG;
+}
+function makePiece(type, color){
+  const g = pieceGeos()[type], m = mats()[color], grp = new T.Group(), mm = mats();
+  const add = (geo, x=0, y=0, z=0, mat=m) => { const me = new T.Mesh(geo, mat); me.position.set(x, y, z); me.castShadow = true; me.receiveShadow = true; grp.add(me); return me; };
+  add(g[0]); const fe = add(pieceGeos().felt, 0, .006, 0, mm.felt); fe.castShadow = false;
+  if (type === 'r'){ const cut = new T.BoxGeometry(.06, .08, .62); for (let i = 0; i < 3; i++){ const c = add(cut, 0, .9 * Y, 0, mm[color === 'w' ? 'b' : 'w']); c.rotation.y = i * Math.PI / 3; c.scale.set(.6, 1, 1); c.castShadow = false; } }
+  if (type === 'b'){ add(g[1], 0, 1.06 * Y + .035).userData.nopick = true; const cut = add(new T.BoxGeometry(.024, .15, .36), .04, .9 * Y, 0, mm[color === 'w' ? 'b' : 'w']); cut.rotation.z = .55; cut.castShadow = false; }
+  if (type === 'q'){ for (let i = 0; i < 9; i++){ const a = i / 9 * Math.PI * 2; add(g[1], Math.cos(a) * .235, 1.1 * Y, Math.sin(a) * .235); } add(g[2], 0, 1.06 * Y + .07).userData.nopick = true; }
+  if (type === 'k'){ add(g[1], 0, 1.16 * Y - .01).userData.nopick = true; } // thin tops don't steal taps meant for the piece behind
+  if (type === 'n'){ const h = add(g[1]); h.rotation.y = Math.PI / 2; const mn = add(g[2]); mn.rotation.y = Math.PI / 2; mn.position.x = 0;
+    const eye = mm[color === 'w' ? 'b' : 'w']; for (const s of [-1, 1]){ const e = add(g[3], s * .115, .82 * Y, -.17, eye); e.castShadow = false; } }
+  grp.userData = { type, color };
+  return grp;
+}
+function setPieceFacing(g, color, side){ if (g.userData.type === 'n') g.rotation.y = color === 'w' ? 0 : Math.PI; }
+
+/* ---------------- props on the table, one per place ---------------- */
+function propFor(kind){
+  const g = new T.Group(); const add = (geo, mat, x=0, y=0, z=0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  const L = (pts, seg=64) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(r, y)), seg);
+  const ceramic = new T.MeshPhysicalMaterial({ color: 0xf6f3ee, roughness: .25, clearcoat: 1, clearcoatRoughness: .05 });
+  let steamAt = null, light = null;
+  if (kind === 'teacup' || kind === 'coffee'){
+    add(L([[0,0],[1.1,0],[1.25,.06],[1.3,.12],[.6,.1],[0,.12]]), ceramic);
+    add(L([[0,.12],[.45,.12],[.5,.16],[.72,.4],[.82,.85],[.84,.95],[.78,.95],[.75,.86],[.66,.42],[.45,.22],[0,.22]]), ceramic);
+    const liquid = new T.Mesh(new T.CircleGeometry(.76, 48), new T.MeshPhysicalMaterial({ color: kind === 'coffee' ? 0x5a3a24 : 0x9a5a22, roughness: .1, clearcoat: 1 })); liquid.rotation.x = -Math.PI / 2; liquid.position.y = .8; g.add(liquid);
+    if (kind === 'coffee'){ const foam = new T.Mesh(new T.RingGeometry(.15, .42, 48), new T.MeshStandardMaterial({ color: 0xe8d2b0, roughness: .8 })); foam.rotation.x = -Math.PI / 2; foam.position.y = .805; g.add(foam); }
+    const h = add(new T.TorusGeometry(.24, .055, 14, 32, Math.PI * 1.25), ceramic, .86, .55, 0); h.rotation.z = -Math.PI * .62;
+    if (kind === 'teacup'){ const rim = add(new T.TorusGeometry(.835, .012, 6, 64), mats().gold, 0, .95, 0); rim.rotation.x = Math.PI / 2; }
+    steamAt = new T.Vector3(0, .9, 0); g.scale.setScalar(.95);
+  } else if (kind === 'can'){
+    const [c, x] = cv(512, 256); const gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#b3122b'); gr.addColorStop(1, '#6a0816'); x.fillStyle = gr; x.fillRect(0, 0, 512, 256);
+    x.fillStyle = '#fff'; x.font = 'bold 70px Georgia, serif'; x.textAlign = 'center'; x.fillText('BULLY', 128, 140); x.fillText('BULLY', 384, 140); x.font = 'italic 34px Georgia, serif'; x.fillText('cola', 128, 185); x.fillText('cola', 384, 185);
+    x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 4; x.beginPath(); x.moveTo(0, 210); x.bezierCurveTo(170, 180, 340, 240, 512, 205); x.stroke();
+    const lt = new T.CanvasTexture(c); lt.encoding = T.sRGBEncoding;
+    const alu = new T.MeshStandardMaterial({ color: 0xd8dde2, roughness: .25, metalness: 1 });
+    add(L([[0,0],[.5,0],[.62,.1],[.66,.25],[.66,.3],[0,.3]]), alu);
+    const body = add(new T.CylinderGeometry(.66, .66, 1.6, 64, 1, true), new T.MeshPhysicalMaterial({ map: lt, metalness: .6, roughness: .3, clearcoat: 1, clearcoatRoughness: .08 }), 0, 1.1, 0);
+    add(L([[.66,1.9],[.62,2.05],[.52,2.14],[.54,2.18],[0,2.18]]), alu);
+    add(new T.BoxGeometry(.32, .03, .18), alu, .1, 2.2, 0);
+    g.rotation.y = .8;
+  } else if (kind === 'bottle'){
+    const plastic = new T.MeshPhysicalMaterial({ color: 0xdff1ff, roughness: .06, transmission: .9, transparent: true, opacity: .55, clearcoat: 1 });
+    add(L([[0,0],[.5,0],[.55,.06],[.56,1.8],[.5,2.0],[.3,2.4],[.24,2.55],[.24,2.62],[0,2.62]], 48), plastic);
+    add(new T.CylinderGeometry(.53, .53, 1.6, 48), new T.MeshPhysicalMaterial({ color: 0xbfe3ff, roughness: 0, transmission: .95, transparent: true, opacity: .35 }), 0, .85, 0);
+    add(new T.CylinderGeometry(.27, .27, .26, 32), new T.MeshStandardMaterial({ color: 0x1f77d0, roughness: .4 }), 0, 2.74, 0);
+    const [c, x] = cv(512, 128); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 512, 128); x.fillStyle = '#1f77d0'; x.font = 'bold 54px Arial, sans-serif'; x.textAlign = 'center'; x.fillText('SPRING', 256, 82);
+    const lb = new T.CanvasTexture(c); lb.encoding = T.sRGBEncoding; add(new T.CylinderGeometry(.565, .565, .55, 48, 1, true), new T.MeshStandardMaterial({ map: lb, roughness: .5 }), 0, 1.2, 0);
+  } else if (kind === 'mug'){
+    const enamel = new T.MeshPhysicalMaterial({ color: 0xf2f0ea, roughness: .3, clearcoat: .8 }), rim = new T.MeshStandardMaterial({ color: 0x1d2a3a, roughness: .4 });
+    add(L([[0,0],[.68,0],[.72,.05],[.74,1.25],[.7,1.25],[.68,.08],[0,.08]]), enamel);
+    add(new T.TorusGeometry(.72, .035, 10, 48), rim, 0, 1.25, 0).rotation.x = Math.PI / 2;
+    const h = add(new T.TorusGeometry(.3, .05, 12, 32, Math.PI * 1.2), enamel, .78, .66, 0); h.rotation.z = -Math.PI * .6;
+    const tea = new T.Mesh(new T.CircleGeometry(.68, 40), new T.MeshPhysicalMaterial({ color: 0x3a2414, roughness: .1, clearcoat: 1 })); tea.rotation.x = -Math.PI / 2; tea.position.y = 1.02; g.add(tea);
+    steamAt = new T.Vector3(0, 1.1, 0);
+  } else if (kind === 'crystal'){
+    add(L([[0,0],[.7,0],[.72,.08],[.5,.2],[.38,.5],[.55,.62],[0,.62]]), mats().brass);
+    add(new T.SphereGeometry(.95, 64, 48), new T.MeshPhysicalMaterial({ color: 0xeaf6ff, roughness: 0, transmission: 1, transparent: true, opacity: .4, clearcoat: 1, ior: 1.5 }), 0, 1.5, 0);
+    const core = new T.Mesh(new T.SphereGeometry(.25, 24, 18), new T.MeshBasicMaterial({ color: 0x9fd9ff, transparent: true, opacity: .45 })); core.position.y = 1.5; g.add(core); g.userData.core = core;
+    light = new T.PointLight(0x9fd9ff, .5, 8, 2); light.position.y = 1.5; g.add(light);
+  } else if (kind === 'lantern'){
+    const glass = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .05, transmission: .9, transparent: true, opacity: .35 });
+    add(L([[0,0],[.6,0],[.65,.06],[.65,1.4],[.58,1.48],[0,1.48]], 48), glass);
+    add(new T.CylinderGeometry(.35, .38, .5, 32), new T.MeshStandardMaterial({ color: 0xf4ead6, roughness: .9 }), 0, .26, 0);
+    const flame = new T.Mesh(new T.SphereGeometry(.07, 12, 10), new T.MeshBasicMaterial({ color: 0xffc46a })); flame.scale.set(1, 2, 1); flame.position.y = .66; g.add(flame); g.userData.flame = flame;
+    light = new T.PointLight(0xffa848, .9, 14, 2); light.position.y = .8; light.castShadow = false; g.add(light);
+  }
+  g.userData.steamAt = steamAt; g.userData.light = light;
+  g.scale.multiplyScalar(.62);
+  return g;
+}
+
+/* ---------------- life in the air ---------------- */
+function makeFx(kind){
+  const grp = new T.Group(); grp.userData = { kind, parts: [] };
+  const N = { pollen: 70, motes: 120, dust: 120, sparkle: 50, fireflies: 26, steam: 0 }[kind] || 0;
+  if (N){
+    const pos = new Float32Array(N * 3), seeds = [];
+    for (let i = 0; i < N; i++){ const p = [(Math.random() - .5) * 26, Math.random() * 12 + .5, -Math.random() * 18 + 4]; pos.set(p, i * 3); seeds.push({ p, v: [(Math.random() - .5) * .2, (Math.random() - .3) * .12, (Math.random() - .5) * .2], ph: Math.random() * 6 }); }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    const col = { pollen: 0xfff2d0, motes: 0xfff8ea, dust: 0xe6eef8, sparkle: 0xffe0b0, fireflies: 0xd8ff8a }[kind];
+    const size = { pollen: .16, motes: .07, dust: .08, sparkle: .12, fireflies: .26 }[kind];
+    const mat = new T.PointsMaterial({ color: col, size, map: softDot(), transparent: true, opacity: kind === 'fireflies' ? 1 : .65, depthWrite: false, blending: T.AdditiveBlending, sizeAttenuation: true });
+    const pts = new T.Points(geo, mat); grp.add(pts); grp.userData.pts = pts; grp.userData.seeds = seeds;
+  }
+  return grp;
+}
+function stepFx(fx, t, dt){
+  const u = fx.userData; if (!u.pts) return;
+  const a = u.pts.geometry.attributes.position, tt = t / 1000;
+  u.seeds.forEach((s, i) => {
+    if (u.kind === 'fireflies'){ s.p[0] += Math.sin(tt * .7 + s.ph) * dt * .5; s.p[1] += Math.cos(tt * .9 + s.ph * 2) * dt * .3; s.p[2] += Math.sin(tt * .5 + s.ph * 3) * dt * .5; }
+    else { s.p[0] += (s.v[0] + Math.sin(tt * .3 + s.ph) * .08) * dt; s.p[1] += (s.v[1] + Math.cos(tt * .4 + s.ph) * .05) * dt; s.p[2] += s.v[2] * dt; }
+    if (s.p[1] > 13 || s.p[1] < .2 || Math.abs(s.p[0]) > 14 || s.p[2] > 6 || s.p[2] < -16){ s.p = [(Math.random() - .5) * 26, Math.random() * 10 + 1, -Math.random() * 18 + 4]; }
+    a.setXYZ(i, s.p[0], s.p[1], s.p[2]);
+  });
+  a.needsUpdate = true;
+  if (u.kind === 'fireflies') u.pts.material.opacity = .55 + Math.sin(tt * 2.3) * .35;
+  if (u.kind === 'sparkle') u.pts.material.opacity = .35 + Math.max(0, Math.sin(tt * 3.1)) * .4;
+}
+let STEAMTEX = null;
+function steamPuffs(scene){ const arr = []; STEAMTEX = STEAMTEX || softDot('rgba(255,255,255,.9)');
+  for (let i = 0; i < 14; i++){ const s = new T.Sprite(new T.SpriteMaterial({ map: STEAMTEX, transparent: true, opacity: 0, depthWrite: false, color: 0xffffff })); s.userData.life = Math.random(); scene.add(s); arr.push(s); } return arr; }
+
+/* ---------------- ambient sound, made live ---------------- */
+const Sound = {
+  ctx: null, master: null, on: true, LEVEL: .32, cur: null, nodes: [], timers: [],
+  unlock(){ if (this.ctx || !this.on) return; const AC = self.AudioContext || self.webkitAudioContext; if (!AC) return; try { this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = 0; const soft = this.ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 4800; soft.Q.value = .5; this.master.connect(soft); soft.connect(this.ctx.destination); if (this.cur) this.start(this.cur, true); } catch(e){ this.ctx = null; } },
+  noise(){ const c = this.ctx, n = c.sampleRate * 4, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0; for (let i = 0; i < n; i++){ const w = Math.random() * 2 - 1; b0 = .997 * b0 + w * .029; b1 = .985 * b1 + w * .032; b2 = .95 * b2 + w * .048; d[i] = (b0 + b1 + b2 + w * .02) * .9; } const s = c.createBufferSource(); s.buffer = b; s.loop = true; return s; },
+  bed(type, freq, q, gain, lfoRate=0, lfoDepth=0){ const c = this.ctx, s = this.noise(), f = c.createBiquadFilter(), g = c.createGain(); f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = gain; s.connect(f); f.connect(g); g.connect(this.master);
+    if (lfoRate){ const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = lfoRate; lg.gain.value = lfoDepth; l.connect(lg); lg.connect(g.gain); l.start(); this.nodes.push(l); } s.start(); this.nodes.push(s); },
+  tone(freq, dur, vol, type='sine', glide=0, attack=.025){ const c = this.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = type; o.frequency.setValueAtTime(freq, t); if (glide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * glide), t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + .05); },
+  every(minS, maxS, fn){ const go = () => { const id = setTimeout(() => { if (this.cur && !document.hidden) fn(); go(); }, (minS + Math.random() * (maxS - minS)) * 1800); this.timers.push(id); }; go(); },
+  bird(){ const base = 2600 + Math.random() * 1800, n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) setTimeout(() => this.ctx && this.tone(base * (1 + Math.random() * .2), .1 + Math.random() * .08, .028, 'sine', .8 + Math.random() * .4, .03), i * (110 + Math.random() * 100)); },
+  stop(){ this.nodes.forEach(n => { try { n.stop(); } catch(e){} }); this.nodes = []; this.timers.forEach(clearTimeout); this.timers = []; },
+  start(kind, force){
+    if (!force && kind === this.cur) return; this.cur = kind; if (!this.ctx) return;
+    this.stop(); const g = this.master.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.linearRampToValueAtTime(this.on ? this.LEVEL : 0, t + 2.5);
+    if (kind === 'park'){ this.bed('lowpass', 500, .5, .5, .07, .25); this.bed('bandpass', 1800, .4, .06, .11, .04); this.every(1.2, 5, () => this.bird()); this.every(8, 20, () => this.tone(180 + Math.random() * 60, 1.6, .03, 'sine', .8, .4)); }
+    else if (kind === 'sunroom'){ this.bed('lowpass', 300, .5, .2); this.every(1, 1, () => this.tone(3200, .03, .03, 'sine')); this.every(4, 12, () => this.bird()); }
+    else if (kind === 'rec'){ this.bed('bandpass', 450, .8, .5, .3, .2); this.bed('bandpass', 900, 1.5, .18, .5, .12); this.every(2, 7, () => this.tone(90, .25, .08, 'sine', .5)); this.every(5, 14, () => this.tone(1800 + Math.random() * 800, .12, .03, 'triangle', 1.5)); }
+    else if (kind === 'canal'){ this.bed('bandpass', 420, .7, .45, .2, .2); this.bed('lowpass', 260, .7, .35, .12, .22); this.every(3, 9, () => this.tone(2900 + Math.random() * 1500, .35, .04, 'sine', 1, .025)); this.every(5, 14, () => this.bird()); }
+    else if (kind === 'drill'){ this.bed('lowpass', 140, 1, .5); const c = this.ctx, o = c.createOscillator(), og = c.createGain(); o.frequency.value = 120; og.gain.value = .015; o.connect(og); og.connect(this.master); o.start(); this.nodes.push(o); this.every(4, 11, () => this.tone(700 + Math.random() * 400, .9, .05, 'triangle', .6, .025)); }
+    else if (kind === 'promenade'){ this.bed('lowpass', 700, .5, .7, .09, .5); this.bed('highpass', 2500, .3, .05, .09, .04); this.every(5, 13, () => { const f = 1500 + Math.random() * 500; this.tone(f, .45, .05, 'triangle', .55, .02); setTimeout(() => this.ctx && this.tone(f * .9, .35, .04, 'triangle', .5, .02), 380); }); }
+    else if (kind === 'forest'){ this.bed('lowpass', 650, .5, .45, .25, .3); this.every(.8, 3, () => this.bird()); this.every(9, 22, () => { for (let i = 0; i < 9; i++) setTimeout(() => this.ctx && this.tone(950, .03, .06, 'sine', .8), i * 70); }); }
+    else if (kind === 'beach'){ this.bed('lowpass', 600, .5, .8, .075, .6); this.bed('highpass', 2800, .3, .05, .075, .045); this.every(6, 15, () => { const f = 1600 + Math.random() * 400; this.tone(f, .4, .05, 'triangle', .55, .02); }); }
+    else if (kind === 'city'){ this.bed('lowpass', 180, .7, .6, .05, .2); this.bed('bandpass', 700, .8, .12, .3, .06); this.every(4, 10, () => this.tone(150, 1.8, .04, 'triangle', .6, .5)); this.every(10, 25, () => { this.tone(420, .22, .03, 'triangle'); setTimeout(() => this.ctx && this.tone(520, .3, .03, 'triangle'), 260); }); }
+    else if (kind === 'desert' || kind === 'mountain'){ this.bed('bandpass', 380, .7, .55, .08, .45); this.bed('highpass', 3200, .3, .03, .11, .025); this.every(12, 28, () => this.tone(2300, .9, .035, 'sine', .55, .05)); if (kind === 'mountain') this.every(7, 18, () => this.bird()); }
+    else if (kind === 'centralpark'){ this.bed('lowpass', 170, .7, .4, .05, .15); this.bed('lowpass', 520, .5, .25, .07, .15); this.every(1.5, 6, () => this.bird()); this.every(20, 45, () => { this.tone(392, .35, .018, 'triangle', 1, .05); setTimeout(() => this.ctx && this.tone(330, .45, .018, 'triangle', 1, .05), 380); }); }
+    else if (kind === 'paris'){ this.bed('bandpass', 620, .6, .32, .18, .14); this.bed('lowpass', 200, .7, .2, .05, .08); this.every(2, 6, () => this.tone(2900 + Math.random() * 900, .09, .022, 'sine', 1, .004 + .02)); this.every(16, 36, () => this.tone(150, 2.2, .02, 'triangle', 1.25, .6)); this.every(9, 22, () => this.bird()); }
+    else if (kind === 'tokyo'){ this.bed('highpass', 1900, .3, .1, .2, .04); this.bed('lowpass', 190, .7, .4, .04, .12); this.every(.6, 2.2, () => this.tone(1700 + Math.random() * 900, .05, .015, 'sine', .7)); this.every(16, 34, () => { this.tone(1046, .28, .02, 'sine'); setTimeout(() => this.ctx && this.tone(784, .4, .02, 'sine'), 320); }); }
+    else if (kind === 'arctic'){ this.bed('bandpass', 300, .6, .42, .05, .35); this.bed('highpass', 3000, .3, .02, .07, .015); this.every(20, 42, () => this.tone(72, 1.6, .03, 'sine', .7, .3)); }
+    else if (kind === 'night'){ this.bed('lowpass', 250, .5, .25, .05, .15); this.every(.35, .9, () => { const f = 4300 + Math.random() * 300; for (let i = 0; i < 3; i++) setTimeout(() => this.ctx && this.tone(f, .035, .03, 'sine'), i * 45); }); this.every(6, 15, () => this.tone(330, .5, .03, 'sine', .9, .1)); }
+  },
+  setOn(v){ this.on = v; if (!this.ctx) return; const g = this.master.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v && this.cur ? this.LEVEL : 0, t + .6); },
+  fadeOut(){ if (!this.ctx || !this.cur) return; const g = this.master.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 1.2); const was = this.cur; this.cur = null; setTimeout(() => { if (!this.cur) this.stop(); }, 1400); },
+};
+if (typeof document !== 'undefined'){ const u = () => Sound.unlock(); document.addEventListener('pointerdown', u, true); document.addEventListener('touchend', u, true); document.addEventListener('visibilitychange', () => { if (Sound.ctx) document.hidden ? Sound.ctx.suspend() : Sound.ctx.resume(); }); }
+
+/* ---------------- the rival across the table ----------------
+   Each coach sits in the chair opposite you: a sculpted figure in their colours, hat and glasses,
+   resting their arms on the table. They breathe, look at the board, and pull faces when they talk. */
+const LOOK = {
+  carla:    { skin: '#c98d6b', shirt: '#ff9f1c', hair: 'cap', hc: '#ff7b00', short: 1, acc: [['vest', '#d8ff3f'], ['whistle', '#c0c0c0']] },
+  mo:       { skin: '#7b4b32', shirt: '#2f5d9e', hair: 'cap', hc: '#1f3e6e', acc: [['mustache', '#2a1a12'], ['badge', '#ffd23f']] },
+  fran:     { skin: '#f2c6a0', shirt: '#3a7d44', hair: 'long', hc: '#c8682c', acc: [] },
+  benny:    { skin: '#e9b48e', shirt: '#ffffff', hair: 'chef', hc: '#ffffff', acc: [['mustache', '#6b4423']] },
+  brick:    { skin: '#5c3a28', shirt: '#16141c', hair: 'bald', hc: '#2b1b12', short: 1, acc: [['shades'], ['chain', '#c0c0c0']], big: 1.12 },
+  jimmy:    { skin: '#f1c9a5', shirt: '#2b7de9', hair: 'capback', hc: '#ff7a00', short: 1, acc: [], small: .9 },
+  pete:     { skin: '#d8a782', shirt: '#6b705c', hair: 'beanie', hc: '#8d99ae', acc: [['beard', '#9c8f80']] },
+  sal:      { skin: '#a8714e', shirt: '#2c3e75', hair: 'cap', hc: '#1f2a52', acc: [['badge', '#ffd23f']], sleepy: true },
+  ike:      { skin: '#f3d0b0', shirt: '#ffffff', hair: 'paper', hc: '#ff5d8f', acc: [['bowtie', '#ff5d8f']] },
+  bully:    { skin: '#c98b5e', shirt: '#f4f1ea', hair: 'capside', hc: '#1d1b26', short: 1, acc: [['chain', '#ffd23f']], big: 1.08 },
+  dave:     { skin: '#e9b48e', shirt: '#f4f1ea', hair: 'fringe', hc: '#5a4636', acc: [['mustache', '#3b2a1f'], ['bowtie', '#c0392b']] },
+  kai:      { skin: '#c68a62', shirt: '#1d1b26', hair: 'beanie', hc: '#2ec4b6', short: 1, acc: [] },
+  gertie:   { skin: '#f3caa8', shirt: '#7d5bc4', hair: 'bun', hc: '#dcdce4', acc: [['glasses', '#4a3f5c'], ['pearls', '#ffffff']], small: .94 },
+  scratch:  { skin: '#6e4630', shirt: '#2a1f3d', hair: 'side', hc: '#1d1b26', short: 1, acc: [['headphones', '#ff2e7a'], ['shades'], ['chain', '#ffd23f']] },
+  prodigy:  { skin: '#8d5a3b', shirt: '#3fb6ff', hair: 'propeller', hc: '#ffd23f', short: 1, acc: [['glasses', '#1d1b26']], small: .86 },
+  carl:     { skin: '#e8b08a', shirt: '#d62828', hair: 'visor', hc: '#f8f8f8', short: 1, acc: [['whistle', '#c0c0c0']] },
+  pip:      { skin: '#f0cdb2', shirt: '#6b4f2a', hair: 'fringe', hc: '#e6e6ef', acc: [['glasses', '#3d2b1f'], ['bowtie', '#c9a227'], ['mustache', '#e6e6ef']] },
+  ex:       { skin: '#e8ab80', shirt: '#ff8a3d', hair: 'long', hc: '#7a2e2e', acc: [['shadesup'], ['earrings', '#ffd23f']] },
+  tony:     { skin: '#d9a27a', shirt: '#fdfdfd', hair: 'slick', hc: '#1d1b26', acc: [['mustache', '#1d1b26'], ['chain', '#ffd23f']], big: 1.06 },
+  sarge:    { skin: '#b9764f', shirt: '#556b2f', hair: 'army', hc: '#4b5d2a', acc: [['mustache', '#3b2a1f']], stern: true },
+  frost:    { skin: '#f6dccb', shirt: '#5aa9e6', hair: 'long', hc: '#f0f8ff', acc: [['tiara', '#cfeaff'], ['earrings', '#bfe6ff']] },
+  vic:      { skin: '#8a5a3c', shirt: '#4a1d6e', hair: 'slick', hc: '#1d1b26', acc: [['shades'], ['chain', '#ffd23f']] },
+  count:    { skin: '#e4dce8', shirt: '#1d1b26', hair: 'slick', hc: '#1d1b26', acc: [['cape', '#7a1f3d']] },
+  robo:     { robot: true, skin: '#c8d0dc', shirt: '#3a4152', hc: '#8892a6', acc: [] },
+  madame:   { skin: '#d9a07a', shirt: '#1d1b26', hair: 'long', hc: '#e6e6ef', acc: [['monocle', '#ffd23f'], ['chain', '#ffd23f']] },
+  sora:     { skin: '#f0d2b4', shirt: '#f4f4f4', hair: 'bun', hc: '#1d1b26', acc: [['headband', '#d7263d']] },
+  delphine: { skin: '#f5d6c6', shirt: '#6a0dad', hair: 'long', hc: '#e8d5a3', acc: [['earrings', '#ffffff'], ['pearls', '#ffffff']] },
+  winters:  { skin: '#e6c3a8', shirt: '#5b4636', hair: 'fringe', hc: '#f0f0f0', acc: [['beard', '#f0f0f0'], ['glasses', '#3d2b1f']] },
+  blitz:    { skin: '#b97a56', shirt: '#1d3557', hair: 'tricorn', hc: '#1d1b26', acc: [['eyepatch']] },
+  kingmaker:{ skin: '#8d5a3b', shirt: '#16141c', hair: 'side', hc: '#1d1b26', acc: [['cape', '#3a0ca3'], ['beard', '#1d1b26'], ['goldcrown']], big: 1.06 },
+};
+const RIVAL_S = 12;          // metres to board units (a square is about 7.4 cm here)
+const RIVAL_Z = 13.4;          // how far back the chair is from the middle of the board
+const RIVAL_Y = .36;           // lifts them so their forearms rest on the table top
+function rivalMats(L){
+  const c = (h) => new T.Color(h);
+  const skin = new T.MeshPhysicalMaterial({ color: c(L.skin), roughness: .55, clearcoat: .06, clearcoatRoughness: .6, envMapIntensity: .9 });
+  const cloth = (h, r = .88) => new T.MeshStandardMaterial({ color: c(h), roughness: r, envMapIntensity: .8 });
+  const hair = new T.MeshPhysicalMaterial({ color: c(L.hc), roughness: .42, clearcoat: .25, clearcoatRoughness: .4, envMapIntensity: .9 });
+  const dark = new T.MeshStandardMaterial({ color: c(0x1a1014), roughness: .5 });
+  return { skin, shirt: cloth(L.shirt), hair, cloth, dark, white: new T.MeshPhysicalMaterial({ color: c(0xf4f1ec), roughness: .25, clearcoat: .6 }),
+    iris: new T.MeshPhysicalMaterial({ color: c(0x24160e), roughness: .15, clearcoat: 1 }), lip: new T.MeshStandardMaterial({ color: c(L.robot ? 0x1b1f2a : 0x5e2524), roughness: .6 }),
+    metal: (h) => new T.MeshStandardMaterial({ color: c(h), roughness: .3, metalness: 1 }), glass: new T.MeshPhysicalMaterial({ color: c(0x0c0c10), roughness: .08, metalness: .3, clearcoat: 1 }) };
+}
+// a rounded limb from one point to another
+function limb(a, b, r1, r2, mat, seg = 18){
+  const A = new T.Vector3(...a), B = new T.Vector3(...b), L = A.distanceTo(B);
+  const g = new T.Group();
+  const cyl = new T.Mesh(new T.CylinderGeometry(r2, r1, L, seg, 1, true), mat);
+  cyl.position.copy(A).add(B).multiplyScalar(.5);
+  cyl.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+  const j1 = new T.Mesh(new T.SphereGeometry(r1, seg, 12), mat); j1.position.copy(A);
+  const j2 = new T.Mesh(new T.SphereGeometry(r2, seg, 12), mat); j2.position.copy(B);
+  g.add(cyl, j1, j2); return g;
+}
+const ball = (r, mat, pos = [0, 0, 0], sc = [1, 1, 1], seg = 28) => { const m = new T.Mesh(new T.SphereGeometry(r, seg, Math.round(seg * .7)), mat); m.position.set(...pos); m.scale.set(...sc); return m; };
+function makeRival(id){
+  const L = LOOK[id]; if (!L) return null;
+  const m = rivalMats(L), has = (k) => L.acc.some(a => a[0] === k), accC = (k) => (L.acc.find(a => a[0] === k) || [])[1];
+  const root = new T.Group(), body = new T.Group(); root.add(body);
+  const k = (L.big || L.small || 1);
+  // torso, leaning in over the board
+  const prof = [[0, -.32], [.15, -.32], [.155, -.15], [.165, 0], [.18, .13], [.19, .22], [.17, .28], [.11, .315], [.06, .325], [0, .325]].map(([x, y]) => new T.Vector2(x, y));
+  const torso = new T.Mesh(new T.LatheGeometry(prof, 40), m.shirt); torso.scale.set(1.06, 1, .66); body.add(torso);
+  if (has('vest')){ const v = new T.Mesh(new T.LatheGeometry(prof.slice(1, 8).map(p => new T.Vector2(p.x * 1.03 + .002, p.y)), 40, Math.PI * .62, Math.PI * 1.76), m.cloth(accC('vest'), .7)); v.scale.copy(torso.scale); body.add(v); }
+  if (has('cape')){ const cp = new T.Mesh(new T.CylinderGeometry(.2, .3, .7, 32, 1, true, Math.PI * .55, Math.PI * .9), m.cloth(accC('cape'), .6)); cp.material.side = T.DoubleSide; cp.position.set(0, -.04, -.03); cp.scale.set(1.2, 1, .75); body.add(cp);
+    const col = new T.Mesh(new T.CylinderGeometry(.13, .19, .12, 32, 1, true, Math.PI * .5, Math.PI), cp.material); col.position.set(0, .33, -.02); col.scale.set(1, 1, .8); body.add(col); }
+  const shL = [-.175, .255, .0], shR = [.175, .255, .0];
+  // neck and head
+  const collar = new T.Mesh(new T.TorusGeometry(.062, .013, 10, 32), m.cloth(new T.Color(L.shirt).multiplyScalar(.82).getStyle(), .85)); collar.rotation.x = Math.PI / 2 - .25; collar.position.set(0, .318, .012); collar.scale.set(1.05, 1, 1); body.add(collar);
+  const neck = new T.Mesh(new T.CylinderGeometry(.05, .057, .14, 20), m.skin); neck.position.set(0, .37, .01); body.add(neck);
+  const head = new T.Group(); head.position.set(0, .485, .025); head.scale.setScalar(1.16); body.add(head);
+  const face = new T.Group(); head.add(face);
+  const parts = { root, body, head, torso };
+  if (L.robot){
+    const box = new T.Mesh(new T.BoxGeometry(.2, .2, .19, 4, 4, 4), m.metal(0xc8d0dc)); box.material.roughness = .35; head.add(box);
+    const visor = new T.Mesh(new T.BoxGeometry(.16, .07, .01), m.glass); visor.position.set(0, .02, .096); head.add(visor);
+    const eyeM = new T.MeshBasicMaterial({ color: 0x5fe1ff }); parts.eyeM = eyeM;
+    head.add(ball(.016, eyeM, [-.04, .02, .1]), ball(.016, eyeM, [.04, .02, .1]));
+    const ant = new T.Mesh(new T.CylinderGeometry(.006, .006, .08, 8), m.metal(0x9aa3b4)); ant.position.set(0, .14, 0); head.add(ant, ball(.018, eyeM, [0, .185, 0]));
+    head.add(new T.Mesh(new T.BoxGeometry(.02, .07, .07), m.metal(0x8892a6)).translateX(-.11), new T.Mesh(new T.BoxGeometry(.02, .07, .07), m.metal(0x8892a6)).translateX(.11));
+    const mouth = new T.Group(); mouth.position.set(0, -.05, .096); head.add(mouth);
+    for (let i = 0; i < 5; i++){ const b = new T.Mesh(new T.BoxGeometry(.012, .016, .004), m.lip); b.position.x = (i - 2) * .02; mouth.add(b); }
+    parts.mouths = { neutral: mouth }; parts.robot = mouth;
+  } else {
+    head.add(ball(.1, m.skin, [0, .01, 0], [.86, 1.06, .97], 40));
+    head.add(ball(.083, m.skin, [0, -.045, .014], [.82, .78, .9], 32));
+    head.add(ball(.028, m.skin, [-.087, -.005, -.005], [.42, 1, .75], 16), ball(.028, m.skin, [.087, -.005, -.005], [.42, 1, .75], 16));
+    // eyes, lids, brows
+    const eye = (x) => { const g = new T.Group(); g.position.set(x, .014, .078);
+      const wh = ball(.02, m.white, [0, 0, 0], [1, .82, .62], 20); const ir = ball(.0118, m.iris, [0, 0, .011], [1, 1, .5], 16);
+      const lid = new T.Mesh(new T.SphereGeometry(.0215, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), m.skin); lid.scale.set(1, .9, .7); lid.rotation.x = -.35;
+      g.add(wh, ir, lid); g.userData = { ir, lid }; face.add(g); return g; };
+    parts.eyes = [eye(-.035), eye(.035)];
+    const brow = (x, s) => { const b = ball(.024, m.hair, [x, .044, .088], [1.35, .26, .38], 16); b.material = L.hair === 'bald' || L.hair === 'fringe' ? m.cloth(new T.Color(L.hc).lerp(new T.Color(L.skin), .25).getStyle(), .8) : m.hair; b.userData.x = x; b.userData.s = s; face.add(b); return b; };
+    parts.brows = [brow(-.037, -1), brow(.037, 1)];
+    face.add(ball(.017, m.skin, [0, -.01, .096], [.75, 1.15, 1.05], 18));
+    // mouths: one shape shows at a time
+    const mz = .093, my = -.054;
+    const arc = (r, a, up) => { const t = new T.Mesh(new T.TorusGeometry(r, .0045, 8, 24, a), m.lip); t.rotation.z = up ? Math.PI * 1.5 - a / 2 : Math.PI * .5 - a / 2; t.position.set(0, my + (up ? .7 : -.7) * r, mz); t.scale.z = .6; face.add(t); return t; };
+    const flat = ball(.026, m.lip, [0, my, mz], [1, .26, .3], 16); face.add(flat);
+    const open = new T.Group(); open.position.set(0, my - .004, mz - .002);
+    open.add(ball(.017, m.dark, [0, 0, 0], [1.05, .75, .35], 18), ball(.012, m.white, [0, .009, .002], [1.1, .25, .3], 12)); face.add(open);
+    const smirk = arc(.024, Math.PI * .5, true); smirk.position.x = .008; smirk.rotation.z += .45;
+    parts.mouths = { neutral: flat, happy: arc(.026, Math.PI * .75, true), mad: arc(.024, Math.PI * .62, false), talk: open, smug: smirk };
+    // hair and hats
+    // hair is a shell tipped back, so the hairline sits on the forehead and the face stays clear
+    const H = L.hair, cap = (r = 1.03, phi = .5, tilt = .4) => { const d = new T.Mesh(new T.SphereGeometry(.1 * r, 36, 16, 0, Math.PI * 2, 0, Math.PI * phi), m.hair); d.scale.set(.88, 1.06, .99); d.position.y = .012; d.rotation.x = -tilt; return d; };
+    if (H === 'cap' || H === 'capback' || H === 'capside' || H === 'army' || H === 'propeller'){
+      const hat = new T.Group(); head.add(hat);
+      const d = cap(1.08, .5, 0); d.position.y = .068; d.scale.y = .92; hat.add(d);
+      const crown = new T.Mesh(new T.CylinderGeometry(.095, .095, .04, 36, 1, true), m.hair); crown.position.y = .058; crown.scale.set(.88 * 1.08 / .95 * .95, 1, 1.07 * .99); hat.add(crown);
+      if (H === 'army'){ const band = new T.Mesh(new T.CylinderGeometry(.093, .093, .05, 36, 1, true), m.hair); band.position.y = .05; band.scale.set(.9, 1, 1); hat.add(band); }
+      const brim = new T.Mesh(new T.CylinderGeometry(.075, .072, .012, 32, 1, false, -Math.PI / 2, Math.PI), m.hair); brim.scale.set(1, 1, 1.12); brim.position.set(0, .05, .074); brim.rotation.x = .32;
+      const br = new T.Group(); br.add(brim); hat.add(br);
+      br.rotation.y = H === 'capback' ? Math.PI : H === 'capside' ? -Math.PI * .45 : 0;
+      if (H === 'propeller'){ hat.children[0].material = m.cloth(L.hc, .5); brim.material = m.cloth('#ff4f6d', .5);
+        const pr = new T.Group(); pr.position.y = .135; const st = new T.Mesh(new T.CylinderGeometry(.004, .004, .03, 8), m.dark); pr.add(st);
+        const bl = new T.Mesh(new T.BoxGeometry(.11, .003, .022), m.cloth('#ff4f6d', .5)); bl.position.y = .016; pr.add(bl); parts.prop = bl; hat.add(pr); }
+      if (H === 'capside') hat.add(ball(.012, m.cloth('#ff4f6d', .5), [0, .125, 0]));
+    } else if (H === 'beanie'){
+      const d = cap(1.1, .5, .22); d.scale.y = 1.2; d.position.y = .03; head.add(d);
+      const fold = new T.Mesh(new T.TorusGeometry(.088, .016, 10, 36), m.hair); fold.rotation.x = Math.PI / 2; fold.position.y = .045; fold.rotation.x = Math.PI / 2 - .22; fold.scale.set(.98, 1.08, 1); head.add(fold);
+    } else if (H === 'long'){
+      head.add(cap(1.06));
+      const back = ball(.105, m.hair, [0, -.06, -.04], [1, 1.7, .6], 32); head.add(back);
+      head.add(ball(.05, m.hair, [-.085, -.06, .01], [.45, 1.8, .9], 18), ball(.05, m.hair, [.085, -.06, .01], [.45, 1.8, .9], 18));
+      const fr = ball(.07, m.hair, [0, .085, .04], [1.2, .38, .55], 24); head.add(fr);
+    } else if (H === 'slick' || H === 'side'){
+      const d = cap(1.04); head.add(d); head.add(ball(.08, m.hair, [0, .075, .02], [1.05, .45, .9], 24));
+      if (H === 'side') head.add(ball(.05, m.hair, [-.035, .085, .04], [1.2, .45, .8], 18));
+    } else if (H === 'bun'){
+      head.add(cap(1.05)); head.add(ball(.045, m.hair, [0, .11, -.05], [1, .9, 1], 20));
+    } else if (H === 'fringe'){
+      const f = new T.Mesh(new T.TorusGeometry(.083, .022, 10, 32, Math.PI * 1.25), m.hair); f.rotation.set(Math.PI / 2, 0, Math.PI * -.125 + Math.PI); f.position.set(0, .0, -.008); f.scale.set(1, 1.15, 1); f.rotation.x = Math.PI / 2 - .25; head.add(f);
+    } else if (H === 'chef'){
+      const band = new T.Mesh(new T.CylinderGeometry(.092, .092, .06, 32), m.cloth('#ffffff', .9)); band.position.y = .085; band.scale.z = 1.05; head.add(band);
+      for (let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2; head.add(ball(.05, band.material, [Math.cos(a) * .055, .16, Math.sin(a) * .055])); } head.add(ball(.06, band.material, [0, .18, 0]));
+    } else if (H === 'paper'){
+      head.add(cap(1.02));
+      const ph = new T.Mesh(new T.CylinderGeometry(.0, .12, .07, 3, 1), m.cloth('#ffffff', .8)); ph.scale.set(1, 1, .35); ph.rotation.y = Math.PI / 2; ph.position.y = .12; head.add(ph);
+      const st = new T.Mesh(new T.BoxGeometry(.012, .016, .17), m.cloth(L.hc, .7)); st.position.y = .095; head.add(st);
+    } else if (H === 'visor'){
+      head.add(cap(1.02));
+      const band = new T.Mesh(new T.CylinderGeometry(.095, .095, .03, 36, 1, true), m.cloth(L.hc, .6)); band.position.y = .065; band.scale.set(.9, 1, 1); head.add(band);
+      const brim = new T.Mesh(new T.CylinderGeometry(.075, .075, .007, 32, 1, false, -Math.PI / 2, Math.PI), m.cloth('#c8102e', .5)); brim.position.set(0, .055, .07); brim.scale.set(1, 1.6, 1.1); brim.rotation.x = .3; head.add(brim);
+    } else if (H === 'tricorn'){
+      head.add(cap(1.02));
+      const tri = new T.Mesh(new T.CylinderGeometry(.16, .17, .05, 3), m.hair); tri.position.y = .1; tri.rotation.y = Math.PI / 6 + Math.PI; head.add(tri);
+      head.add(ball(.09, m.hair, [0, .12, 0], [1, .55, 1])); const trim = new T.Mesh(new T.TorusGeometry(.16, .006, 6, 3), m.metal(0xc9a04e)); trim.rotation.set(Math.PI / 2, 0, Math.PI / 6); trim.position.y = .125; head.add(trim);
+    }
+    // things on the face and head
+    if (has('beard')){ const bd = ball(.083, m.cloth(accC('beard'), .9), [0, -.07, .02], [.86, .85, .9], 28); head.add(bd); }
+    if (has('mustache')){ const mc = m.cloth(accC('mustache'), .85); face.add(ball(.022, mc, [-.017, -.035, .092], [1.1, .45, .5], 14), ball(.022, mc, [.017, -.035, .092], [1.1, .45, .5], 14)); }
+    const rim = (r, mat, x) => { const t = new T.Mesh(new T.TorusGeometry(r, .003, 8, 28), mat); t.position.set(x, .014, .098); return t; };
+    if (has('glasses')){ const gm = m.metal(accC('glasses')); gm.metalness = .3; face.add(rim(.024, gm, -.036), rim(.024, gm, .036));
+      const bridge = new T.Mesh(new T.CylinderGeometry(.003, .003, .022, 6), gm); bridge.rotation.z = Math.PI / 2; bridge.position.set(0, .018, .1); face.add(bridge);
+      for (const s of [-1, 1]){ const arm = new T.Mesh(new T.CylinderGeometry(.0025, .0025, .09, 6), gm); arm.rotation.x = Math.PI / 2; arm.position.set(s * .06, .016, .055); face.add(arm); } }
+    if (has('shades') || has('shadesup')){ const sh = new T.Group(); for (const x of [-.036, .036]) sh.add(ball(.026, m.glass, [x, 0, 0], [1.1, .72, .25], 18));
+      const br = new T.Mesh(new T.BoxGeometry(.12, .006, .006), m.glass); br.position.y = .01; sh.add(br);
+      sh.position.set(0, has('shadesup') ? .085 : .016, has('shadesup') ? .07 : .1); if (has('shadesup')) sh.rotation.x = -.5; face.add(sh); if (!has('shadesup')) parts.shades = true; }
+    if (has('monocle')){ face.add(rim(.024, m.metal(accC('monocle')), .036)); }
+    if (has('eyepatch')){ face.add(ball(.026, m.dark, [.036, .016, .094], [1, .9, .3])); const st = new T.Mesh(new T.TorusGeometry(.1, .003, 6, 40), m.dark); st.rotation.set(0, Math.PI / 2, -.35); st.scale.set(1, 1, .86); head.add(st); parts.patch = true; }
+    if (has('headband')){ const hb = new T.Mesh(new T.TorusGeometry(.09, .01, 8, 36), m.cloth(accC('headband'), .7)); hb.rotation.x = Math.PI / 2 - .12; hb.position.y = .06; hb.scale.set(.96, 1.08, 1); head.add(hb); }
+    if (has('headphones')){ const hm = m.cloth(accC('headphones'), .4); const band = new T.Mesh(new T.TorusGeometry(.1, .008, 8, 32, Math.PI), hm); band.position.y = .0; head.add(band);
+      head.add(ball(.032, hm, [-.095, -.005, 0], [.6, 1, 1]), ball(.032, hm, [.095, -.005, 0], [.6, 1, 1])); }
+    if (has('earrings')){ const em = m.metal(accC('earrings')); for (const s of [-1, 1]){ const e = new T.Mesh(new T.TorusGeometry(.012, .002, 6, 18), em); e.position.set(s * .088, -.04, 0); e.rotation.y = Math.PI / 2; head.add(e); } }
+    if (has('tiara')){ const tm = m.metal(accC('tiara')); const g = new T.Group(); g.position.y = .085; g.rotation.x = -.25; head.add(g);
+      const band = new T.Mesh(new T.TorusGeometry(.085, .004, 6, 40, Math.PI), tm); band.rotation.x = Math.PI / 2; band.rotation.z = Math.PI; g.add(band);
+      for (let i = 0; i < 5; i++){ const a = Math.PI * (.2 + i * .15), sp = new T.Mesh(new T.ConeGeometry(.008, i === 2 ? .045 : .028, 6), tm); sp.position.set(Math.cos(a) * .085, .015, Math.sin(a) * .085); g.add(sp); } }
+    if (has('goldcrown')){ const gm = m.metal(0xe8c27a); const cr = new T.Mesh(new T.CylinderGeometry(.075, .07, .045, 32, 1, true), gm); cr.material.side = T.DoubleSide; cr.position.y = .11; head.add(cr);
+      for (let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2; const sp = new T.Mesh(new T.ConeGeometry(.012, .035, 6), gm); sp.position.set(Math.cos(a) * .072, .148, Math.sin(a) * .072); head.add(sp); head.add(ball(.006, gm, [Math.cos(a) * .072, .168, Math.sin(a) * .072])); } }
+  }
+  // things on the chest
+  if (has('chain')){ const ch = new T.Mesh(new T.TorusGeometry(.085, .007, 8, 36), m.metal(accC('chain'))); ch.position.set(0, .26, .075); ch.rotation.x = Math.PI / 2 - 1.15; ch.scale.set(1.05, 1.25, 1); body.add(ch); }
+  if (has('pearls')){ const pm = m.white; for (let i = 0; i < 15; i++){ const a = Math.PI * (.12 + i / 14 * .76); body.add(ball(.009, pm, [Math.cos(a) * .085, .29 - Math.sin(a) * .045, .045 + Math.sin(a) * .04], [1, 1, 1], 10)); } }
+  if (has('bowtie')){ const bm = m.cloth(accC('bowtie'), .5); for (const s of [-1, 1]){ const c = new T.Mesh(new T.ConeGeometry(.022, .04, 4), bm); c.rotation.z = s * Math.PI / 2; c.position.set(s * .02, .31, .06); body.add(c); } body.add(ball(.009, bm, [0, .31, .065])); }
+  if (has('badge')) body.add(ball(.022, m.metal(accC('badge')), [-.09, .17, .1], [1, 1, .25], 16));
+  if (has('whistle')){ const wm = m.metal(accC('whistle')); const w = new T.Mesh(new T.CylinderGeometry(.01, .01, .035, 10), wm); w.rotation.z = Math.PI / 2; w.position.set(.02, .16, .11); body.add(w); const cord = new T.Mesh(new T.TorusGeometry(.08, .002, 4, 30), m.dark); cord.position.set(0, .24, .07); cord.rotation.x = Math.PI / 2 - 1.1; cord.scale.set(1, 1.3, 1); body.add(cord); }
+  // arms resting on the table, hands near the board
+  const arm = (s) => {
+    const g = new T.Group();
+    // elbows out on the table, forearms folded in front of them
+    const sh = [s * .18, .24, 0], el = [s * .25, .035, .17], wr = [s * .07, .05, .33];
+    const mid = [sh[0] + (el[0] - sh[0]) * .62, sh[1] + (el[1] - sh[1]) * .62, sh[2] + (el[2] - sh[2]) * .62];
+    if (L.short){ g.add(limb(sh, mid, .05, .044, m.shirt), limb(mid, el, .038, .034, m.skin), limb(el, wr, .033, .027, m.skin)); }
+    else { g.add(limb(sh, el, .046, .04, m.shirt), limb(el, wr, .038, .031, m.shirt)); const cuff = ball(.03, m.skin, wr, [1, 1, 1], 16); g.add(cuff); }
+    const hand = new T.Group(); hand.position.set(...wr); hand.position.z += .03;
+    hand.rotation.y = -s * .6; hand.add(ball(.04, m.skin, [0, 0, .022], [.9, .45, 1.1], 20), ball(.014, m.skin, [-s * .03, .008, .012], [1, .8, 1.7], 12));
+    g.add(hand); g.userData = { hand, el, wr }; return g;
+  };
+  parts.arms = [arm(-1), arm(1)]; body.add(...parts.arms);
+  // a chair back behind them
+  const chair = new T.Mesh(new T.BoxGeometry(.46, .55, .05, 2, 2, 1), new T.MeshStandardMaterial({ color: 0x3b2618, roughness: .6 })); chair.position.set(0, -.05, -.2); root.add(chair);
+  root.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; o.userData.nopick = true; } });
+  root.scale.setScalar(RIVAL_S * k);
+  parts.base = { k, sleepy: !!L.sleepy, stern: !!L.stern };
+  root.userData.rival = parts; parts.id = id;
+  setRivalMood(parts, 'idle');
+  return root;
+}
+function setRivalMood(p, mood){
+  p.mood = mood;
+  const mm = mood === 'idle' ? (p.base.stern ? 'mad' : 'neutral') : mood;
+  if (p.mouths) for (const [k, o] of Object.entries(p.mouths)) o.visible = k === (p.mouths[mm] ? mm : 'neutral');
+  if (p.eyeM) p.eyeM.color.setHex(mood === 'mad' ? 0xff3b3b : mood === 'happy' ? 0x7fff9f : 0x5fe1ff);
+  if (p.brows){
+    const set = { idle: [0, 0], neutral: [0, 0], happy: [.012, -.12], mad: [-.008, .38], smug: [.004, .1], talk: [.006, 0], think: [-.004, .22] }[p.base.stern && mood === 'idle' ? 'mad' : mood] || [0, 0];
+    p.brows.forEach((b, i) => { const s = b.userData.s; let y = set[0], r = set[1];
+      if (mood === 'smug' && s > 0){ y += .01; r = -.15; }
+      b.position.y = .044 + y; b.rotation.z = s * r; });
+  }
+  if (p.eyes){ const close = mood === 'smug' ? .55 : p.base.sleepy ? .75 : mood === 'mad' ? .4 : mood === 'think' ? .45 : mood === 'happy' ? .25 : .15;
+    p.eyes.forEach(e => { e.userData.closed = close; }); }
+}
+// gentle life, called every frame: breathing, looking about, blinking, talking
+function stepRival(p, t, dt){
+  const tt = t / 1000, b = p.body;
+  b.position.y = Math.sin(tt * 1.4) * .004;
+  const lean = p.lean ? Math.max(0, 1 - (t - p.lean) / 900) : 0, reach = Math.sin(Math.PI * (1 - lean)) * (lean > 0);
+  b.rotation.x = .2 + Math.sin(tt * .7) * .012 + (p.mood === 'happy' ? -.06 : p.mood === 'mad' ? .05 : p.mood === 'think' ? .07 : 0) + reach * .14;
+  const look = (p.mood === 'think' ? 1 : 0) + reach * .8;
+  p.head.rotation.x = -.22 + Math.sin(tt * .5) * .03 + look * .14 + (p.mood === 'happy' ? -.12 : p.mood === 'mad' ? .08 : 0);
+  p.head.rotation.y = Math.sin(tt * (p.mood === 'think' ? .9 : .31)) * (p.mood === 'think' ? .2 : .12) + (p.mood === 'smug' ? .18 : 0);
+  p.head.rotation.z = Math.sin(tt * .43) * .03 + (p.mood === 'smug' ? .08 : 0);
+  if (p.eyes){
+    const blink = (tt % 4.3) < .12 ? 1 : 0;
+    p.eyes.forEach(e => { const c = Math.max(e.userData.closed || 0, blink); e.userData.lid.rotation.x = -1.6 + c * 2.9; });
+  }
+  if (p.mood === 'talk' && p.mouths){ const open = Math.sin(tt * 14) > 0; p.mouths.talk.visible = open; p.mouths.neutral.visible = !open; }
+  if (p.robot) p.robot.scale.y = p.mood === 'talk' ? 1 + Math.abs(Math.sin(tt * 12)) * .8 : 1;
+  if (p.prop) p.prop.rotation.y = tt * 6;
+  if (p.until && t > p.until){ p.until = 0; setRivalMood(p, 'idle'); }
+}
+
+/* ---------------- the shared world ---------------- */
+const PLAY_PHI = .98, SIT_PHI = 1.02, BACK_PHI = .9, BACK_SPIN = .045;
+// puts the camera at a spot around the table: distance, angle around, angle down, tilt and lens
+function setCam(p){
+  const c = W.cam; if (c.fov !== p.fov){ c.fov = p.fov; c.updateProjectionMatrix(); }
+  c.position.set(p.rad * Math.sin(p.phi) * Math.sin(p.theta), p.rad * Math.cos(p.phi), p.rad * Math.sin(p.phi) * Math.cos(p.theta));
+  c.lookAt(0, 0, 0); c.rotateX(p.lift); c.updateMatrixWorld();
+  W.camParams = Object.assign({}, p);
+} // full screen: close and wide, like sitting in the chair // about 34° above the table: you see the place over the board, and every square stays easy to tap
+let W = null;
+function world(){
+  if (W) return W;
+  const r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  r.setPixelRatio(Math.min(2, self.devicePixelRatio || 1));
+  r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1;
+  r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+  const scene = new T.Scene();
+  const cam = new T.PerspectiveCamera(46, .75, .1, 500);
+  const pm = new T.PMREMGenerator(r); pm.compileEquirectangularShader && pm.compileEquirectangularShader();
+  // a soft studio until the place's photo arrives
+  const env = new T.Scene(); env.add(new T.Mesh(new T.BoxGeometry(20, 20, 20), new T.MeshBasicMaterial({ color: 0x4a4640, side: T.BackSide })));
+  const lp = (w, h, c, x, y, z) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
+  lp(8, 8, 0xffffff, 0, 9.5, 0); lp(6, 10, 0xffe2c0, -9.5, 2, 3); lp(6, 10, 0xc8dcff, 9.5, 2, -3);
+  const studio = pm.fromScene(env, .04).texture;
+  scene.environment = studio; scene.background = new T.Color(0x2a2730);
+  // a sharp sky: the place's photo drawn straight behind everything, at full size (the lighting still uses the soft copy)
+  const sky = new T.Mesh(new T.SphereGeometry(10, 64, 32), new T.ShaderMaterial({ uniforms: { map: { value: null } }, depthWrite: false, depthTest: false, side: T.BackSide,
+    vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }',
+    fragmentShader: 'uniform sampler2D map; varying vec3 vDir; void main(){ vec3 d = normalize(vDir); vec2 uv = vec2(atan(d.z, d.x) * 0.1591549 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.3183099 + 0.5); gl_FragColor = vec4(texture2D(map, uv).rgb, 1.0); }' }));
+  sky.frustumCulled = false; sky.renderOrder = -1000; sky.visible = false; scene.add(sky);
+  const sun = new T.DirectionalLight(0xffffff, 2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 80 }); sun.shadow.bias = -.0003; sun.shadow.normalBias = .02; sun.shadow.radius = 4;
+  scene.add(sun, sun.target);
+  const fill = new T.HemisphereLight(0xffffff, 0x302820, .08); scene.add(fill);
+  // table
+  const tableG = new T.Group(); scene.add(tableG);
+  // board
+  const board = new T.Group(); scene.add(board);
+  const slabGeo = new T.BoxGeometry(9.2, .32, 9.2); const slab = new T.Mesh(slabGeo, mats().frame); slab.position.y = -.16; slab.castShadow = slab.receiveShadow = true; board.add(slab);
+  const glyph = new T.Mesh(new T.PlaneGeometry(9.2, 9.2), mats().glyph.w); glyph.rotation.x = -Math.PI / 2; glyph.position.y = .002; board.add(glyph);
+  for (let f = 0; f < 8; f++) for (let k = 0; k < 8; k++){
+    const geo = new T.PlaneGeometry(1, 1); const uv = geo.attributes.uv; const rot = (f + k) % 2;
+    const ox = hash(f, k, 3) * .85, oy = hash(k, f, 4) * .85;
+    for (let i = 0; i < uv.count; i++){ let s = uv.getX(i), t = uv.getY(i); if (rot){ const q = s; s = t; t = q; } uv.setXY(i, ox + s * .14, oy + t * .14); }
+    const m = new T.Mesh(geo, (f + k) % 2 === 0 ? mats().dk : mats().lt); m.rotation.x = -Math.PI / 2; m.position.set(f - 3.5, .003, 3.5 - k); m.receiveShadow = true; board.add(m);
+  }
+  const marks = new T.Group(), arrows = new T.Group(), pieces = new T.Group(), extras = new T.Group(); board.add(marks, arrows, pieces, extras);
+  const hit = new T.Mesh(new T.PlaneGeometry(8, 8), new T.MeshBasicMaterial({ visible: false })); hit.rotation.x = -Math.PI / 2; hit.position.y = .01; board.add(hit);
+  W = { r, scene, cam, pm, studio, sky, bgs: {}, sun, fill, tableG, board, glyph, marks, arrows, pieces, extras, hit, envs: {}, place: null, prop: null, fx: null, steam: [], active: null, tweens: [], last: performance.now(), view: { theta: 0, phi: .86, zoom: 1 }, side: 0 };
+  const loop = (t) => {
+    requestAnimationFrame(loop);
+    const a = W.active;
+    if (!a || !a.host.isConnected || document.hidden){ if (a && !a.host.isConnected && Sound.cur) Sound.fadeOut(); return; }
+    const dt = Math.min(.05, (t - W.last) / 1000); W.last = t;
+    tick(t, dt); a.frame(t, dt);
+    r.render(scene, cam);
+  };
+  requestAnimationFrame(loop);
+  return W;
+}
+function loadEnv(id){
+  if (W.envs[id]) return W.envs[id];
+  W.envs[id] = (async () => {
+    const res = await fetch('places/' + id + '.png'); if (!res.ok) throw new Error('no photo');
+    const blob = await res.blob();
+    // the photo's brightness lives in its alpha channel, so it must reach the GPU untouched
+    let img = null, flip = true;
+    if (self.createImageBitmap){ try { img = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' }); flip = false; } catch(e){ img = null; } }
+    if (!img){ const url = URL.createObjectURL(blob); img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }); }
+    const tx = new T.Texture(img); tx.encoding = T.RGBEEncoding; tx.minFilter = tx.magFilter = T.NearestFilter; tx.generateMipmaps = false; tx.flipY = flip; tx.premultiplyAlpha = false; tx.needsUpdate = true;
+    const env = W.pm.fromEquirectangular(tx).texture; tx.dispose(); img.close && img.close();
+    return env;
+  })();
+  return W.envs[id];
+}
+function setPlace(id){
+  const w = W, P = PLACES[id] || PLACES.park;
+  if (w.place === id) return; w.place = id;
+  w.r.toneMappingExposure = P.exposure;
+  w.sun.color.setHex(P.sunC); w.sun.intensity = P.sunI; w.sun.userData.base = P.sunI;
+  applySide(w.side);
+  // table
+  while (w.tableG.children.length) w.tableG.remove(w.tableG.children[0]);
+  const prof = [[0,-.32],[8.2,-.32],[8.42,-.36],[8.5,-.46],[8.48,-.62],[8.36,-.72],[0,-.72]].map(([x, y]) => new T.Vector2(x, y));
+  const top = new T.Mesh(new T.LatheGeometry(prof, 128), tableMat(P.table)); top.castShadow = false; top.receiveShadow = true; w.tableG.add(top);
+  const flat = new T.Mesh(new T.CircleGeometry(8.2, 128), tableMat(P.table)); flat.rotation.x = -Math.PI / 2; flat.position.y = -.319; flat.receiveShadow = true; w.tableG.add(flat);
+  // prop and life
+  if (w.prop) w.scene.remove(w.prop); w.prop = propFor(P.prop); w.prop.position.y = -.32; w.scene.add(w.prop);
+  if (w.fx) w.scene.remove(w.fx); w.fx = makeFx(P.fx); w.scene.add(w.fx);
+  w.steam.forEach(s => w.scene.remove(s)); w.steam = w.prop.userData.steamAt ? steamPuffs(w.scene) : [];
+  applySide(w.side);
+  w.scene.environment = w.studio; w.scene.background = new T.Color(0x2a2730);
+  loadEnv(id).then(env => { if (w.place !== id) return; w.scene.environment = env; w.scene.background = env; }).catch(() => {});
+  w.sky.visible = false;
+  loadBg(id).then(t => {
+    if (w.place !== id) return;
+    const u = w.sky.material.uniforms.map, old = u.value; u.value = t; w.sky.visible = true;
+    if (old && old !== t){ old.dispose(); for (const k in w.bgs) if (k !== id) delete w.bgs[k]; }
+  }).catch(() => {});
+}
+function loadBg(id){
+  if (W.bgs[id]) return W.bgs[id];
+  W.bgs[id] = new Promise((ok, no) => new T.TextureLoader().load('places/bg/' + id + '.jpg', t => {
+    t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; t.wrapS = T.RepeatWrapping; ok(t);
+  }, undefined, no));
+  return W.bgs[id];
+}
+function applySide(a){
+  const w = W; w.side = a; const P = PLACES[w.place] || PLACES.park;
+  const rot = (x, z) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
+  // the photo can't turn, so the sun stays put; the table things sit on the far side of whoever's view
+  const s = P.sun; w.sun.position.set(s[0] * 40, s[1] * 40, s[2] * 40); w.sun.target.position.set(0, 0, 0);
+  if (w.prop){ const [x, z] = rot(-5.7, -4.5); w.prop.position.x = x; w.prop.position.z = z; }
+  if (w.capG) w.capG.rotation.y = a;
+  if (w.rival){ const [x, z] = rot(0, -RIVAL_Z); w.rival.position.set(x, RIVAL_Y, z); w.rival.rotation.y = a; }
+}
+function tick(t, dt){
+  const w = W;
+  for (const tw of w.tweens.slice()){
+    const k = Math.min(1, (t - tw.t0) / tw.dur); const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    tw.step(e, k);
+    if (k >= 1){ w.tweens.splice(w.tweens.indexOf(tw), 1); tw.done && tw.done(); }
+  }
+  const tt = t / 1000;
+  if (w.fx) stepFx(w.fx, t, dt);
+  if (w.rival) stepRival(w.rival.userData.rival, t, dt);
+  // light that breathes: leaves passing the sun, a flickering tube, a candle
+  const P = PLACES[w.place];
+  if (P){ const b = w.sun.userData.base || 1;
+    if (P.fx === 'pollen') w.sun.intensity = b * (.9 + .1 * vnoise(tt * .8, 0, 3));
+    else if (P.sound === 'drill') w.sun.intensity = b * (vnoise(tt * 9, 1, 7) > .93 ? .55 : 1);
+    else w.sun.intensity = b;
+  }
+  const pu = w.prop && w.prop.userData;
+  if (pu && pu.light && pu.flame){ const f = .75 + vnoise(tt * 6, 2, 5) * .5; pu.light.intensity = .9 * f; pu.flame.scale.set(1, 1.6 + f * .6, 1); }
+  if (pu && pu.core){ pu.core.material.opacity = .3 + Math.sin(tt * 1.3) * .15; pu.light.intensity = .4 + Math.sin(tt * 1.3) * .2; }
+  if (w.steam.length && pu.steamAt){
+    const base = pu.steamAt.clone().multiplyScalar(w.prop.scale.x).add(w.prop.position);
+    w.steam.forEach((s, i) => { s.userData.life += dt * .28; if (s.userData.life > 1) s.userData.life -= 1; const l = s.userData.life;
+      s.position.set(base.x + Math.sin(tt * 1.3 + i) * .12 * l * 3, base.y + l * 2.6, base.z + Math.cos(tt + i * 2) * .1 * l * 3);
+      const sc = .25 + l * 1.1; s.scale.set(sc, sc, sc); s.material.opacity = Math.sin(l * Math.PI) * .16; });
+  }
+}
+function finishTweens(){ for (const tw of W.tweens.splice(0)){ tw.step(1, 1); tw.done && tw.done(); } }
+function sqXZ(sq){ return [FILES.indexOf(sq[0]) - 3.5, 3.5 - (+sq[1] - 1)]; }
+const START_COUNT = { p: 8, n: 2, b: 2, r: 2, q: 1, k: 1 };
+
+/* ---------------- the 3D board ---------------- */
+class Board3D {
+  constructor(el, o, Fallback){
+    this.el = el; this.o = Object.assign({ orient: 'w', movable: () => null, dests: () => [], onMove: () => {}, coach: null, venue: null, preview: false, captures: false, immersive: false, hud: null, backdrop: false, arrive: false }, o);
+    if (this.o.immersive && !this.o.backdrop) document.body.classList.add('imm');
+    this.Fallback = Fallback; this.pos = {}; this.marks = {}; this.arrowList = []; this.stars = []; this.sel = null; this.meshes = {}; this.caps = {};
+    el.classList.add('w3');
+    el.innerHTML = `<div class="b3${this.o.preview ? ' pv' : ''}">${T ? '' : '<div class="b3load"><span class="spin"></span> Setting up the table</div>'}</div>`;
+    this.host = el.firstElementChild;
+    this.ready = loadThree().then(() => this.init()).catch((e) => this.fallback(e));
+  }
+  fallback(e){
+    broken = true; try { console.warn('3D table off:', e && e.message); } catch(x){}
+    document.body.classList.remove('imm'); document.body.classList.remove('world');
+    if (this.o.backdrop){ this.impl = { set(){}, setFen(){}, setOrient(){} }; this.el.innerHTML = ''; return; }
+    const st = { pos: this.pos, marks: this.marks, arrows: this.arrowList, stars: this.stars };
+    this.el.classList.remove('w3');
+    this.impl = new this.Fallback(this.el, this.o);
+    this.impl.set(st.pos, { marks: st.marks, arrows: st.arrows, stars: st.stars, animate: false });
+  }
+  init(){
+    if (this.impl || !this.host.isConnected) return;
+    const w = world();
+    // where the camera was a moment ago, so a new table can fly you in from there
+    const from = this.o.arrive && w.camParams ? Object.assign({}, w.camParams) : null;
+    if (w.active && w.active !== this) w.active.deactivate();
+    w.active = this;
+    this.host.innerHTML = ''; this.host.appendChild(w.r.domElement);
+    w.r.domElement.style.cssText = 'width:100%;height:100%;display:block;touch-action:none';
+    this.meshes = {}; this.caps = {};
+    while (w.pieces.children.length) w.pieces.remove(w.pieces.children[0]);
+    if (w.capG) w.scene.remove(w.capG); w.capG = new T.Group(); w.scene.add(w.capG);
+    w.side = this.o.orient === 'w' ? 0 : Math.PI;
+    const place = this.o.venue || COACH_PLACE[this.o.coach] || 'park';
+    if (w.rival){ w.scene.remove(w.rival); w.rival = null; }
+    if (this.o.coach && !this.o.preview && !this.o.backdrop && LOOK[this.o.coach]){ w.rival = makeRival(this.o.coach); w.scene.add(w.rival); }
+    setPlace(place); applySide(w.side); Sound.start(PLACES[place].sound);
+    w.glyph.material = mats().glyph[this.o.orient];
+    w.view = { theta: this.o.backdrop ? w.view.theta : w.side, phi: this.homePhi(), zoom: this.o.backdrop ? 1.06 : 1 };
+    this.ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => this.resize()) : null; this.ro && this.ro.observe(this.host); this.resize();
+    if (!this.o.preview && !this.o.backdrop) this.bindInput(w.r.domElement);
+    this.render3d(false);
+    this.inited = true;
+    if (from) this.flying = { t0: performance.now(), dur: 2100, from };
+  }
+  deactivate(){ this.ro && this.ro.disconnect(); this.unbind && this.unbind(); }
+  homePhi(){ return this.o.backdrop ? BACK_PHI : this.o.preview ? 1.12 : self.CB3D_PHI || (this.o.immersive ? SIT_PHI : PLAY_PHI); }
+  // the space the floating buttons and the coach take at the top and bottom of a full-screen table
+  setInsets(top, bottom){ this.insets = { top: Math.max(0, top), bottom: Math.max(0, bottom) }; this.fit = null; if (this.isActive()) this.placeCamera(); }
+  readHud(){ if (this.o.hud){ try { const h = this.o.hud(); if (h) this.insets = { top: Math.max(0, h.top || 0), bottom: Math.max(0, h.bottom || 0) }; } catch(e){} } }
+  setPlace(id){
+    if (this.impl || !PLACES[id]) return; this.o.venue = id; this.o.coach = null;
+    if (!this.isActive()) return;
+    setPlace(id); applySide(W.side); Sound.start(PLACES[id].sound); this.render3d(false);
+  }
+  isActive(){ return W && W.active === this && !this.impl; }
+  resize(){
+    if (!this.isActive()) return;
+    const w = W, rect = this.host.getBoundingClientRect(); if (!rect.width || !rect.height) return;
+    w.r.setSize(rect.width, rect.height, false);
+    w.cam.aspect = rect.width / rect.height;
+    // a tall phone screen gets a wider lens, so you're close to the board instead of watching it from across the room
+    w.cam.fov = (this.o.immersive || this.o.backdrop) && w.cam.aspect < .9 ? 60 : 46; w.cam.updateProjectionMatrix();
+    this.readHud(); this.fit = null; this.placeCamera();
+    if (this.o.hud && !this.hudLater){ this.hudLater = true; setTimeout(() => { this.hudLater = false; const before = JSON.stringify(this.insets); this.readHud(); if (JSON.stringify(this.insets) !== before){ this.fit = null; this.placeCamera(); } }, 120); }
+  }
+  // Sits you at the table the way a player sits: eyes over the board, looking a little up so the place shows above it.
+  placeCamera(){
+    const w = W, v = w.view, c = w.cam;
+    const target = new T.Vector3(0, 0, 0);
+    const pos = (rad) => new T.Vector3(rad * Math.sin(v.phi) * Math.sin(v.theta), rad * Math.cos(v.phi), rad * Math.sin(v.phi) * Math.cos(v.theta));
+    const far = [[-4.4, .9, -4.4], [4.4, .9, -4.4], ...(this.o.captures ? [[-4.2, .7, -5.6], [4.2, .7, -5.6]] : [])].map(([x, y, z]) => [x * Math.cos(W.side) + z * Math.sin(W.side), y, -x * Math.sin(W.side) + z * Math.cos(W.side)]);
+    const corners = [[-4.6, 0, -4.6], [4.6, 0, -4.6], [-4.6, 0, 4.6], [4.6, 0, 4.6], ...far].map(p => new T.Vector3(...p));
+    const aim = (rad, lift) => { c.position.copy(pos(rad)); c.lookAt(target); c.rotateX(lift); c.updateMatrixWorld(); };
+    const imm = this.o.immersive || this.o.backdrop;
+    if (!this.fit){
+      const Hpx = this.host.getBoundingClientRect().height || 600, ins = Object.assign({ top: 0, bottom: 0 }, this.insets);
+      // when the floating panels take most of the screen, let them cover the edge of the table instead of shrinking it to nothing
+      const most = Hpx * .6; if (ins.top + ins.bottom > most){ const k = most / (ins.top + ins.bottom); ins.top *= k; ins.bottom *= k; }
+      const low = this.o.preview ? -.6 : imm ? Math.min(.2, -1 + 2 * (ins.bottom + 10) / Hpx) : -.95;
+      const topMax = imm ? Math.max(low + .3, 1 - 2 * (ins.top + 10) / Hpx) : .9;
+      let found = null;
+      for (let rad = 9; rad < 70 && !found; rad += .25){
+        let lo = 0, hi = c.fov * Math.PI / 360;
+        for (let i = 0; i < 18; i++){ const mid = (lo + hi) / 2; aim(rad, mid); const minY = Math.min(...corners.map(p => p.clone().project(c).y)); if (minY >= low) lo = mid; else hi = mid; }
+        aim(rad, lo);
+        const ps = corners.map(p => p.clone().project(c));
+        const sx = imm ? [[-4, 0, 4], [4, 0, 4]].map(p => new T.Vector3(...p).project(c)).every(q => Math.abs(q.x) < .985) && ps.every(q => Math.abs(q.x) < 1.12) : ps.every(q => Math.abs(q.x) < .97);
+        if (sx && ps.every(q => q.y < topMax && q.y >= low - .02)) found = { rad, lift: lo };
+      }
+      this.fit = found || { rad: 30, lift: .2 };
+    }
+    aim(this.fit.rad * v.zoom, this.fit.lift);
+    W.camParams = { rad: this.fit.rad * v.zoom, theta: v.theta, phi: v.phi, lift: this.fit.lift, fov: c.fov };
+  }
+  bindInput(cvs){
+    const pts = new Map(); let start = null, pinch0 = 0, zoom0 = 1, moved = false;
+    const down = (e) => { if (!this.isActive()) return; cvs.setPointerCapture && cvs.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false;
+      if (pts.size === 1) start = { x: e.clientX, y: e.clientY, th: W.view.theta, ph: W.view.phi };
+      if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); zoom0 = W.view.zoom; moved = true; } };
+    const move = (e) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2){ const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); W.view.zoom = Math.max(.75, Math.min(1.5, zoom0 * pinch0 / d)); this.placeCamera(); return; }
+      if (!start) return; const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (!moved && Math.hypot(dx, dy) < 9) return; moved = true;
+      const home = W.side;
+      W.view.theta = Math.max(home - 1.2, Math.min(home + 1.2, start.th - dx * .006));
+      W.view.phi = Math.max(.4, Math.min(1.25, start.ph - dy * .005)); this.placeCamera(); };
+    const up = (e) => { const had = pts.has(e.pointerId); pts.delete(e.pointerId); if (!had) return; if (!moved && pts.size === 0) this.tap(e); if (pts.size === 0) start = null; };
+    const wheel = (e) => { e.preventDefault(); W.view.zoom = Math.max(.75, Math.min(1.5, W.view.zoom * (1 + Math.sign(e.deltaY) * .08))); this.placeCamera(); };
+    const dbl = () => { W.view.theta = W.side; W.view.phi = this.homePhi(); W.view.zoom = 1; this.placeCamera(); };
+    cvs.addEventListener('pointerdown', down); cvs.addEventListener('pointermove', move); cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up); cvs.addEventListener('wheel', wheel, { passive: false }); cvs.addEventListener('dblclick', dbl);
+    this.unbind = () => { cvs.removeEventListener('pointerdown', down); cvs.removeEventListener('pointermove', move); cvs.removeEventListener('pointerup', up); cvs.removeEventListener('pointercancel', up); cvs.removeEventListener('wheel', wheel); cvs.removeEventListener('dblclick', dbl); };
+  }
+  squaresAt(e){
+    const w = W, rect = w.r.domElement.getBoundingClientRect();
+    w.scene.updateMatrixWorld(); w.cam.updateMatrixWorld();
+    const nd = new T.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    const rc = new T.Raycaster(); rc.setFromCamera(nd, w.cam);
+    let piece = null, plane = null;
+    const hb = rc.intersectObject(w.hit)[0];
+    if (hb){ const f = Math.floor(hb.point.x + 4), k = Math.floor(4 - hb.point.z); if (f >= 0 && f < 8 && k >= 0 && k < 8) plane = FILES[f] + (k + 1); }
+    const hitSq = [];
+    for (const hp of rc.intersectObjects(w.pieces.children, true)){ if (hp.object.userData.nopick) continue; let o = hp.object; while (o && !o.userData.sq) o = o.parent; if (o && !hitSq.includes(o.userData.sq)) hitSq.push(o.userData.sq); }
+    piece = hitSq[0] || null;
+    return { piece, plane };
+  }
+  squareAt(e){ const h = this.squaresAt(e); return h.piece || h.plane; }
+  tap(e){
+    const h = this.squaresAt(e), side = this.o.movable();
+    const ds = this.sel ? this.o.dests(this.sel) : [];
+    const own = (sq) => sq && side && this.pos[sq] && this.pos[sq].color === side;
+    if (this.sel && h.plane && h.plane !== this.sel && ds.includes(h.plane)){ this.tryMove(this.sel, h.plane); return; }
+    if (this.sel && h.piece && h.piece !== this.sel && ds.includes(h.piece)){ this.tryMove(this.sel, h.piece); return; }
+    const pick = own(h.piece) ? h.piece : own(h.plane) ? h.plane : null;
+    if (pick){ this.sel = this.sel === pick ? null : pick; this.render3d(false); this.o.onSelect && this.o.onSelect(this.sel); return; }
+    if (this.sel){ this.sel = null; this.render3d(false); this.o.onSelect && this.o.onSelect(null); }
+    else if (h.piece || h.plane) this.o.onSelect && this.o.onSelect(null, 'notYours');
+  }
+  async tryMove(from, to){
+    const p = this.pos[from]; this.sel = null;
+    let promo;
+    if (p && p.type === 'p' && (to[1] === '8' || to[1] === '1') && this.o.promo !== false) promo = await this.askPromo(p.color);
+    this.o.onMove(from, to, promo);
+  }
+  askPromo(color){
+    if (this.impl) return this.impl.askPromo(color);
+    return new Promise(res => {
+      const ov = document.createElement('div'); ov.className = 'promo';
+      ov.innerHTML = `<div>${['q','r','b','n'].map(t => `<button data-t="${t}" aria-label="${{ q:'Queen', r:'Rook', b:'Bishop', n:'Knight' }[t]}">${self.CB_ART.piece(t, color)}</button>`).join('')}</div>`;
+      ov.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; ov.remove(); res(b.dataset.t); };
+      this.host.appendChild(ov);
+    });
+  }
+  set(pos, opt={}){
+    if (this.impl) return this.impl.set(pos, opt);
+    this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.sel = null;
+    this.render3d(opt.animate !== false, opt.last);
+  }
+  setFen(fen, opt={}){ const c = new Chess(fen); const pos = {}; for (const row of c.board()) for (const x of row) if (x) pos[x.square] = { type: x.type, color: x.color }; this.set(pos, opt); }
+  setOrient(o){
+    if (this.impl) return this.impl.setOrient(o);
+    if (o === this.o.orient) return; this.o.orient = o;
+    if (!this.isActive()) return;
+    W.glyph.material = mats().glyph[o];
+    const from = W.view.theta, to = o === "w" ? 0 : Math.PI;
+    W.tweens.push({ t0: performance.now(), dur: 700, step: (e) => { W.view.theta = from + (to - from) * e; applySide(from + (to - from) * e); this.placeCamera(); }, done: () => { W.side = to; this.render3d(false); } });
+  }
+  draw(){ if (this.impl) return this.impl.draw(null); this.render3d(false); }
+  // the rival across the table pulls a face to match what they say
+  mood(m, ms){ const r = this.isActive() && W.rival && W.rival.userData.rival; if (!r) return; setRivalMood(r, m || 'idle'); r.until = m && m !== 'idle' ? performance.now() + (ms || 1500) : 0; }
+  frame(t){
+    for (const [sq, g] of Object.entries(this.meshes)){ if (!g.userData.moving){ const want = sq === this.sel ? .3 : 0; g.position.y += (want - g.position.y) * .25; } }
+    W.extras.children.forEach((s, i) => { if (s.userData.star){ s.rotation.y = t / 600 + i; s.position.y = .6 + Math.sin(t / 400 + i) * .08; } if (s.userData.pulse) s.material.opacity = .4 + Math.sin(t / 180) * .25; });
+    // a living camera: you breathe, so the view does too
+    const v = W.view, tt = t / 1000;
+    if (this.flying){
+      // the camera glides from where it was down into your seat
+      const f = this.flying, k = Math.min(1, (t - f.t0) / f.dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      this.placeCamera(); const to = W.camParams, a = f.from;
+      let dth = (to.theta - a.theta) % (2 * Math.PI); if (dth > Math.PI) dth -= 2 * Math.PI; if (dth < -Math.PI) dth += 2 * Math.PI;
+      setCam({ rad: a.rad + (to.rad - a.rad) * e + Math.sin(Math.PI * e) * 3, theta: a.theta + dth * e, phi: a.phi + (to.phi - a.phi) * e - Math.sin(Math.PI * e) * .12, lift: a.lift + (to.lift - a.lift) * e, fov: a.fov + (to.fov - a.fov) * e });
+      if (k >= 1){ this.flying = null; this.placeCamera(); this.o.onArrive && this.o.onArrive(); }
+      return;
+    }
+    if (this.o.backdrop){ v.theta = W.side + tt * BACK_SPIN; v.phi = this.homePhi(); this.placeCamera(); return; }
+    if (this.o.preview){ v.theta = W.side + Math.sin(tt / 7) * .5; this.placeCamera(); }
+    else if (this.fit){ const c = W.cam; this.placeCamera(); c.rotateX(Math.sin(tt * .5) * .0035); c.rotateY(Math.sin(tt * .37) * .004); c.updateMatrixWorld(); }
+  }
+  capSlot(color, i){
+    // pieces you take line up on the far right of the table, pieces you lose on the far left
+    const mine = color !== (this.o.orient || 'w');
+    const row = Math.floor(i / 8), col = i % 8;
+    const x = (mine ? 1 : -1) * (.7 + col * .5), z = -5.45 - row * .72;
+    return [x, z];
+  }
+  render3d(animate, last){
+    if (!this.isActive()) return;
+    const w = W, mm = mats();
+    // the rival leans in when they make their move
+    if (animate && last && w.rival && this.pos[last.to] && this.pos[last.to].color !== (this.o.orient || 'w')) w.rival.userData.rival.lean = performance.now();
+    finishTweens();
+    const keep = {}, removed = [], added = [];
+    for (const [sq, g] of Object.entries(this.meshes)){ const p = this.pos[sq]; if (p && p.type === g.userData.type && p.color === g.userData.color) keep[sq] = g; else removed.push([sq, g]); }
+    for (const [sq, p] of Object.entries(this.pos)) if (!keep[sq]) added.push([sq, p]);
+    const next = Object.assign({}, keep), now = performance.now();
+    for (const [sq, p] of added){
+      let i = removed.findIndex(([s, g]) => g.userData.type === p.type && g.userData.color === p.color && last && s === last.from);
+      if (i < 0) i = removed.findIndex(([s, g]) => g.userData.type === p.type && g.userData.color === p.color);
+      let g;
+      if (i >= 0 && animate){
+        const [fromSq, mg] = removed.splice(i, 1)[0]; g = mg;
+        const [fx, fz] = sqXZ(fromSq), [tx, tz] = sqXZ(sq); const hop = p.type === 'n' ? 1.0 : .25 + Math.hypot(tx - fx, tz - fz) * .05;
+        g.userData.moving = true;
+        w.tweens.push({ t0: now, dur: 380, done: () => { g.userData.moving = false; }, step: (e, k) => { g.position.x = fx + (tx - fx) * e; g.position.z = fz + (tz - fz) * e; g.position.y = Math.sin(Math.PI * k) * hop; } });
+      } else {
+        if (i >= 0){ const [, mg] = removed.splice(i, 1)[0]; g = mg; }
+        else { g = makePiece(p.type, p.color); setPieceFacing(g, p.color); w.pieces.add(g); if (animate){ g.scale.setScalar(.01); w.tweens.push({ t0: now, dur: 380, step: (e) => g.scale.setScalar(Math.max(.01, e)) }); } }
+        const [x, z] = sqXZ(sq); g.position.set(x, 0, z);
+      }
+      g.userData.sq = sq; next[sq] = g;
+    }
+    // captured pieces: real sets don't vanish, they go to the side of the table
+    const wantCaps = {};
+    if (this.o.captures){
+      const cnt = { w: {}, b: {} }; for (const p of Object.values(this.pos)) cnt[p.color][p.type] = (cnt[p.color][p.type] || 0) + 1;
+      for (const color of ['w', 'b']){ let i = 0; for (const t of ['q', 'r', 'b', 'n', 'p']){ const lost = Math.max(0, START_COUNT[t] - (cnt[color][t] || 0)); for (let k = 0; k < lost; k++) wantCaps[`${color}${t}${k}`] = { color, type: t, i: i++ }; } }
+    }
+    for (const key of Object.keys(this.caps)) if (!wantCaps[key]){ w.capG.remove(this.caps[key]); delete this.caps[key]; }
+    for (const [key, c] of Object.entries(wantCaps)){
+      const [x, z] = this.capSlot(c.color, c.i);
+      if (this.caps[key]){ this.caps[key].position.set(x, -.32, z); continue; }
+      const ri = removed.findIndex(([, g]) => g.userData.type === c.type && g.userData.color === c.color);
+      let g;
+      if (ri >= 0 && animate){
+        const [fromSq, mg] = removed.splice(ri, 1)[0]; g = mg; w.pieces.remove(g);
+        // board space and table space differ only by the side the player sits on
+        const [fx, fz] = sqXZ(fromSq), a = W.side;
+        w.capG.add(g); const sx = fx * Math.cos(-a) + fz * Math.sin(-a), sz = -fx * Math.sin(-a) + fz * Math.cos(-a);
+        g.userData.moving = true; delete g.userData.sq;
+        w.tweens.push({ t0: now + 120, dur: 650, done: () => { g.userData.moving = false; }, step: (e, k) => { g.position.set(sx + (x - sx) * e, Math.sin(Math.PI * k) * 1.6 + (-.32) * e, sz + (z - sz) * e); g.scale.setScalar(1 - .2 * e); } });
+      } else { g = makePiece(c.type, c.color); setPieceFacing(g, c.color); g.position.set(x, -.32, z); g.scale.setScalar(.8); w.capG.add(g); }
+      this.caps[key] = g;
+    }
+    for (const [, g] of removed){
+      if (animate){ const s0 = g.position.clone(); w.tweens.push({ t0: now, dur: 320, step: (e) => { g.scale.setScalar(Math.max(.01, 1 - e)); g.position.y = s0.y + e * .4; }, done: () => w.pieces.remove(g) }); }
+      else w.pieces.remove(g);
+    }
+    this.meshes = next;
+    for (const [sq, g] of Object.entries(next)) g.userData.sq = sq;
+    // marks
+    while (w.marks.children.length) w.marks.remove(w.marks.children[0]);
+    const sqPlane = (sq, mat, y=.006, s=1) => { const m = new T.Mesh(new T.PlaneGeometry(s, s), mat); const [x, z] = sqXZ(sq); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); w.marks.add(m); return m; };
+    for (const [sq, k] of Object.entries(this.marks)){
+      if (k === 'danger'){ const r = new T.Mesh(new T.RingGeometry(.36, .47, 40), mm.danger); const [x, z] = sqXZ(sq); r.rotation.x = -Math.PI / 2; r.position.set(x, .008, z); w.marks.add(r); }
+      else if (k === 'dot'){ const d = new T.Mesh(new T.CircleGeometry(.17, 28), mm.gdot); const [x, z] = sqXZ(sq); d.rotation.x = -Math.PI / 2; d.position.set(x, .009, z); w.marks.add(d); }
+      else if (mm.mark[k]) sqPlane(sq, mm.mark[k]);
+    }
+    if (this.sel){
+      sqPlane(this.sel, mm.mark.sel, .007);
+      for (const t of this.o.dests(this.sel)){ const [x, z] = sqXZ(t); let m; if (this.pos[t]) m = new T.Mesh(new T.RingGeometry(.38, .48, 40), mm.ring); else m = new T.Mesh(new T.CircleGeometry(.2, 28), mm.dot); m.rotation.x = -Math.PI / 2; m.position.set(x, .009, z); w.marks.add(m); }
+    }
+    while (w.arrows.children.length) w.arrows.remove(w.arrows.children[0]);
+    for (const a of this.arrowList){
+      const [x1, z1] = sqXZ(a.from), [x2, z2] = sqXZ(a.to); const L = Math.hypot(x2 - x1, z2 - z1) - .25;
+      const s = new T.Shape(); const hw = .09, hh = .26, hl = .38;
+      s.moveTo(0, -hw); s.lineTo(L - hl, -hw); s.lineTo(L - hl, -hh); s.lineTo(L, 0); s.lineTo(L - hl, hh); s.lineTo(L - hl, hw); s.lineTo(0, hw); s.closePath();
+      const m = new T.Mesh(new T.ShapeGeometry(s), mm.arrow[a.kind] || mm.arrow.hint);
+      m.rotation.x = -Math.PI / 2; m.rotation.z = Math.atan2(-(z2 - z1), x2 - x1); m.position.set(x1, .22, z1); m.renderOrder = 5; w.arrows.add(m);
+    }
+    while (w.extras.children.length) w.extras.remove(w.extras.children[0]);
+    if (this.stars.length){
+      const ss = new T.Shape(); for (let i = 0; i < 10; i++){ const r = i % 2 ? .13 : .3, a = i / 10 * Math.PI * 2 + Math.PI / 2; i ? ss.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ss.moveTo(Math.cos(a) * r, Math.sin(a) * r); } ss.closePath();
+      const sg = new T.ExtrudeGeometry(ss, { depth: .08, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2 }); sg.center();
+      for (const sq of this.stars){ const m = new T.Mesh(sg, mm.gold); const [x, z] = sqXZ(sq); m.position.set(x, .6, z); m.castShadow = true; m.userData.star = true; w.extras.add(m);
+        const g = new T.Mesh(new T.CircleGeometry(.4, 32), new T.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: .45, depthWrite: false })); g.rotation.x = -Math.PI / 2; g.position.set(x, .007, z); g.userData.pulse = true; w.extras.add(g); }
+    }
+  }
+}
+
+self.CB_3D = { _W: () => W, _M: () => M, Board3D, ok: () => !broken && webglOK(), load: loadThree, COACH_PLACE, PLACES, PLACE_ORDER, sound: (on) => Sound.setOn(on) };
+})();
