@@ -598,6 +598,11 @@ nav.tabs button[aria-current=page]{color:#fff;background:color-mix(in srgb,var(-
 .trophies .tn{display:block;margin-top:2px;font-size:11.5px;font-weight:800;color:color-mix(in srgb,var(--lc,#aaa) 80%,#fff)}
 .trophies .yes .tn{color:#5fd38c}
 .trophies .yes .avw{box-shadow:0 0 0 3px #ffd23f,0 0 14px rgba(255,210,63,.45)}
+/* v70 course: progress bar, step tag, stars */
+.cprog{height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin:6px 2px 2px}.cprog i{display:block;height:100%;background:linear-gradient(90deg,#5fd3c4,#f5c84c);border-radius:99px;transition:width .4s}
+.ctag{display:inline-block;padding:2px 9px;border-radius:99px;background:rgba(245,200,76,.18);color:#f5c84c;font-weight:800;font-size:12px;letter-spacing:.5px;text-transform:uppercase}
+.cst{color:#f5c84c;font-size:19px;letter-spacing:2px}
+body.imm #main:has(>.boardwrap.w3)>.cprog{align-self:stretch;margin:4px 14px}
 </style>
 </head>
 <body class="intro">

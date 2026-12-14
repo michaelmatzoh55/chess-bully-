@@ -516,5 +516,72 @@ const DAILY = {
   wrong: [ "That's not mate. That's a suggestion.", "Bold. Wrong, but bold.", "My grandma sees that one. Try again.", "The king just laughed at you. Again." ],
 };
 
+/* ---- Beginner League course: every lesson is done with real pieces. look = a picture and one idea, stars = reach every star in the
+   fewest moves, tap = find the right squares, move = make the one move that does the job, game = a mini-game against the tutor.
+   check:true marks a checkup. Black pieces never move except in a mini-game. ---- */
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const COURSES = {
+  carla: [
+    { k:'look', t:'The battlefield', s:'White sits at the bottom and always moves first. Each side has 16 pieces. The goal is to trap the other king.', d:{ fen:'start' } },
+    { k:'tap', fen:START, ans:['e1', 'e8'], t:'Find the kings', s:'The king is the tallest piece, with a cross on top. Lose him and you lose the game.', do:'Tap both kings.', no:'That\'s not a king. Look for the cross on top.', why:'Everything in chess is about these two pieces.' },
+    { k:'tap', fen:START, ans:['d1'], t:'Find the white queen', s:'She wears a crown and stands next to her king, on a square of her own colour.', do:'Tap the white queen.', no:'Not her. The white queen is on the bottom row, on a light square.', why:'White queen, light square. Remember that when you set up a board.' },
+    { k:'tap', p:'', ans:['e4', 'a8', 'h1'], t:'Every square has a name', s:'Letter first, a to h along the bottom. Then the number, 1 to 8 up the side. So e4 is column e, row 4.', do:'Tap e4, a8 and h1.', no:'Letter first, then the number. Check the edges of the board.', why:'Now when I say a square, you can find it.' },
+    { k:'stars', p:'Kd1', stars:['d3', 'f3', 'f5'], t:'Walk the king', s:'The king steps one square in any direction: forward, back, sideways or diagonal.', do:'Walk the king to every star. Fewest moves gets 3 stars.', why:'Diagonal steps are the shortcut.' },
+    { k:'stars', p:'Ke2 pd4 pf4', stars:['d4', 'f4'], t:'The king can take', s:'Step onto an enemy piece and you take it off the board. But the king can never step where a pawn could hit him.', do:'Take both pawns.', why:'You walked around the squares the pawns guard. That\'s king safety.' },
+    { k:'stars', p:'Kd1 bd4', stars:['d6'], safe:true, t:'Danger squares', s:'The bishop on d4 guards the red squares. Your king is not allowed to step on them.', do:'Get the king to the star without stepping on red.', why:'Always ask: what does the other side attack?' },
+    { k:'move', fen:'4k3/8/8/8/8/8/8/r3K3 w - - 0 1', want:'escape', way:'move', t:'Check!', s:'The rook attacks your king along row 1. That\'s called check, and you must get out of it right away.', do:'Move the king off row 1.', why:'A king in check must escape. Ignoring it isn\'t allowed.' },
+    { k:'tap', check:true, p:'Ke4 rh5', from:'e4', ans:'auto', t:'Safe squares', s:'The black rook on h5 covers the whole 5th row and the h file.', do:'Tap every square the king can step to.', no:'That square is on the rook\'s line. The king can\'t go there.', why:'You found every safe step.' },
+    { k:'game', p:'Kc3 pd5 pf5', goal:'eat', depth:3, slack:8, t:'Mini-game: hungry king', s:'Carla\'s pawns march down to row 1. If one gets there it becomes a queen and she wins.', do:'Walk over and eat both pawns before one gets through.', why:'You stopped the march. Kings are strong when they get close.' },
+  ],
+  mo: [
+    { k:'look', t:'The rook', s:'The rook moves in straight lines, up, down or sideways, as far as it likes. It\'s worth 5 pawns.', d:{ p:'Rd4', dots:'d1 d2 d3 d5 d6 d7 d8 a4 b4 c4 e4 f4 g4 h4' } },
+    { k:'stars', p:'Ra1', stars:['a6', 'f6', 'f2'], t:'Drive the rook', s:'One move can cross the whole board, as long as nothing is in the way.', do:'Reach every star. Fewest moves gets 3 stars.', why:'Long straight moves. That\'s the rook.' },
+    { k:'stars', p:'Rd1 pd6 pa6 pa2', stars:['d6', 'a6', 'a2'], t:'Taking pieces', s:'Land on an enemy piece to take it. You never take your own.', do:'Take all three pawns.', taunt:['Hey, that was my mail!', 'Return to sender!', 'That one had a stamp on it!'], why:'Three moves, three pawns gone.' },
+    { k:'stars', p:'Ra1 Pa4 Kc1', stars:['a8'], t:'Blocked', s:'Only the knight can jump. The rook stops when anything is in the way, even your own pieces.', do:'Find a way around and reach the star.', why:'When the road is blocked, take another street.' },
+    { k:'look', t:'The bishop', s:'The bishop moves on diagonals, as far as it likes. It stays on one colour all game. It\'s worth 3 pawns.', d:{ p:'Bd4', dots:'a1 b2 c3 e5 f6 g7 h8 a7 b6 c5 e3 f2 g1' } },
+    { k:'stars', p:'Bc1', stars:['f4', 'd6', 'h2'], t:'Steer the bishop', s:'All the stars are on dark squares, the same colour as your bishop.', do:'Reach every star in the fewest moves.', why:'Diagonals, always the same colour.' },
+    { k:'tap', check:true, p:'Bd4 Pf6 pb2', from:'d4', ans:'auto', t:'Where can it go?', s:'Your own pawn on f6 blocks the bishop. The black pawn on b2 can be taken.', do:'Tap every square the bishop can move to.', no:'The bishop can\'t get there. Diagonals only, and it stops at the first piece.', why:'You saw the block and the capture.' },
+    { k:'move', check:true, fen:'7k/3q4/8/8/8/8/8/n2R2K1 w - - 0 1', want:'take', take:'q', t:'Take the big one', s:'Your rook can take the knight or the queen. A knight is worth 3. The queen is worth 9.', do:'Take the piece that\'s worth the most.', why:'Always grab the biggest free piece.' },
+    { k:'game', p:'Ra1 Bf1 pb6 pc6 pf6 pg6', goal:'eat', depth:3, slack:6, t:'Mini-game: mail sorting', s:'Mo\'s four pawns march to row 1. Pawns take diagonally, so don\'t park in front of one at an angle.', do:'Take every pawn with your rook and bishop before one gets through.', why:'Rook and bishop together, working the lines. Nice.' },
+  ],
+  fran: [
+    { k:'look', t:'The queen', s:'The queen moves like a rook and a bishop together: any straight line or diagonal, as far as she likes. She\'s worth 9.', d:{ p:'Qd4', dots:'d1 d2 d3 d5 d6 d7 d8 a4 b4 c4 e4 f4 g4 h4 a1 b2 c3 e5 f6 g7 h8 a7 b6 c5 e3 f2 g1' } },
+    { k:'stars', p:'Qd1', stars:['d6', 'h2', 'b8', 'e8'], t:'Fly the queen', s:'She can go straight or diagonal on any move.', do:'Reach every star in the fewest moves.', why:'Straight and diagonal, mixed. That\'s her power.' },
+    { k:'stars', p:'Qd4 pa7 pg7 pb2 ph4 pd7', stars:['a7', 'g7', 'b2', 'h4', 'd7'], t:'Queen feast', s:'Five pawns, one queen. Look for lines that reach a pawn in one move.', do:'Eat every pawn.', taunt:['My peaches!', 'Hey, that one wasn\'t ripe!', 'Leave some for the pie!'], why:'A queen loose on the board eats everything.' },
+    { k:'look', t:'The knight', s:'The knight moves in an L: two squares one way, then one to the side. It\'s the only piece that jumps. Worth 3.', d:{ p:'Nd4', dots:'c2 e2 b3 f3 b5 f5 c6 e6' } },
+    { k:'stars', p:'Nb1', stars:['c3', 'e4', 'f6', 'h7'], t:'Ride the horse', s:'Every jump lands on the other colour.', do:'Hop to every star in the fewest moves.', why:'You\'re thinking in L shapes now.' },
+    { k:'tap', check:true, p:'Ne4', from:'e4', ans:'auto', t:'Every jump', s:'A knight in the middle has 8 squares it can reach.', do:'Tap all 8 squares the knight can jump to.', no:'Not an L. Two one way, then one to the side.', why:'All 8. A knight in the middle is a strong knight.' },
+    { k:'move', fen:'r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1', ok:['Nc7+'], t:'The fork', s:'A fork is one piece attacking two at once. Black can only save one of them.', do:'Jump to the square that attacks the king and the rook together.', no:'That doesn\'t hit both. Find the square that attacks e8 and a8.', why:'Check and attack. The king must move, then you take the rook.' },
+    { k:'move', check:true, fen:'4k3/8/8/4p3/3Q4/8/8/4K3 w - - 0 1', want:'safe', from:'d4', fromMsg:'Your queen is the one in danger. Move her.', t:'Save the queen', s:'The black pawn on e5 attacks your queen. A pawn is worth 1, your queen 9.', do:'Move the queen to a square no black piece attacks.', why:'Before every move, check: is anything of mine being attacked?' },
+    { k:'game', p:'Qd1 pa6 pb6 pc6 pd6 pe6 pf6 pg6 ph6', goal:'eat', depth:3, slack:6, t:'Mini-game: the harvest', s:'One queen against eight pawns. Pawns that stand side by side protect each other, so pick off the loose ones.', do:'Take every pawn before one reaches row 1.', why:'Eight pawns, one queen, and you cleared the field.' },
+  ],
+  benny: [
+    { k:'look', t:'The pawn', s:'Pawns move one square forward, or two on their very first move. They never go back. Worth 1.', d:{ p:'Pe2 Pc5', dots:'e3 e4 c6' } },
+    { k:'stars', p:'Pe2', stars:['e4', 'e5'], t:'March forward', s:'From its starting square a pawn may jump two.', do:'Reach both stars in the fewest moves.', why:'Two on the first move, then one at a time.' },
+    { k:'stars', p:'Pd3 pd4 pe4 pf5', stars:['e4', 'f5'], t:'Pawns take diagonally', s:'A pawn takes one square diagonally forward. Straight ahead it\'s stuck if something is there.', do:'Take the pawns on e4 and f5.', why:'Pawns move straight but take diagonally. Beginners forget this all the time.' },
+    { k:'move', fen:'4k3/1P6/8/8/8/8/8/4K3 w - - 0 1', want:'promo', t:'Promotion', s:'A pawn that reaches the last row turns into a queen, rook, bishop or knight. Almost always a queen.', do:'Push the pawn to row 8 and pick a queen.', why:'A 1 point pawn just became a 9 point queen.' },
+    { k:'move', t:'Three ways out of check', s:'When your king is in check you can move him, block the line, or take the attacker.', rounds:[
+      { fen:'4k3/8/8/8/8/8/8/4K2r w - - 0 1', want:'escape', way:'move', do:'Way 1: move the king out of the rook\'s line.', why:'Moving away works.' },
+      { fen:'4k3/8/8/8/8/8/4B3/r3K3 w - - 0 1', want:'escape', way:'block', do:'Way 2: put your bishop in the way.', why:'Blocking works.' },
+      { fen:'4k3/R7/8/8/8/8/8/r3K3 w - - 0 1', want:'escape', way:'capture', do:'Way 3: take the rook that gives check.', why:'Taking the attacker is often the best way.' } ] },
+    { k:'move', fen:'4k3/8/8/1N6/8/8/8/4K3 w - - 0 1', want:'check', t:'Give a check', s:'Now you attack. A check forces the other side to deal with the king first.', do:'Jump the knight to a square that attacks the black king.', why:'Check. Black must answer it.' },
+    { k:'move', fen:'4k3/8/8/8/8/8/5PPP/4K2R w K - 0 1', want:'castle', t:'Castling', s:'Once a game, the king moves two squares toward a rook and the rook hops over him. It tucks the king away and wakes up the rook.', do:'Drag the king two squares to the right.', why:'King safe, rook ready. Castle early in real games.' },
+    { k:'move', fen:'4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2', want:'ep', t:'En passant', s:'Black\'s pawn just jumped two squares and landed beside yours. Right now, and only now, you can take it as if it had moved one.', do:'Take the d5 pawn by moving to d6.', why:'En passant. Most beginners don\'t know this rule. You do.' },
+    { k:'move', check:true, fen:'4k3/8/8/8/1b6/8/8/1N2K3 w - - 0 1', want:'escape', t:'Checkup: out of check', s:'The bishop on b4 checks your king. Any of the three ways works.', do:'Get out of check.', why:'Move, block or take. You know all three.' },
+    { k:'game', p:'Pb2 Pc2 Pd2 pb7 pc7 pd7', goal:'race', depth:3, slack:10, t:'Mini-game: pawn wars', s:'Three pawns each. The first pawn to reach the far side wins. Pawns can take each other.', do:'Get one of your pawns to row 8 first.', why:'You won the race. Passed pawns win games.' },
+  ],
+};
+const WARMUPS = {
+  brick: [
+    { k:'look', t:'Checkmate', s:'Check with no way out: the king can\'t move, nothing can block, and nobody can take the attacker. That ends the game.', d:{ p:'kg8 pf7 pg7 ph7 Re8 Kg1', x:'g8' } },
+    { k:'move', fen:'6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', want:'mate', t:'Back row mate', s:'The black king is walled in by his own pawns.', do:'Checkmate in one move.', why:'Back row mate. Give your own king an escape square in real games.' },
+    { k:'move', fen:'6k1/R7/8/8/8/8/8/1R4K1 w - - 0 1', want:'mate', t:'The ladder', s:'One rook holds row 7. The other can finish on row 8.', do:'Checkmate in one move.', why:'Two rooks working together. Unstoppable.' },
+    { k:'move', check:true, fen:'7k/8/6K1/8/8/8/8/1Q6 w - - 0 1', want:'mate', t:'Queen and king', s:'Your king guards the squares next to the black king. Your queen does the rest.', do:'Checkmate in one move.', why:'Queen and king together. That\'s how most games end.' },
+    { k:'move', fen:'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', want:'mate', t:'Scholar\'s mate', s:'The f7 pawn is guarded only by the king. Your queen and bishop both aim at it.', do:'Checkmate in one move.', why:'Four move checkmate. Now you know how to stop it too: guard f7.' },
+    { k:'move', check:true, fen:'k7/8/1K6/8/8/8/8/2Q5 w - - 0 1', want:'mate', t:'Don\'t stalemate him', s:'If the king can\'t move but isn\'t in check, it\'s stalemate: only a draw.', do:'Find the checkmate, not the stalemate.', why:'Mate, not stalemate. Brick hates that.' },
+  ],
+};
+COACHES.forEach(c => { if (COURSES[c.id] && c.lesson) c.lesson.course = COURSES[c.id]; if (WARMUPS[c.id]) c.warmup = WARMUPS[c.id]; });
+
 self.CB_DATA = { COACHES, LEAGUES, FACTS, RIVALS, TITLES, BOOK, TRAPS, MATE1, TACTICS, LESSONS, OPENINGS, ENDGAMES, TAUNTS, DAILY };
 })();
