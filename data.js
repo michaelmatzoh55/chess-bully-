@@ -226,7 +226,7 @@ const NEW_RIVALS = [
     win:[ "Look at you, all safe and sound.", "Gold star. Don't let it go to your head." ], lose:[ "Back to the curb. Try again." ],
     lesson:{
       slides:[
-        { t:'Welcome to chess', s:'Two players, White and Black, 16 pieces each. White moves first.', d:{ fen:'start' } },
+        { t:'Welcome to chess', s:'Two players, White and Black, 16 pieces each. White goes first.', d:{ fen:'start' } },
         { t:'The board', s:'64 squares. Light square in the bottom-right corner: light on the right.', d:{ hl:'h1', coords:true } },
         { t:'Square names', s:'Files go a to h, ranks go 1 to 8. Every square has a name, like e4.', d:{ hl:'e4', coords:true } },
         { t:'Setting up', s:'Pawns in front. Behind them: rook, knight, bishop, queen, king, bishop, knight, rook. Queen on her own color.', d:{ fen:'start', hl:'d1 d8' } },
