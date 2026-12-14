@@ -489,9 +489,9 @@ function engine(){
 
 /* ---------------- routing ---------------- */
 const cur = { tab:'home', cleanup:null };
-const TABS = [['home','Home','home'],['coaches','Rivals','play'],['train','Learn','train'],['versus','Versus','versus'],['board','Scores','trophy']];
+const TABS = [['home','Play','play'],['coaches','Rivals','swordsbold'],['train','Learn','train'],['versus','Friends','versus'],['board','Scores','trophy']];
 // with the 3D world on, home already lists every league and rival, so the Ladder tab is left out
-const tabsNow = () => TABS.filter(t => t[0] !== 'board' && !(use3d() && t[0] === 'coaches')); // scores live behind the fist now
+const tabsNow = () => TABS.filter(t => !(use3d() && t[0] === 'coaches')).map(t => t[0] === 'home' && !use3d() ? ['home','Home','home'] : t);
 function paintTabs(){ $('#tabs').innerHTML = tabsNow().map(([id,l,ic]) => `<button data-tab="${id}" ${cur.tab===id?'aria-current="page"':''}>${A.icon(ic)}${l}</button>`).join(''); }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) route(b.dataset.tab); });
 $('#gearBtn').innerHTML = A.icon('gearbold'); $('#gearBtn').onclick = () => settingsSheet();

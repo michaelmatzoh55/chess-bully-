@@ -588,6 +588,11 @@ nav.tabs button{color:#e6dff0}
 nav.tabs button[data-tab=home]{--c:#ffd23f}nav.tabs button[data-tab=coaches]{--c:#ff6b6b}nav.tabs button[data-tab=train]{--c:#3ed6c5}nav.tabs button[data-tab=versus]{--c:#ff9a3d}
 nav.tabs button .ic,nav.tabs button[aria-current=page] .ic{color:var(--c)}
 nav.tabs button[aria-current=page]{color:#fff;background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent)}
+/* tab bar: every tab gray, only the screen you're on lights up gold */
+nav.tabs button,nav.tabs button:nth-child(n),nav.tabs button[data-tab]{--c:#ffd23f;color:#8f879c;background:none;box-shadow:none}
+nav.tabs button .ic,nav.tabs button[data-tab] .ic{color:#8f879c}
+nav.tabs button[aria-current=page],nav.tabs button[data-tab][aria-current=page]{color:#ffd23f;background:rgba(255,210,63,.12);box-shadow:none}
+nav.tabs button[aria-current=page] .ic,nav.tabs button[data-tab][aria-current=page] .ic{color:#ffd23f}
 .seg button[aria-pressed=true],body.world .seg button[aria-pressed=true]{background:linear-gradient(180deg,#d8243c,#a5122a);color:#fff;box-shadow:0 2px 8px rgba(200,16,46,.35)}
 .statrow .stat{border:0;box-shadow:inset 0 3px 0 var(--sc),inset 0 0 0 1px rgba(255,255,255,.1)}
 .statrow .stat b{color:var(--sc)}
