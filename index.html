@@ -539,6 +539,13 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{d
 .intro .introBar #introFix .ic{width:24px;height:24px;filter:none}
 .intro .introBar #introFix .cbdg{background:#c8102e;color:#fff}
 .intro .extras6.x3{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+/* v63: own time picker for the daily reminder */
+.tpick{display:grid;grid-template-columns:1fr auto 1fr 1fr;gap:8px;align-items:center;width:100%;box-sizing:border-box}
+.tpick select{-webkit-appearance:none;appearance:none;width:100%;min-width:0;box-sizing:border-box;font:800 22px/1 Rubik,sans-serif;text-align:center;text-align-last:center;color:#fff;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 4px}
+.tpick select:focus{outline:none;border-color:#ffd23f}
+.tpick .tpc{font:800 22px/1 Rubik,sans-serif;color:#ffd23f}
+.sheet input,.sheet select{max-width:100%;box-sizing:border-box}
+.tpick option{color:#111;background:#fff}
 </style>
 </head>
 <body class="intro">

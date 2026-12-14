@@ -515,8 +515,8 @@ VIEWS.home = () => {
   const needsStart = !isNew && !S.ladderStart; let startPick = null;
   const startCards = D.LEAGUES.map((l, i) => `<button class="cc lvl lgpick" data-start="${l.id}" aria-pressed="false" style="--lc:${l.color}"><b>${esc(l.short)}</b><span class="lv">${esc(LEAGUE_SUB[i])}</span></button>`).join('');
   const levelCards = LEVELS.map(([k, t, sub]) => `<button class="cc lvl" data-l="${k}" aria-pressed="false"><b>${esc(t)}</b><span class="lv">${esc(sub)}</span></button>`).join('');
-  const placeCards = `<button class="plc" data-p="auto" aria-pressed="${!pickedPlace()}"><img id="autoImg" alt="" src="places/${place()}.jpg"><i class="badge">Coach's spot</i><span id="autoName">${esc(P[CB_3D.COACH_PLACE[coach]] ? P[CB_3D.COACH_PLACE[coach]].label : 'Their own place')}</span></button>` +
-    order.map(id => `<button class="plc" data-p="${id}" aria-pressed="${pickedPlace() === id}"><img alt="" src="places/${id}.jpg" loading="lazy"><span>${esc(P[id].label)}</span></button>`).join('');
+  const placeCards = `<button class="plc" data-p="auto" aria-pressed="${!pickedPlace()}"><img id="autoImg" alt="" src="places/${place()}.jpg"><i class="badge">Coach's spot</i><span id="autoName">${esc(P[CB_3D.COACH_PLACE[coach]] ? (P[CB_3D.COACH_PLACE[coach]].short || P[CB_3D.COACH_PLACE[coach]].label) : 'Their own place')}</span></button>` +
+    order.map(id => `<button class="plc" data-p="${id}" aria-pressed="${pickedPlace() === id}"><img alt="" src="places/${id}.jpg" loading="lazy"><span title="${esc(P[id].label)}">${esc(P[id].short || P[id].label)}</span></button>`).join('');
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
@@ -537,7 +537,7 @@ VIEWS.home = () => {
     if (!needsStart) $$('#lvlStrip .cc').forEach(b => b.setAttribute('aria-pressed', isNew ? b.dataset.l === level : b.dataset.c === coach));
     const own = CB_3D.COACH_PLACE[coach] || 'park', pk = pickedPlace() === own ? 'auto' : (pickedPlace() || 'auto');
     $$('#plStrip .plc').forEach(b => { b.hidden = b.dataset.p === own; b.setAttribute('aria-pressed', pk === b.dataset.p); });
-    $('#autoImg').src = `places/${own}.jpg`; $('#autoName').textContent = P[own].label;
+    $('#autoImg').src = `places/${own}.jpg`; $('#autoName').textContent = P[own].short || P[own].label;
     if (needsStart){ $$('#lvlStrip [data-start]').forEach(b => b.setAttribute('aria-pressed', b.dataset.start === startPick)); $('#sitBtn').textContent = startPick ? `Start in the ${LEAGUE[startPick].name}` : 'Pick a league'; $('#sitBtn').disabled = !startPick; }
     else if (!isNew){ $("#quote").textContent = COACH[coach].tag || pick(COACH[coach].intro); $('#sitBtn').textContent = COACH[coach].lesson ? `Start lesson ${COACH[coach].rung}` : `Play ${COACH[coach].name}`; if ($('#colSeg')) $('#colSeg').hidden = !!COACH[coach].lesson; }
     else { $('#sitBtn').textContent = level === 'new' ? 'Start lesson one' : 'Sit down'; $('#sitBtn').disabled = !level; }
@@ -1693,14 +1693,26 @@ function settingsSheet(){
       $('#ok', el).onclick = () => { const v = cleanNick($('#nk2', el).value); if (v) S.nick = v; save(); boardSync(); close(); route(cur.tab); };
     });
 }
+// our own hour / minute / AM-PM picker: fits any phone, any minute of the day
+function timePicker(v){
+  const [h24, m] = String(v || '19:00').split(':').map(n => parseInt(n, 10) || 0);
+  const h12 = h24 % 12 || 12, pm = h24 >= 12;
+  const opt = (val, label, on) => `<option value="${val}"${on ? ' selected' : ''}>${label}</option>`;
+  return `<div class="tpick"><select id="tpH" aria-label="Hour">${Array.from({length:12}, (_, i) => opt(i + 1, i + 1, i + 1 === h12)).join('')}</select><span class="tpc">:</span><select id="tpM" aria-label="Minute">${Array.from({length:60}, (_, i) => opt(i, String(i).padStart(2, '0'), i === m)).join('')}</select><select id="tpA" aria-label="AM or PM">${opt('am', 'AM', !pm)}${opt('pm', 'PM', pm)}</select></div>`;
+}
+function readTimePicker(el){
+  const h = parseInt($('#tpH', el).value, 10) % 12, m = parseInt($('#tpM', el).value, 10), pm = $('#tpA', el).value === 'pm';
+  return String(h + (pm ? 12 : 0)).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+}
+function niceTime(t){ const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`; }
 function remindSheet(){
   sheet(`<h2>Daily reminder</h2><p class="mute">The Bully checks on you every day at this time.</p>
-    <label class="small mute" for="rt">Time</label><input id="rt" type="time" value="${esc(S.settings.remind)}">
+    <p class="small mute" style="margin:10px 0 6px">Pick a time</p>${timePicker(S.settings.remind)}
     <button class="btn pink full" id="ics" style="margin-top:12px">${CAP.downloads ? 'Add it to my calendar' : 'Save the time'}</button>
     <p class="small mute" style="margin-top:10px">${CAP.downloads ? 'This saves a calendar file. Open it to add a repeating daily alert.' : ''} Phone notifications come with the iPhone app.</p>`, (el, close) => {
       $('#ics', el).onclick = async () => {
-        const t = ($('#rt', el).value || '19:00').replace(/[^0-9:]/g, ''); S.settings.remind = t; save();
-        if (!CAP.downloads){ toast('Saved'); close(); return; }
+        const t = readTimePicker(el); S.settings.remind = t; save();
+        if (!CAP.downloads){ toast(`Saved. The Bully checks on you at ${niceTime(t)}.`); close(); return; }
         const [hh, mm] = t.split(':'); const d = dayKey().replace(/-/g, '');
         const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Chess Bully//EN','BEGIN:VEVENT',`UID:chessbully-${Date.now()}@chessbully`,`DTSTAMP:${d}T000000Z`,`DTSTART:${d}T${hh}${mm}00`,'DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:Chess Bully: keep your streak alive','DESCRIPTION:The Bully is waiting on the bench.','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Chess Bully time','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
         try { await CAP.downloads.save({ filename: 'chess-bully-reminder.ics', data: ics }); toast('Reminder file saved'); close(); }
