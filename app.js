@@ -520,7 +520,7 @@ VIEWS.home = () => {
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
-      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<span class="chip fire" id="homeStreak" aria-label="Day streak">${A.icon('flamebold')}<b>${compactNum(S.streak || 0)}</b></span><span class="chip resp" id="homeResp" role="button" aria-label="Respect points and scoreboard">${A.icon('fistbump')}<b>${compactNum(S.respect)}</b></span><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gear')}</button></div>
+      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<span class="chip fire" id="homeStreak" role="button" aria-label="Day streak and today's quests">${A.icon('flamebold')}<b>${compactNum(S.streak || 0)}</b>${isNew ? '' : `<em class="cbdg${qDone >= 3 ? ' ok' : ''}">${qDone}/3</em>`}</span><span class="chip resp" id="homeResp" role="button" aria-label="Respect points and scoreboard">${A.icon('fistbump')}<b>${compactNum(S.respect)}</b></span><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gear')}</button></div>
       <h1 class="biglogo">${logoSVG()}</h1><p class="tagline" id="quote">Sit down. Get roasted. Get good.</p><p class="here" id="hereTag"></p></div>
     <div class="gap"></div>
     <div class="introPanel" id="introPanel">
@@ -529,7 +529,7 @@ VIEWS.home = () => {
       <div class="step"><span class="num">2</span>Pick where you wanna be</div>
       <div class="strip" id="plStrip">${placeCards}</div>
       <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
-      ${isNew ? '' : `<div class="extras6 x5"><button class="xb" id="todayBtn">${A.icon('flame')}<span>Today</span><em class="bdg${qDone >= 3 ? ' ok' : ''}">${qDone}/3</em></button><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button><button class="xb" data-go="rehab">${A.icon('back')}<span class="two">Fix my mistakes</span>${due ? `<em class="bdg">${due}</em>` : ''}</button></div>`}
+      ${isNew ? '' : `<div class="extras6 x5 x4"><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button><button class="xb" data-go="rehab">${A.icon('back')}<span class="two">Fix my mistakes</span>${due ? `<em class="bdg">${due}</em>` : ''}</button></div>`}
     </div></section>`;
   BGHUD = hudOf('#introTop', '#introPanel');
   const paint = () => {
@@ -562,11 +562,10 @@ VIEWS.home = () => {
   });
   if ($('#champChip')) $('#champChip').onclick = () => toast('You beat The Kingmaker. You are the Champ.');
   // tap a circle for the full number
-  if ($('#homeStreak')) $('#homeStreak').onclick = () => toast(`${(S.streak || 0).toLocaleString()} day streak. Play every day to keep it going.`);
+  if ($('#homeStreak')) $('#homeStreak').onclick = () => { SND.tap && SND.tap(); todaySheet(); };
   if ($('#homeResp')) $('#homeResp').onclick = () => { SND.tap && SND.tap(); route('board'); toast(`${S.respect.toLocaleString()} respect points. Here's where you rank.`); };
   $$('#plStrip .plc').forEach(b => b.onclick = () => { S.settings.place = b.dataset.p; save(); paint(); });
   $$('#colSeg button').forEach(b => b.onclick = () => { INTRO.color = b.dataset.v; $$('#colSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-  if ($('#todayBtn')) $('#todayBtn').onclick = todaySheet;
   $('#introGear').onclick = () => settingsSheet();
   bindGo();
   $('#sitBtn').onclick = () => {
@@ -601,7 +600,7 @@ function todaySheet(){
     <h3 style="margin-top:16px">Today's hustle</h3>
     ${qs.map(q => { const p = Math.min(q.need, S.quests.prog[q.id]||0); const ok = p >= q.need; return `<div class="quest"><span class="tick ${ok?'on':''}">${ok?'✓':''}</span><span class="grow">${esc(q.text)}</span><span class="small mute">${p}/${q.need}</span></div>`; }).join('')}
     <p class="small mute">Finish all three for a 30 respect sweep bonus.</p>
-    <div class="row" style="margin-top:14px"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flame')}${S.streak} days</span></div>
+    <div class="row" style="margin-top:14px"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flame')}${(S.streak || 0).toLocaleString()} day${S.streak === 1 ? '' : 's'}</span></div>
     <div class="week" style="margin-top:10px">${week.map(d => `<span><i class="${S.days.includes(d)?'on':''}"></i>${['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()]}</span>`).join('')}</div>
     <button class="btn ghost full sm" style="margin-top:14px" id="tdRemind">Set a daily reminder</button>
     <button class="btn pink full" style="margin-top:8px" id="tdOk">Back to the table</button>`, (el, close) => {
@@ -638,7 +637,7 @@ function homeFlat(){
     <button class="tile" data-go="rehab">${av('ex','smug','sm')}<span class="big">Blunder rehab</span><span class="small">${due ? `${due} waiting for you` : 'Nothing due. Shocking.'}</span></button>
   </div>
   <div class="card">
-    <div class="row"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flame')}${S.streak} days</span></div>
+    <div class="row"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flame')}${(S.streak || 0).toLocaleString()} day${S.streak === 1 ? '' : 's'}</span></div>
     <div class="week" style="margin-top:10px">${week.map(d => `<span><i class="${S.days.includes(d)?'on':''}"></i>${['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()]}</span>`).join('')}</div>
     <button class="btn ghost full sm" style="margin-top:12px" data-remind>Set a daily reminder</button>
   </div>`;
