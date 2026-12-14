@@ -271,6 +271,7 @@ class Board2D {
   }
   down(e){
     const sq = this.sqAt(e); if (!sq) return;
+    if (this.o.onSquare){ this.o.onSquare(sq); return; }
     const side = this.o.movable();
     const p = this.pos[sq];
     if (this.sel && this.sel !== sq && this.o.dests(this.sel).includes(sq)){ this.tryMove(this.sel, sq); return; }
@@ -705,10 +706,30 @@ function pregame(id){
 
 /* ---------------- coach game ---------------- */
 let END_GAME = null; // lets the test page end a coach game
-function coachGame(id, userColor){
-  if (COACH[id] && COACH[id].lesson) return lessonRung(id);
+/* teach-as-you-play: a short tip before each of your moves, fitted to the league */
+function teachTip(ch, user, c){
+  const opp = user === 'w' ? 'b' : 'w', W = user === 'w', ply = ch.history().length, N = E.NAMES;
+  if (ch.inCheck()) return "You're in check. Move your king, block the check, or take the piece giving it.";
+  const mine = new Set(ch.moves({ verbose: true }).filter(m => m.captured).map(m => m.to));
+  const free = E.hanging(ch, opp).find(h => mine.has(h.square));
+  if (free) return `Their ${N[free.type]} on ${free.square} isn't safe. Can you take it?`;
+  const risk = E.hanging(ch, user)[0];
+  if (risk) return `Careful: your ${N[risk.type]} on ${risk.square} can be taken. Move it or guard it.`;
+  if (c.league !== 'beginner') return '';
+  const hist = ch.history({ verbose: true }).filter(m => m.color === user), moved = (sq) => hist.some(m => m.from === sq);
+  const center = W ? ['e4', 'd4'] : ['e5', 'd5'], kn = W ? ['g1', 'b1'] : ['g8', 'b8'], bi = W ? ['f1', 'c1'] : ['f8', 'c8'];
+  if (ply < 16){
+    if (!hist.some(m => m.piece === 'p' && center.includes(m.to))) return `Start in the middle: push a pawn to ${center[0]} or ${center[1]}.`;
+    if (kn.some(sq => !moved(sq) && ch.get(sq) && ch.get(sq).type === 'n')) return `Bring a knight out toward the center, like ${W ? 'f3 or c3' : 'f6 or c6'}.`;
+    if (bi.some(sq => !moved(sq) && ch.get(sq) && ch.get(sq).type === 'b')) return 'Get your bishops out next. Pieces at home do nothing.';
+    if (!hist.some(m => m.flags.includes('k') || m.flags.includes('q'))) return 'Castle soon: it tucks your king away safely.';
+  }
+  return pick(["Before you move, look at what their last move attacks.", "Look for checks, captures and threats, in that order.", "Every piece should have a job. Find one that doesn't.", "Trade pieces when you're ahead. Keep them when you're behind."]);
+}
+function coachGame(id, userColor, opt = {}){
+  if (COACH[id] && COACH[id].lesson && !opt.practice) return lessonRung(id);
   const c = COACH[id];
-  const G = { c, ch: new Chess(), user: userColor, recs: [], s1p: null, s1: null, busy: false, over: false, pausing: null, clock: c.play.clock ? 300000 : 0, tick: null, takebacks: 0 };
+  const G = { c, ch: new Chess(), user: userColor, teach: !!opt.practice || c.league === 'beginner' || c.league === 'rookie', recs: [], s1p: null, s1: null, busy: false, over: false, pausing: null, clock: c.play.clock ? 300000 : 0, tick: null, takebacks: 0 };
   main.innerHTML = `
     <div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><h3 class="grow">${esc(c.name)}</h3><span class="load" id="engLoad"><span class="spin"></span> Waking the coach</span>${G.clock ? '<span class="clock" id="clk">5:00</span>' : ''}</div>
     <div class="coachbar" id="cbar">${av(id, 'idle')}<div class="bubble" id="bub">${esc(pick(c.intro))}</div></div>
@@ -716,7 +737,7 @@ function coachGame(id, userColor){
     <div class="boardwrap" id="bw"></div>
     ${(S.tapHints || 0) < 3 ? `<div class="taphint" id="tapHint">${A.icon('play')}<span>Tap one of your pieces, then tap where it goes</span></div>` : ''}
     <div class="movelist imm-bottom" id="ml"></div>
-    <div class="gbar" id="gbar"><button class="btn ghost" id="hintBtn">Hint</button><button class="btn ghost" id="tbBtn">Take back</button><button class="btn ghost" id="radBtn">Radar ${S.settings.radar ? 'on' : 'off'}</button><button class="btn ghost" id="resBtn">Resign</button></div>
+    <div class="gbar" id="gbar"><button class="btn ghost" id="hintBtn">Hint</button><button class="btn ghost" id="tbBtn">Take back</button>${G.teach ? '' : `<button class="btn ghost" id="radBtn">Radar ${S.settings.radar ? 'on' : 'off'}</button>`}<button class="btn ghost" id="resBtn">Resign</button></div>
     <div id="pauseBar"></div>`;
   const board = new Board($('#bw'), { coach: id, venue: pickedPlace(), captures: true, immersive: true, hud: hudOf(S.settings.eval ? '.evalbar' : '#cbar', '#ml'), orient: userColor, movable: () => (!G.busy && !G.over && !G.pausing && G.ch.turn() === G.user) ? G.user : null, dests: destsFn(() => G.ch), onMove: (f, t, p) => userMove(f, t, p),
     onSelect: (sq, why) => { const h = $('#tapHint span'); if (!h) return;
@@ -728,7 +749,7 @@ function coachGame(id, userColor){
     speak(c, line + (fact ? ' ' + fact : ''));
     if (board.mood) board.mood(mood, 1200 + line.length * 45);
   };
-  const radar = () => S.settings.radar && G.ch.turn() === G.user ? Object.fromEntries(E.hanging(G.ch, G.user).map(h => [h.square, 'danger'])) : {};
+  const radar = () => (S.settings.radar || G.teach) && G.ch.turn() === G.user ? Object.fromEntries(E.hanging(G.ch, G.user).map(h => [h.square, 'danger'])) : {};
   const paint = (opt={}) => {
     board.setFen(G.ch.fen(), { last: lastOf(G.ch), marks: chessMarks(G.ch, radar()), arrows: opt.arrows || [], animate: opt.animate !== false });
     $('#ml').innerHTML = G.ch.history().map((s, i) => { const rec = G.recs.find(r => r.ply === i); return `<span class="${rec ? 'm-' + rec.cls : ''}">${i%2===0 ? (i/2+1) + '.' : ''}${esc(s)}</span>`; }).join('');
@@ -737,7 +758,7 @@ function coachGame(id, userColor){
   paint();
   cur.cleanup = () => { G.over = true; clearInterval(G.tick); ENG && ENG.stop(); };
   $('#backBtn').onclick = async () => { if (G.over || G.ch.history().length < 2 || await confirmSheet('Leave this game? It counts as a loss.', 'Leave', 'Stay')){ if (!G.over && G.ch.history().length >= 2) finish('l', 'You walked away.'); else route('coaches'); } };
-  $('#radBtn').onclick = () => { S.settings.radar = !S.settings.radar; save(); $('#radBtn').textContent = 'Radar ' + (S.settings.radar ? 'on' : 'off'); paint({ animate:false }); if (S.settings.radar) toast('Danger radar: red squares are pieces you could lose'); };
+  if ($('#radBtn')) $('#radBtn').onclick = () => { S.settings.radar = !S.settings.radar; save(); $('#radBtn').textContent = 'Radar ' + (S.settings.radar ? 'on' : 'off'); paint({ animate:false }); if (S.settings.radar) toast('Danger radar: red squares are pieces you could lose'); };
   $('#resBtn').onclick = async () => { if (!G.over && await confirmSheet('Resign this game?', 'Resign', 'Keep playing')) finish('l', 'You resigned.'); };
   $('#hintBtn').onclick = async () => {
     if (G.over || G.ch.turn() !== G.user || G.busy) return;
@@ -746,7 +767,7 @@ function coachGame(id, userColor){
     const res = await analysisFor(fen);
     G.busy = false; $('#hintBtn').disabled = false;
     if (G.ch.fen() !== fen || !res.lines[0]) return;
-    const u = res.lines[0].uci; addRespect(-2);
+    const u = res.lines[0].uci; if (!G.teach) addRespect(-2);
     paint({ arrows: [{ from: u.slice(0,2), to: u.slice(2,4), kind: 'hint' }], animate: false });
     say('smug', pick(c.hint), `Try ${E.sanOf(fen, u)}.`);
   };
@@ -771,6 +792,7 @@ function coachGame(id, userColor){
   function userTurn(){
     if (G.over) return;
     paint({ animate: false });
+    if (G.teach){ const t = teachTip(G.ch, G.user, c), b = $('#bub'); if (t && b){ const old = b.querySelector('.tipline'); if (old) old.remove(); b.insertAdjacentHTML('beforeend', `<span class="tipline"><i>Tip</i>${esc(t)}</span>`); } }
     G.s1fen = G.ch.fen();
     G.s1p = ENG.analyse(G.s1fen, { depth: 12, multipv: 2, movetime: 2500 });
     G.s1p.then(r => { if (S.settings.eval && $('#evi') && r.lines[0]) $('#evi').style.width = E.wp(r.lines[0].cp) + '%'; });
@@ -806,13 +828,13 @@ function coachGame(id, userColor){
       S.themes[th] = (S.themes[th] || 0) + 1;
       if (j.bestUci && j.loss >= 15) remember({ fen: fenBefore, best: j.bestUci, bestSan: E.sanOf(fenBefore, j.bestUci), played: mv.san, theme: th, coach: id, bestCp: j.bestCp });
     }
-    const showLine = j.cls !== 'good' || Math.random() < .5;
+    const showLine = G.teach || j.cls !== 'good' || Math.random() < .5;
     if (showLine || G.ch.isGameOver()) say(moodBy[j.cls], pick(lineBy[j.cls]), fact, j.cls);
     paint();
     if (G.ch.isGameOver()){ G.busy = false; return endCheck(); }
     if (j.cls === 'blunder' || j.cls === 'mistake'){
       paint({ arrows: j.bestUci ? [{ from: j.bestUci.slice(0,2), to: j.bestUci.slice(2,4), kind: 'best' }] : [], animate: false });
-      if (S.settings.pause && j.cls === 'blunder'){
+      if (j.cls === 'blunder' && (S.settings.pause || G.teach)){
         G.pausing = true;
         $('#pauseBar').innerHTML = `<div class="row" style="margin-top:10px"><button class="btn yel grow" id="pTb">Take it back</button><button class="btn ghost grow" id="pGo">Play on</button></div><p class="small mute">The green arrow shows the better move.</p>`;
         await new Promise(res => { $('#pTb').onclick = () => { G.pausing = 'tb'; res(); }; $('#pGo').onclick = () => { G.pausing = 'go'; res(); }; });
@@ -904,7 +926,7 @@ function coachGame(id, userColor){
       <div class="row"><div class="stat"><b>${acc}%</b><span>Accuracy</span></div><div class="stat"><b>${bestN}</b><span>Best moves</span></div><div class="stat"><b>${mi}</b><span>Mistakes</span></div><div class="stat"><b>${bl}</b><span>Blunders</span></div></div>
       ${worst && worst.loss >= 15 ? `<p class="small" style="margin-top:12px"><b>Biggest slip:</b> ${esc(worst.san)}. Better was ${esc(worst.best)}. It's saved in your Blunder rehab.</p>` : ''}
       <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-a="home">Done</button><button class="btn pink grow" data-a="again">Rematch</button></div>`,
-      (el, close, ov) => { ov.dataset.sticky = 1; el.querySelector('[data-a=home]').onclick = () => { close(); route('coaches'); }; el.querySelector('[data-a=again]').onclick = () => { close(); coachGame(id, G.user === 'w' ? 'b' : 'w'); }; });
+      (el, close, ov) => { ov.dataset.sticky = 1; el.querySelector('[data-a=home]').onclick = () => { close(); route('coaches'); }; el.querySelector('[data-a=again]').onclick = () => { close(); coachGame(id, G.user === 'w' ? 'b' : 'w', opt); }; });
   }
 
   engine().then(() => {
@@ -1041,15 +1063,16 @@ function pieceDests(type, sq, occupied={}){
 let LESSON_MOVE = null; // lets the test page make lesson moves
 function lessonView(L, o = {}){
   let sq = L.start, stars = [...L.stars], moves = 0, type = L.piece;
-  const who = o.coach || 'bully';
-  main.innerHTML = backHead(o.title || L.name, o.back || 'train') + `<div class="coachbar">${av(who,'talk')}<div class="bubble" id="bub">${esc(L.text)} Land on every star.</div></div><div class="boardwrap" id="bw"></div><p class="center small mute" id="cnt">Moves: 0 · Par ${L.par}</p><div class="row" id="lsBtns"><button class="btn ghost grow sm" id="rs">Restart</button></div>`;
+  const who = o.coach || 'bully', pn = E.NAMES[L.piece];
+  const left = () => stars.length ? `Stars left: <b>${stars.join(', ')}</b>` : 'All stars collected';
+  main.innerHTML = backHead(o.title || L.name, o.back || 'train') + `<div class="coachbar">${av(who,'talk')}<div class="bubble" id="bub"><b>${esc(L.name)}: your turn</b><span class="fact">${esc(L.text)}</span><span class="tipline"><i>Do this</i>Tap your ${pn} on ${L.start}, then tap a glowing dot. Land on every star.</span></div></div><div class="boardwrap" id="bw"></div><p class="center small lscnt" id="cnt">${left()} · Moves: 0 · Par ${L.par}</p><div class="row" id="lsBtns"><button class="btn ghost grow sm" id="rs">Restart</button></div>`;
   bindBack(o.back || 'train');
-  const paint = (last) => board.set({ [sq]: { type, color:'w' } }, { stars, last, marks: last ? { [last.from]:'last', [last.to]:'last' } : {} });
+  const paint = (last) => board.set({ [sq]: { type, color:'w' } }, { stars, last, labels: stars, marks: last ? { [last.from]:'last', [last.to]:'last' } : {} });
   const board = new Board($('#bw'), { coach: who, orient:'w', movable: () => stars.length ? 'w' : null, dests: (s) => pieceDests(type, s), promo:false, onMove: LESSON_MOVE = (f, t) => {
     moves++; const last = { from:f, to:t }; sq = t;
     if (stars.includes(t)){ stars = stars.filter(x => x !== t); SND.good(); } else SND.move();
     if (type === 'p' && t[1] === '8'){ type = 'q'; $('#bub').innerHTML = '<b>Promotion!</b> Your pawn just became a queen.'; }
-    $('#cnt').textContent = `Moves: ${moves} · Par ${L.par}`;
+    $('#cnt').innerHTML = `${left()} · Moves: ${moves} · Par ${L.par}`;
     paint(last);
     if (!stars.length){
       const got = moves <= L.par ? 3 : moves <= L.par + 2 ? 2 : 1;
@@ -1078,7 +1101,7 @@ function miniBoard(d){
   for (let r = 8; r >= 1; r--) for (let f = 0; f < 8; f++){
     const sq = FILES[f] + r, pc = at[sq], light = (f + r) % 2 === 1;
     h += `<i class="${light ? 'l' : 'd'}${hl.has(sq) ? ' hl' : ''}${x.has(sq) ? ' x' : ''}">${pc ? A.piece(pc[1], pc[0]) : ''}${dots.has(sq) ? '<b class="dt"></b>' : ''}` +
-      (d.coords && f === 0 ? `<em class="rk">${r}</em>` : '') + (d.coords && r === 1 ? `<em class="fl">${FILES[f]}</em>` : '') + (d.coords && hl.has(sq) ? `<em class="nm">${sq}</em>` : '') + `</i>`;
+      (f === 0 ? `<em class="rk">${r}</em>` : '') + (r === 1 ? `<em class="fl">${FILES[f]}</em>` : '') + (d.coords && !pc && !hl.has(sq) ? `<em class="nm sm">${sq}</em>` : '') + (d.coords && hl.has(sq) ? `<em class="nm">${sq}</em>` : '') + `</i>`;
   }
   return `<div class="mb">${h}</div>`;
 }
@@ -1090,11 +1113,40 @@ function slideBoard3d(el, d, coach){
   (d.p || '').split(' ').filter(Boolean).forEach(t => { const ch = t[0]; pos[t.slice(1)] = { type: ch.toLowerCase(), color: ch === ch.toUpperCase() ? 'w' : 'b' }; });
   const each = (k, kind) => (d[k] || '').split(' ').filter(Boolean).forEach(sq => { marks[sq] = kind; });
   each('dots', 'dot'); each('hl', 'goal'); each('x', 'bad');
-  const b = new Board(el, { coach, orient: 'w', movable: () => null, dests: () => [], promo: false, onMove: () => {} });
-  b.set(pos, { marks, animate: false });
+  const hot = (d.hl || '').split(' ').filter(Boolean);
+  const b = new Board(el, { coach, orient: 'w', movable: () => null, dests: () => [], promo: false, onMove: () => {}, labelHot: hot });
+  b.set(pos, { marks, animate: false, labels: d.coords ? 'all' : hot.length ? hot : null });
   SLIDE_BOARD = { pos, marks, is3d: !!(b && b.constructor && b.constructor.name === 'Board3D') };
   return b;
 }
+/* Find the square: the coach calls out a name, you tap it. Teaches files and ranks for real. */
+const FIND_SQ = ['e4', 'a1', 'h8', 'd5', 'c2', 'f7', 'g3', 'b6'];
+function squareHunt(o){
+  let i = 0, miss = 0;
+  const who = o.coach || 'carla', list = FIND_SQ.slice(0, o.n || 6);
+  main.innerHTML = backHead(o.title || 'Find the square', o.back || 'train') + `<div class="coachbar">${av(who,'talk')}<div class="bubble" id="bub"></div></div><div class="boardwrap" id="bw"></div><p class="center small lscnt" id="cnt"></p><div class="row" id="lsBtns"></div>`;
+  bindBack(o.back || 'train');
+  const ask = (msg) => {
+    const t = list[i];
+    $('#bub').innerHTML = `<b>${msg || 'Find the square'}</b><span class="fact">Letter first (the file, a to h along the bottom), then the number (the rank, 1 to 8 up the side).</span><span class="tipline"><i>Do this</i>Tap <b style="color:#f5c84c;font-size:19px">${t}</b></span>`;
+    $('#cnt').innerHTML = `Square ${i + 1} of ${list.length}`;
+  };
+  const board = new Board($('#bw'), { coach: who, orient: 'w', movable: () => null, dests: () => [], promo: false, onMove: () => {}, labelHot: [], onSquare: SQ_TAP = (sq) => {
+    if (i >= list.length) return;
+    const t = list[i];
+    if (sq === t){ SND.good(); i++; board.set({}, { marks: { [sq]: 'good' }, labels: [sq], animate: false });
+      if (i < list.length) return ask(pick(['Yes!', 'Right on.', 'That\'s it.', 'Good eye.']));
+      if (!miss) addRespect(10, 'square names');
+      confetti(); $('#bub').innerHTML = `<b>${miss ? 'Done. You know your squares.' : 'Perfect. Every square, first try.'}</b><span class="fact">Now every move I call out, you can find.</span>`;
+      $('#cnt').innerHTML = 'All squares found';
+      const b = document.createElement('button'); b.className = 'btn pink grow'; b.id = 'lsNext'; b.textContent = o.label || 'Next'; b.onclick = o.next; $('#lsBtns').appendChild(b);
+    } else { miss++; SND.bad ? SND.bad() : SND.move(); board.set({}, { marks: { [sq]: 'bad', [t]: 'goal' }, labels: [sq, t], animate: false });
+      $('#bub').innerHTML = `<b>That's ${sq}.</b><span class="fact">${sq[0] !== t[0] ? `Wrong file: you want the ${t[0]} column.` : `Right file, wrong rank: go to row ${t[1]}.`} I lit up ${t} for you.</span><span class="tipline"><i>Do this</i>Tap <b style="color:#f5c84c;font-size:19px">${t}</b></span>`; }
+  } });
+  board.set({}, { animate: false });
+  ask();
+}
+let SQ_TAP = null;
 function lessonRung(id){
   const c = COACH[id], L = c.lesson, title = `Lesson ${c.rung}: ${c.name}`;
   if (!L) return pregame(id);
@@ -1105,13 +1157,16 @@ function lessonRung(id){
     main.innerHTML = backHead(title, 'coaches') + `<div class="coachbar">${av(id, 'talk')}<div class="bubble"><b>${esc(sl.t)}</b><span class="fact">${esc(sl.s)}</span></div></div>
       ${sl.d ? (use3d() ? '<div class="boardwrap" id="bw"></div>' : miniBoard(sl.d)) : ''}
       <div class="lsdots">${L.slides.map((_, k) => `<i class="${k === si ? 'on' : k < si ? 'done' : ''}"></i>`).join('')}<span class="small mute">${si + 1} of ${L.slides.length}</span></div>
-      <div class="row lsnav"><button class="btn ghost" id="prv" ${si ? '' : 'disabled'}>Back</button><button class="btn pink grow" id="nxt">${si < L.slides.length - 1 ? 'Next' : 'Try it on the board'}</button></div>`;
+      <div class="row lsnav"><button class="btn ghost" id="prv" ${si ? '' : 'disabled'}>Back</button><button class="btn pink grow" id="nxt">${si < L.slides.length - 1 ? 'Next' : 'Try it on the board'}</button></div>
+      ${coachRec(id).w ? `<button class="btn ghost full sm" id="skipPlay">Skip to a real game with ${esc(c.name.split(' ').pop())}</button>` : ''}`;
     bindBack('coaches'); speak(c, sl.t + '. ' + sl.s);
     if (sl.d && use3d()) slideBoard3d($('#bw'), sl.d, id);
     $('#prv').onclick = () => { si--; slide(); };
+    if ($('#skipPlay')) $('#skipPlay').onclick = () => { ARRIVE = true; coachGame(id, 'w', { practice: true }); };
     $('#nxt').onclick = () => { SND.tap && SND.tap(); if (si < L.slides.length - 1){ si++; slide(); } else drill(0); };
   };
   const drill = (k) => {
+    if (k === 0 && L.hunt && !drill.hunted){ drill.hunted = true; return squareHunt({ coach: id, back: 'coaches', title, next: () => drill(0), label: 'Next: move the king' }); }
     if (k >= L.drills.length) return quiz(0);
     lessonView(D.LESSONS.find(x => x.id === L.drills[k]), { coach: id, back: 'coaches', title, next: () => drill(k + 1), label: k < L.drills.length - 1 ? 'Next piece' : 'Quiz time' });
   };
@@ -1137,9 +1192,11 @@ function lessonRung(id){
     const nx = D.COACHES[D.COACHES.indexOf(c) + 1], fact = pick(D.FACTS);
     main.innerHTML = backHead(title, 'coaches') + `<div class="card center lessondone">${av(id, 'happy', 'lg')}<h2>Lesson ${c.rung} done!</h2><p>${esc(pick(c.win))}</p><p class="small mute">+${Math.round(earn)} respect</p></div>
       <div class="card factcard"><p class="small mute">Fun fact</p><h3>${esc(fact.t)}</h3><p class="small">${esc(fact.s)}</p></div>
-      <div class="row"><button class="btn ghost grow" id="ldBack">The ladder</button>${nx ? `<button class="btn pink grow" id="ldNext">${nx.lesson ? 'Next lesson: ' + esc(nx.name) : 'Play ' + esc(nx.name)}</button>` : ''}</div>`;
+      <button class="btn pink full" id="ldPlay">Play ${esc(c.name.split(' ').pop())} now: real game, tips as you go</button>
+      <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="ldBack">The ladder</button>${nx ? `<button class="btn ghost grow" id="ldNext">${nx.lesson ? 'Next lesson: ' + esc(nx.name) : 'Play ' + esc(nx.name)}</button>` : ''}</div>`;
     readFact(fact.id);
     bindBack('coaches'); $('#ldBack').onclick = () => route('coaches');
+    $('#ldPlay').onclick = () => { ARRIVE = true; coachGame(id, 'w', { practice: true }); };
     if ($('#ldNext')) $('#ldNext').onclick = () => nx.lesson ? lessonRung(nx.id) : pregame(nx.id);
   };
   slide();
@@ -1665,5 +1722,5 @@ applySettings(); paintTop(); rollWeek();
 if (!S.nick && !S.level) { route('home'); if (!use3d()) onboarding(); } else { markActive(); route('home'); }
 capsInit();
 setTimeout(() => engine(), 1500);
-self.__CB = { get S(){ return S; }, endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourney, CAP };
+self.__CB = { get S(){ return S; }, endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourney, CAP };
 }

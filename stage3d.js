@@ -99,13 +99,25 @@ function glyphCanvas(side){
   const S = 1024, [c, x] = cv(S, S); x.clearRect(0, 0, S, S);
   const m = S * .6 / 9.2, sq = (S - 2 * m) / 8;
   x.strokeStyle = 'rgba(226,196,140,.75)'; x.lineWidth = 4; x.strokeRect(m - 9, m - 9, S - 2 * m + 18, S - 2 * m + 18);
-  x.fillStyle = 'rgba(226,196,140,.85)'; x.font = `500 ${Math.round(m * .42)}px Georgia, 'Times New Roman', serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
-  const g = (t, px, py, rot) => { x.save(); x.translate(px, py); x.rotate(rot); x.fillText(t, 0, 0); x.restore(); };
+  // files a-h and ranks 1-8: big, bright and outlined so a beginner can read them from the chair
+  x.font = `700 ${Math.round(m * .74)}px -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineJoin = 'round'; x.lineWidth = Math.round(m * .14); x.strokeStyle = 'rgba(12,8,6,.85)'; x.fillStyle = '#fff3d6';
+  const g = (t, px, py, rot) => { x.save(); x.translate(px, py); x.rotate(rot); x.strokeText(t, 0, 0); x.fillText(t, 0, 0); x.restore(); };
   for (let i = 0; i < 8; i++){
     if (side === 'w'){ g(FILES[i], m + sq * (i + .5), S - m / 2, 0); g(String(i + 1), m / 2, S - m - sq * (i + .5), 0); }
     else { g(FILES[i], m + sq * (i + .5), m / 2, Math.PI); g(String(i + 1), S - m / 2, S - m - sq * (i + .5), Math.PI); }
   }
   return c;
+}
+const LABELS = {};
+function labelMat(sq, hot){
+  const k = sq + (hot ? '!' : ''); if (LABELS[k]) return LABELS[k];
+  const S = 128, [c, x] = cv(S, S); x.clearRect(0, 0, S, S);
+  x.font = `800 ${hot ? 62 : 46}px -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineJoin = 'round'; x.lineWidth = hot ? 12 : 9; x.strokeStyle = hot ? 'rgba(60,30,0,.9)' : 'rgba(10,8,12,.75)'; x.fillStyle = hot ? '#ffd23f' : 'rgba(255,248,236,.92)';
+  x.strokeText(sq, S / 2, S / 2 + 3); x.fillText(sq, S / 2, S / 2 + 3);
+  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8;
+  return (LABELS[k] = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
 }
 function softDot(inner='rgba(255,255,255,1)', outer='rgba(255,255,255,0)'){ const [c, x] = cv(64, 64); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, inner); g.addColorStop(.35, inner.replace(/[\d.]+\)$/, '.55)')); g.addColorStop(1, outer); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); return t; }
 
@@ -842,6 +854,7 @@ class Board3D {
   squareAt(e){ const h = this.squaresAt(e); return h.piece || h.plane; }
   tap(e){
     const h = this.squaresAt(e), side = this.o.movable();
+    if (this.o.onSquare){ const q = h.plane || h.piece; if (q) this.o.onSquare(q); return; }
     const ds = this.sel ? this.o.dests(this.sel) : [];
     const own = (sq) => sq && side && this.pos[sq] && this.pos[sq].color === side;
     if (this.sel && h.plane && h.plane !== this.sel && ds.includes(h.plane)){ this.tryMove(this.sel, h.plane); return; }
@@ -868,7 +881,7 @@ class Board3D {
   }
   set(pos, opt={}){
     if (this.impl) return this.impl.set(pos, opt);
-    this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.sel = null;
+    this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.labels = opt.labels || null; this.sel = null;
     this.render3d(opt.animate !== false, opt.last);
   }
   setFen(fen, opt={}){ const c = new Chess(fen); const pos = {}; for (const row of c.board()) for (const x of row) if (x) pos[x.square] = { type: x.type, color: x.color }; this.set(pos, opt); }
@@ -983,6 +996,18 @@ class Board3D {
       m.rotation.x = -Math.PI / 2; m.rotation.z = Math.atan2(-(z2 - z1), x2 - x1); m.position.set(x1, .22, z1); m.renderOrder = 5; w.arrows.add(m);
     }
     while (w.extras.children.length) w.extras.remove(w.extras.children[0]);
+    // square names written on the squares (lessons): 'all' names every square, a list names just those
+    if (this.labels){
+      const all = this.labels === 'all', list = all ? [...FILES].flatMap(f => [1,2,3,4,5,6,7,8].map(r => f + r)) : this.labels;
+      const big = new Set(all ? (this.o.labelHot || []) : list);
+      for (const sq of list){
+        if (all && this.pos[sq] && !big.has(sq)) continue;
+        const hot = big.has(sq), m = new T.Mesh(new T.PlaneGeometry(hot ? .96 : .8, hot ? .96 : .8), labelMat(sq, hot));
+        const [x, z] = sqXZ(sq); m.rotation.x = -Math.PI / 2; m.rotation.z = this.o.orient === 'b' ? Math.PI : 0;
+        m.position.set(x, this.pos[sq] ? .02 : .011, z + (this.pos[sq] ? (this.o.orient === 'b' ? -.3 : .3) : 0)); if (this.pos[sq]) m.scale.setScalar(.5);
+        m.renderOrder = 4; w.extras.add(m);
+      }
+    }
     if (this.stars.length){
       const ss = new T.Shape(); for (let i = 0; i < 10; i++){ const r = i % 2 ? .13 : .3, a = i / 10 * Math.PI * 2 + Math.PI / 2; i ? ss.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ss.moveTo(Math.cos(a) * r, Math.sin(a) * r); } ss.closePath();
       const sg = new T.ExtrudeGeometry(ss, { depth: .08, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2 }); sg.center();

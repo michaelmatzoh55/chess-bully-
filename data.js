@@ -226,14 +226,14 @@ const NEW_RIVALS = [
     win:[ "Look at you, all safe and sound.", "Gold star. Don't let it go to your head." ], lose:[ "Back to the curb. Try again." ],
     lesson:{
       slides:[
-        { t:'Welcome to chess', s:'Chess is a game for two players, White and Black. Each side starts with 16 pieces. You take turns moving one piece at a time, and White always moves first.', d:{ fen:'start' } },
-        { t:'The board', s:'The board has 64 squares in 8 rows and 8 columns, light and dark. Turn it so the bottom-right corner is a light square. Easy way to remember: light on the right.', d:{ hl:'h1', coords:true } },
-        { t:'Square names', s:'Columns are called files and go from a to h. Rows are called ranks and go from 1 to 8. Put them together and every square has a name, like e4.', d:{ hl:'e4', coords:true } },
-        { t:'Setting up', s:'Pawns fill the second row. Behind them go rook, knight, bishop, queen, king, bishop, knight, rook. The queen starts on her own colour, so the white queen sits on a light square.', d:{ fen:'start', hl:'d1 d8' } },
-        { t:'How you win', s:'Attack the enemy king so he has no way to escape. That is checkmate, and it ends the game right away. Nobody ever actually takes the king off the board.', d:{ p:'kg8 pf7 pg7 ph7 Re8 Kg1', x:'g8' } },
-        { t:'The king', s:'The king moves one square in any direction. He can never step onto a square the enemy is attacking. Lose him and you lose, so keep him safe.', d:{ p:'Ke4', dots:'d3 e3 f3 d4 f4 d5 e5 f5' } },
+        { t:'Welcome to chess', s:'Two players, White and Black, 16 pieces each. White moves first.', d:{ fen:'start' } },
+        { t:'The board', s:'64 squares. Light square in the bottom-right corner: light on the right.', d:{ hl:'h1', coords:true } },
+        { t:'Square names', s:'Files go a to h, ranks go 1 to 8. Every square has a name, like e4.', d:{ hl:'e4', coords:true } },
+        { t:'Setting up', s:'Pawns in front. Behind them: rook, knight, bishop, queen, king, bishop, knight, rook. Queen on her own color.', d:{ fen:'start', hl:'d1 d8' } },
+        { t:'How you win', s:'Trap the enemy king so he can\'t escape. That\'s checkmate.', d:{ p:'kg8 pf7 pg7 ph7 Re8 Kg1', x:'g8' } },
+        { t:'The king', s:'Moves one square any way. Never into danger. Keep him safe.', d:{ p:'Ke4', dots:'d3 e3 f3 d4 f4 d5 e5 f5' } },
       ],
-      drills:['king'],
+      hunt:true, drills:['king'],
       quiz:[
         { q:'How many squares are on a chess board?', a:['64', '32', '100'] },
         { q:'Who moves first?', a:['White', 'Black', 'Whoever wants to'] },
@@ -246,11 +246,11 @@ const NEW_RIVALS = [
     win:[ "Delivered. Signed, sealed, schooled.", "Package received. You're a natural." ], lose:[ "Return to sender. Try again." ],
     lesson:{
       slides:[
-        { t:'Capturing', s:'Move onto a square with an enemy piece and you capture it. It leaves the board for good. You can never capture your own pieces.', d:{ p:'Rd2 nd6', dots:'d3 d4 d5', x:'d6' } },
-        { t:'The rook', s:'The rook slides in straight lines, up, down, left or right, as far as it likes. It is worth about 5 pawns.', d:{ p:'Rd4', dots:'d1 d2 d3 d5 d6 d7 d8 a4 b4 c4 e4 f4 g4 h4' } },
-        { t:'Blocked', s:'Only the knight can jump. Every other piece stops when something is in the way. It can capture the first enemy it reaches, but it stops before its own pieces.', d:{ p:'Rd4 Pd6 bg4', dots:'d5 d3 d2 d1 c4 b4 a4 e4 f4', x:'g4' } },
-        { t:'The bishop', s:'The bishop slides on diagonals as far as it likes. It stays on the same colour square for the whole game. It is worth about 3 pawns.', d:{ p:'Bd4', dots:'a1 b2 c3 e5 f6 g7 h8 a7 b6 c5 e3 f2 g1' } },
-        { t:'Two bishops', s:'You start with one bishop on light squares and one on dark squares. Neither one can ever reach the other colour, so they work as a team.', d:{ p:'Bc1 Bf1', hl:'c1 f1' } },
+        { t:'Capturing', s:'Land on an enemy piece to take it. Never your own.', d:{ p:'Rd2 nd6', dots:'d3 d4 d5', x:'d6' } },
+        { t:'The rook', s:'Straight lines, as far as it likes. Worth 5 pawns.', d:{ p:'Rd4', dots:'d1 d2 d3 d5 d6 d7 d8 a4 b4 c4 e4 f4 g4 h4' } },
+        { t:'Blocked', s:'Only the knight jumps. Everyone else stops when something\'s in the way.', d:{ p:'Rd4 Pd6 bg4', dots:'d5 d3 d2 d1 c4 b4 a4 e4 f4', x:'g4' } },
+        { t:'The bishop', s:'Diagonals, as far as it likes. Stays on one color. Worth 3.', d:{ p:'Bd4', dots:'a1 b2 c3 e5 f6 g7 h8 a7 b6 c5 e3 f2 g1' } },
+        { t:'Two bishops', s:'One rules the light squares, one the dark. A team.', d:{ p:'Bc1 Bf1', hl:'c1 f1' } },
       ],
       drills:['rook', 'bishop'],
       quiz:[
@@ -264,11 +264,13 @@ const NEW_RIVALS = [
     win:[ "Well butter my biscuit. You got it.", "That's a blue ribbon right there." ], lose:[ "Back to the barn, partner. One more go." ],
     lesson:{
       slides:[
-        { t:'The queen', s:'The queen moves like a rook and a bishop put together: any straight line or diagonal, as far as she likes. She is your strongest piece, worth about 9 pawns.', d:{ p:'Qd4', dots:'d1 d2 d3 d5 d6 d7 d8 a4 b4 c4 e4 f4 g4 h4 a1 b2 c3 e5 f6 g7 h8 a7 b6 c5 e3 f2 g1' } },
-        { t:'Keep her safe', s:'Losing your queen usually loses the game. Don\'t rush her out early. Get your knights and bishops out first, then bring her in.' },
-        { t:'The knight', s:'The knight moves in an L: two squares one way, then one square to the side. It is worth about 3 pawns.', d:{ p:'Nd4', dots:'c2 e2 b3 f3 b5 f5 c6 e6' } },
-        { t:'The jumper', s:'The knight is the only piece that jumps over others. Every time it moves, it lands on the opposite colour from where it started.', d:{ p:'Nb1 Pa2 Pb2 Pc2 Pd2', dots:'a3 c3' } },
-        { t:'The fork', s:'A knight can attack two pieces at the same time. That is called a fork. Here the knight hits the king and the rook, and the rook is lost.', d:{ p:'Nc7 ke8 ra8 Kc1', hl:'c7', x:'e8 a8' } },
+        { t:'The queen', s:'Rook plus bishop: any line, any distance. Worth 9.', d:{ p:'Qd4', dots:'d1 d2 d3 d5 d6 d7 d8 a4 b4 c4 e4 f4 g4 h4 a1 b2 c3 e5 f6 g7 h8 a7 b6 c5 e3 f2 g1' } },
+        { t:'Keep her safe', s:'Lose her, likely lose the game. Bring her out after your knights and bishops.' },
+        { t:'The knight', s:'Moves in an L: two one way, one to the side. Worth 3.', d:{ p:'Nd4', dots:'c2 e2 b3 f3 b5 f5 c6 e6' } },
+        { t:'The jumper', s:'The only piece that jumps. Always lands on the other color.', d:{ p:'Nb1 Pa2 Pb2 Pc2 Pd2', dots:'a3 c3' } },
+        { t:'The fork', s:'One knight hitting two pieces at once. Here the rook falls.', d:{ p:'Nc7 ke8 ra8 Kc1', hl:'c7', x:'e8 a8' } },
+        { t:'What pieces are worth', s:'Pawn 1, knight 3, bishop 3, rook 5, queen 9. Never trade a big piece for a small one.', d:{ p:'Pa2 Nb1 Bc1 Ra1 Qd1' } },
+        { t:'Your first moves', s:'A pawn to the middle, knights and bishops out, then castle. Do that every game.', d:{ p:'Pe4 Nf3 Bc4 Kg1 Rf1 Pf2 Pg2 Ph2', hl:'e4 f3 c4 g1' } },
       ],
       drills:['queen', 'knight'],
       quiz:[
@@ -282,14 +284,14 @@ const NEW_RIVALS = [
     win:[ "Now that's baked all the way through.", "Perfect crust. You're ready for a real game." ], lose:[ "Little doughy. Back in the oven." ],
     lesson:{
       slides:[
-        { t:'The pawn', s:'Pawns move straight forward one square. On its very first move a pawn may go two squares. Pawns never move backward. Each one is worth 1.', d:{ p:'Pe2 Pc5', dots:'e3 e4 c6' } },
-        { t:'Pawn captures', s:'Pawns capture differently from how they move: one square diagonally forward. A piece directly in front of a pawn blocks it.', d:{ p:'Pe4 pe5 nd5 bf5', x:'d5 f5' } },
-        { t:'Promotion', s:'Get a pawn to the last row and it turns into a queen, rook, bishop or knight. Most players pick a queen, and yes, you can have two queens.', d:{ p:'Pe7', dots:'e8' } },
-        { t:'Check', s:'When the king is attacked, that is check. You must get out of it right away: move the king, block the attack, or capture the attacker.', d:{ p:'Ke1 re8 Bd2', x:'e1', dots:'e3' } },
-        { t:'Checkmate and stalemate', s:'Checkmate is check with no way out, and the game is over. Stalemate is when the player to move is not in check but has no legal move. Stalemate is a draw. Here Black is stuck, so it\'s a draw.', d:{ p:'ka8 Qb6 Kc1', hl:'a8' } },
-        { t:'Castling', s:'Once a game, the king can move two squares toward a rook, and that rook hops to the square on his other side. Not allowed if either piece has moved, if anything is between them, or if the king is in check or would cross an attacked square.', d:{ p:'Kg1 Rf1 Pf2 Pg2 Ph2', hl:'g1 f1' } },
-        { t:'En passant', s:'A rare pawn rule. If an enemy pawn jumps two squares and lands right beside your pawn, you may capture it as if it had moved only one. You only get that chance on your very next move.', d:{ p:'Pe5 pd5', dots:'d6', x:'d5' } },
-        { t:'Other draws', s:'A game is also a draw if the same position happens three times, if neither side has enough pieces to checkmate, after 50 moves each with no capture or pawn move, or if both players agree.' },
+        { t:'The pawn', s:'One square forward, or two on its first move. Never back. Worth 1.', d:{ p:'Pe2 Pc5', dots:'e3 e4 c6' } },
+        { t:'Pawn captures', s:'Pawns take one square diagonally forward. Straight ahead blocks them.', d:{ p:'Pe4 pe5 nd5 bf5', x:'d5 f5' } },
+        { t:'Promotion', s:'Reach the last row and become any piece. Usually a queen.', d:{ p:'Pe7', dots:'e8' } },
+        { t:'Check', s:'King under attack. Move him, block it, or take the attacker.', d:{ p:'Ke1 re8 Bd2', x:'e1', dots:'e3' } },
+        { t:'Checkmate and stalemate', s:'Checkmate: no way out, game over. Stalemate: no legal move but not in check, a draw. Like here.', d:{ p:'ka8 Qb6 Kc1', hl:'a8' } },
+        { t:'Castling', s:'Once a game: king slides two toward a rook, rook hops over. Neither can have moved, and no check.', d:{ p:'Kg1 Rf1 Pf2 Pg2 Ph2', hl:'g1 f1' } },
+        { t:'En passant', s:'An enemy pawn jumps two and lands beside yours? Take it as if it moved one, right away.', d:{ p:'Pe5 pd5', dots:'d6', x:'d5' } },
+        { t:'Other draws', s:'Also a draw: same position three times, too few pieces, 50 quiet moves, or a handshake.' },
       ],
       drills:['pawn'],
       quiz:[

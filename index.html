@@ -428,6 +428,17 @@ nav.tabs button[aria-current=page]{background:rgba(200,16,46,.2);box-shadow:inse
 /* v23: the logo is wider than tall now that the board lies flat */
 .intro .biglogo{width:min(88%,336px,calc(26svh * 1.76))}
 @media (max-height:700px){.intro .biglogo{width:min(80%,290px,calc(23svh * 1.76))}}
+/* coach notes: solid dark card, gold title, clean bright text */
+body .bubble b{color:#f5c84c;font-size:17px;letter-spacing:.1px}
+body .bubble .fact{color:#fff8ec;opacity:1;font:600 16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;margin-top:3px}
+body.imm #main:has(>.boardwrap.w3) .bubble,body.world .bubble{background:rgba(10,8,14,.88);border:1px solid rgba(245,200,76,.35);text-shadow:none}
+/* lessons and teaching games: the step to do, the squares left, and bigger square names */
+body .bubble .tipline{display:block;margin-top:7px;padding:7px 10px;border-radius:10px;background:rgba(95,211,196,.18);border:1px solid rgba(95,211,196,.35);color:#effffc;font:600 15px/1.38 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body .bubble .tipline i{font-style:normal;font-weight:800;color:#6fe3d3;margin-right:7px;text-transform:uppercase;font-size:12px;letter-spacing:.7px}
+.lscnt{color:#fff8ec;font-weight:600;font-size:15px}.lscnt b{color:#f5c84c}
+body.imm #main:has(>.boardwrap.w3)>.lscnt{align-self:center;background:rgba(10,8,14,.82);border:1px solid rgba(245,200,76,.3);border-radius:99px;padding:6px 14px;margin:4px 0}
+.sq .co{font-size:13px;opacity:.95}
+.mb em{font-size:12px;opacity:.9}.mb em.nm.sm{font-size:10px;font-weight:700;opacity:.6}
 </style>
 </head>
 <body class="intro">
