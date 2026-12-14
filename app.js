@@ -103,7 +103,7 @@ function questProgress(id, n=1){
 /* ---------------- platform capabilities (light up when present) ---------------- */
 const CAP = { db:null, user:null, room:null, tts:null, downloads:null, uid:null };
 async function capsInit(){
-  if (!self.claude || !claude.use) return;
+  if (!self.claude || !claude.use) return sbInit();
   claude.use('tts').then(t => { CAP.tts = t; }).catch(()=>{});
   claude.use('downloads').then(d => { CAP.downloads = d; }).catch(()=>{});
   claude.use('room').then(r => { CAP.room = r; }).catch(()=>{});
@@ -135,6 +135,7 @@ let boardT = null;
 function boardSync(){
   clearTimeout(boardT);
   boardT = setTimeout(async () => {
+    if (SB.c) return sbReport();
     if (!CAP.db || !CAP.uid || !S.nick) return;
     rollWeek();
     try { await CAP.db.doc(`board/${CAP.uid}`).set({ nick: S.nick.slice(0,16), week: S.weekKey, weekRespect: S.weekRespect, total: S.respect, streak: S.streak, wins: S.wins, t: Date.now() }); } catch(e){}
@@ -148,6 +149,98 @@ function boardListen(){
       if (cur.tab === 'board') route('board');
     }, () => {});
   } catch(e){}
+}
+/* ---------------- website backend (Supabase): shared board and live games ---------------- */
+const SB = { url: 'https://ffggojbxppjtvplmliep.supabase.co', key: 'sb_publishable_x6TK0SD47lEoL8Vzl7JCMw_BKt3E_LQ', c: null, me: null, failed: false, loadedAt: 0 };
+const SB_KEY = 'chessbully.player';
+async function sbInit(){
+  try {
+    const m = self.__SB_TEST || await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    SB.c = m.createClient(SB.url, SB.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  } catch(e){ SB.failed = true; return; }
+  try { const p = JSON.parse(localStorage.getItem(SB_KEY) || 'null'); if (p && p.id && p.s){ SB.me = p; CAP.uid = p.id; } } catch(e){}
+  CAP.room = sbLobby();
+  sbBoardLoad(true);
+  if (S.nick) boardSync();
+  setInterval(() => { if (cur.tab === 'board' && !document.hidden) sbBoardLoad(); }, 20000);
+}
+function sbSecret(){ const a = new Uint8Array(24); crypto.getRandomValues(a); return Array.from(a, b => b.toString(16).padStart(2, '0')).join(''); }
+let sbBusy = false;
+async function sbReport(){
+  if (!SB.c || !S.nick || sbBusy) return;
+  sbBusy = true; rollWeek();
+  const stats = { p_nick: S.nick.slice(0,16), p_week: S.weekKey, p_week_respect: S.weekRespect|0, p_total: S.respect|0, p_streak: S.streak|0, p_wins: S.wins|0 };
+  try {
+    if (!SB.me){
+      const s = sbSecret();
+      const { data, error } = await SB.c.rpc('cb_register', Object.assign({ p_secret: s }, stats));
+      if (error || !data) throw error;
+      SB.me = { id: data, s }; CAP.uid = data;
+      try { localStorage.setItem(SB_KEY, JSON.stringify(SB.me)); } catch(e){}
+    }
+    const { error } = await SB.c.rpc('cb_report', Object.assign({ p_id: SB.me.id, p_secret: SB.me.s }, stats));
+    if (error && /unknown player/i.test(error.message || '')){ SB.me = null; try { localStorage.removeItem(SB_KEY); } catch(e){} }
+  } catch(e){}
+  sbBusy = false;
+  sbBoardLoad(true);
+}
+async function sbBoardLoad(force){
+  if (!SB.c) return;
+  if (!force && Date.now() - SB.loadedAt < 4000) return;
+  SB.loadedAt = Date.now();
+  try {
+    const cols = 'id,nick,week,week_respect,total,streak,wins';
+    const [a, b] = await Promise.all([
+      SB.c.from('cb_players').select(cols).order('total', { ascending: false }).limit(100),
+      SB.c.from('cb_players').select(cols).eq('week', weekKey()).order('week_respect', { ascending: false }).limit(100)
+    ]);
+    const map = new Map();
+    for (const r of [...(a.data || []), ...(b.data || [])]) map.set(r.id, { id: r.id, nick: r.nick, week: r.week, weekRespect: r.week_respect, total: r.total, streak: r.streak, wins: r.wins });
+    const rows = [...map.values()];
+    const changed = JSON.stringify(rows) !== JSON.stringify(BOARD_ROWS);
+    BOARD_ROWS = rows;
+    if (changed && cur.tab === 'board') route('board');
+  } catch(e){}
+}
+/* a room with the same shape as Claude's: peers, presence, onPeers, on, emit, leave */
+function sbChannel(name){
+  const me = 'p' + sbSecret().slice(0, 12);
+  const ch = SB.c.channel(name, { config: { presence: { key: me }, broadcast: { self: false, ack: false } } });
+  let pres = {}, last = [], ok = false;
+  const peerCbs = new Set(), errCbs = new Set(), evCbs = { state: new Set(), emote: new Set() };
+  const list = () => { const st = ch.presenceState(); return Object.keys(st).map(k => { const metas = st[k] || []; return { peer: k, sameTab: k === me, kind: 'viewer', presence: (metas[metas.length - 1] || {}).p || {} }; }); };
+  const fire = () => { const now = list(); const ids = new Set(now.map(p => p.peer)), old = new Set(last.map(p => p.peer));
+    const c = { peers: now, joined: now.filter(p => !old.has(p.peer)), left: last.filter(p => !ids.has(p.peer)) }; last = now;
+    peerCbs.forEach(f => { try { f(c); } catch(e){} }); };
+  ch.on('presence', { event: 'sync' }, fire);
+  for (const ev of Object.keys(evCbs)) ch.on('broadcast', { event: ev }, (m) => { const pl = (m && m.payload) || {}; if (pl.from === me) return; evCbs[ev].forEach(f => { try { f({ peer: pl.from, sameTab: false, data: pl.data }); } catch(e){} }); });
+  const ready = new Promise((res, rej) => {
+    const to = setTimeout(() => rej(new Error('timeout')), 12000);
+    ch.subscribe((st) => {
+      if (st === 'SUBSCRIBED'){ clearTimeout(to); ok = true; ch.track({ p: pres }).catch(() => {}); res(); }
+      else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED'){ clearTimeout(to); if (ok) errCbs.forEach(f => { try { f(); } catch(e){} }); rej(new Error(st)); }
+    });
+  });
+  ready.catch(() => {});
+  return {
+    ready,
+    peers: list,
+    presence: async (obj) => { pres = Object.assign({}, pres, obj); await ready; return ch.track({ p: pres }); },
+    onPeers: (cb, err) => { peerCbs.add(cb); if (err) errCbs.add(err); setTimeout(() => { if (peerCbs.has(cb)) { try { cb({ peers: list(), joined: [], left: [] }); } catch(e){} } }, 0); return () => { peerCbs.delete(cb); if (err) errCbs.delete(err); }; },
+    on: (ev, cb) => { (evCbs[ev] || (evCbs[ev] = new Set())).add(cb); return () => evCbs[ev].delete(cb); },
+    emit: async (ev, data) => { await ready; return ch.send({ type: 'broadcast', event: ev, payload: { from: me, data } }); },
+    leave: async () => { peerCbs.clear(); errCbs.clear(); try { await SB.c.removeChannel(ch); } catch(e){} }
+  };
+}
+function sbLobby(){
+  let lob = null;
+  const get = () => lob || (lob = sbChannel('cb-lobby'));
+  return {
+    peers: () => lob ? lob.peers() : [],
+    presence: (o) => get().presence(o),
+    onPeers: (cb, err) => get().onPeers(cb, err),
+    join: async (name) => { const r = sbChannel(name); await r.ready; return r; }
+  };
 }
 function speak(coach, text){
   if (!S.settings.voice || !CAP.tts || !coach) return;
@@ -1539,7 +1632,7 @@ function needNick(then){
   });
 }
 function noRoom(){
-  sheet(`<h3>Live play isn't available here</h3><p class="mute">Live games work when this page is open in Claude and shared with your friend as a Contributor. Until then, try Pass and play.</p><button class="btn pink full" style="margin-top:12px" data-x>Got it</button>`, (el, close) => { el.querySelector('[data-x]').onclick = close; });
+  sheet(`<h3>Live play isn't available here</h3><p class="mute">${self.claude && claude.use ? 'Live games work when this page is open in Claude and shared with your friend as a Contributor. Until then, try Pass and play.' : 'Chess Bully could not reach the game server. Check your connection and try again, or try Pass and play.'}</p><button class="btn pink full" style="margin-top:12px" data-x>Got it</button>`, (el, close) => { el.querySelector('[data-x]').onclick = close; });
 }
 function liveMenu(){
   if (!CAP.room) return noRoom();
@@ -1673,7 +1766,7 @@ function bracketHtml(T){
 /* ---------------- scoreboard ---------------- */
 let boardTab = 'week';
 VIEWS.board = () => {
-  rollWeek();
+  rollWeek(); sbBoardLoad();
   const wk = weekKey();
   const players = BOARD_ROWS.filter(r => r && typeof r.nick === 'string');
   let rows = [];
@@ -1709,7 +1802,7 @@ VIEWS.board = () => {
       <div class="podium">${[1,0,2].map(i => top3[i] ? `<div>${face(top3[i])}${esc(top3[i].name)}<i style="height:${[90,64,48][i]}px">${i+1}</i></div>` : '').join('')}</div>
       ${ahead ? `<div class="banner"><b>${(ahead.pts - rows[myRank].pts + 1).toLocaleString()} respect</b> to pass ${esc(ahead.name)}${boardTab === 'week' ? ' this week' : ''}.</div>` : myRank === 0 ? '<div class="banner"><b>You run this board.</b> For now.</div>' : ''}
       <ol class="lb">${rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="rk">${i+1}</span>${r.coach ? av(r.coach, 'idle', 'sm') : `<div class="avw sm">${A.player(r.me ? '#c8102e' : '#3fb6ff')}</div>`}<span class="grow"><b>${esc(r.name)}</b>${r.me ? ' (you)' : ''}${r.coach ? '<br><span class="small mute">Coach</span>' : r.streak ? `<br><span class="small mute">${r.streak}-day streak</span>` : ''}</span><span class="pts">${(+r.pts).toLocaleString()}</span></li>`).join('')}</ol>
-      <p class="small mute">${CAP.db ? 'Players who open Chess Bully show up here as they earn respect.' : 'Other players show up here once this page is shared in Claude.'} Week resets Monday.</p>`;
+      <p class="small mute">${CAP.db || SB.c ? 'Players who open Chess Bully show up here as they earn respect.' : 'Other players show up here when you are online.'} Week resets Monday.</p>`;
   }
   $$('#bSeg button').forEach(b => b.onclick = () => { boardTab = b.dataset.b; VIEWS.board(); });
 };
