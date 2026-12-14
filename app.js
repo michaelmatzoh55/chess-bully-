@@ -1158,7 +1158,7 @@ function lessonRung(id){
       ${sl.d ? (use3d() ? '<div class="boardwrap" id="bw"></div>' : miniBoard(sl.d)) : ''}
       <div class="lsdots">${L.slides.map((_, k) => `<i class="${k === si ? 'on' : k < si ? 'done' : ''}"></i>`).join('')}<span class="small mute">${si + 1} of ${L.slides.length}</span></div>
       <div class="row lsnav"><button class="btn ghost" id="prv" ${si ? '' : 'disabled'}>Back</button><button class="btn pink grow" id="nxt">${si < L.slides.length - 1 ? 'Next' : 'Try it on the board'}</button></div>
-      ${coachRec(id).w ? `<button class="btn ghost full sm" id="skipPlay">Skip to a real game with ${esc(c.name.split(' ').pop())}</button>` : ''}`;
+      <button class="btn ghost full sm" id="skipPlay">${coachRec(id).w ? 'Skip to' : 'Skip ahead:'} a real game with ${esc(c.name.split(' ').pop())}</button>`;
     bindBack('coaches'); speak(c, sl.t + '. ' + sl.s);
     if (sl.d && use3d()) slideBoard3d($('#bw'), sl.d, id);
     $('#prv').onclick = () => { si--; slide(); };

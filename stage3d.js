@@ -846,6 +846,9 @@ class Board3D {
     let piece = null, plane = null;
     const hb = rc.intersectObject(w.hit)[0];
     if (hb){ const f = Math.floor(hb.point.x + 4), k = Math.floor(4 - hb.point.z); if (f >= 0 && f < 8 && k >= 0 && k < 8) plane = FILES[f] + (k + 1); }
+    // a floating star sits above its square, so tapping the star counts as tapping that square
+    const st = rc.intersectObjects(w.extras.children.filter(o => o.userData.star && o.userData.sq), false)[0];
+    if (st) plane = st.object.userData.sq;
     const hitSq = [];
     for (const hp of rc.intersectObjects(w.pieces.children, true)){ if (hp.object.userData.nopick) continue; let o = hp.object; while (o && !o.userData.sq) o = o.parent; if (o && !hitSq.includes(o.userData.sq)) hitSq.push(o.userData.sq); }
     piece = hitSq[0] || null;
@@ -1011,7 +1014,7 @@ class Board3D {
     if (this.stars.length){
       const ss = new T.Shape(); for (let i = 0; i < 10; i++){ const r = i % 2 ? .13 : .3, a = i / 10 * Math.PI * 2 + Math.PI / 2; i ? ss.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ss.moveTo(Math.cos(a) * r, Math.sin(a) * r); } ss.closePath();
       const sg = new T.ExtrudeGeometry(ss, { depth: .08, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2 }); sg.center();
-      for (const sq of this.stars){ const m = new T.Mesh(sg, mm.gold); const [x, z] = sqXZ(sq); m.position.set(x, .6, z); m.castShadow = true; m.userData.star = true; w.extras.add(m);
+      for (const sq of this.stars){ const m = new T.Mesh(sg, mm.gold); const [x, z] = sqXZ(sq); m.position.set(x, .6, z); m.castShadow = true; m.userData.star = true; m.userData.sq = sq; w.extras.add(m);
         const g = new T.Mesh(new T.CircleGeometry(.4, 32), new T.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: .45, depthWrite: false })); g.rotation.x = -Math.PI / 2; g.position.set(x, .007, z); g.userData.pulse = true; w.extras.add(g); }
     }
   }
