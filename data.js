@@ -525,7 +525,7 @@ const COURSES = {
     { k:'look', t:'The battlefield', s:'White sits at the bottom and always moves first. Each side has 16 pieces. The goal is to trap the other king.', d:{ fen:'start' } },
     { k:'look', t:'The king', s:'The king steps one square in any direction. He is the piece you protect. Trap his king and you win.', d:{ p:'Ke4', dots:'d3 e3 f3 d4 f4 d5 e5 f5' } },
     { k:'tap', fen:START, ans:['e1', 'e8'], glow:true, t:'Find the kings', s:'The kings are lit up. They are the tallest pieces, with a cross on top.', do:'Tap both kings.', no:'Tap one of the lit-up pieces.', why:'Those two pieces are what chess is all about.' },
-    { k:'stars', p:'Ke2', stars:['d3', 'e4'], glow:true, t:'Walk the king', s:'Tap your king, then tap a glowing dot to step there.', do:'Walk the king to both stars.', why:'One step at a time. That\'s the king.' },
+    { k:'stars', p:'Ke2', stars:['d3', 'e4'], glow:true, t:'Walk the king', s:'Your king is ready. Tap a glowing dot to step there.', do:'Walk the king to both stars.', why:'One step at a time. That\'s the king.' },
   ],
   mo: [
     { k:'look', t:'The rook', s:'The rook moves in straight lines, up, down or sideways, as far as it likes. It\'s worth 5 pawns.', d:{ p:'Rd4', dots:'d1 d2 d3 d5 d6 d7 d8 a4 b4 c4 e4 f4 g4 h4' } },

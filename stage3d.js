@@ -842,20 +842,25 @@ class Board3D {
     W.camParams = { rad: this.fit.rad * v.zoom, theta: v.theta, phi: v.phi, lift: this.fit.lift, fov: c.fov };
   }
   bindInput(cvs){
-    const pts = new Map(); let start = null, pinch0 = 0, zoom0 = 1, moved = false;
+    const pts = new Map(); let start = null, pinch0 = 0, zoom0 = 1, moved = false, at = null;
+    // in a lesson the camera holds still: every touch is a tap, where the finger first landed
+    const lock = () => !!(this.o.faceClear || this.o.lockView);
     const down = (e) => { if (!this.isActive()) return; cvs.setPointerCapture && cvs.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false;
+      if (pts.size === 1) at = { clientX: e.clientX, clientY: e.clientY };
+      if (lock()){ if (pts.size > 1) moved = true; return; }
       if (pts.size === 1) start = { x: e.clientX, y: e.clientY, th: W.view.theta, ph: W.view.phi };
       if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); zoom0 = W.view.zoom; moved = true; } };
     const move = (e) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (lock()){ if (at && Math.hypot(e.clientX - at.clientX, e.clientY - at.clientY) > 60) moved = true; return; }
       if (pts.size === 2){ const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); W.view.zoom = Math.max(.75, Math.min(1.5, zoom0 * pinch0 / d)); this.placeCamera(); return; }
       if (!start) return; const dx = e.clientX - start.x, dy = e.clientY - start.y;
-      if (!moved && Math.hypot(dx, dy) < (this.o.onSquare ? 22 : 9)) return; moved = true;
+      if (!moved && Math.hypot(dx, dy) < (this.o.onSquare || e.pointerType !== 'mouse' ? 26 : 9)) return; moved = true;
       const home = W.side;
       W.view.theta = Math.max(home - 1.2, Math.min(home + 1.2, start.th - dx * .006));
       W.view.phi = Math.max(.4, Math.min(1.25, start.ph - dy * .005)); this.placeCamera(); };
-    const up = (e) => { const had = pts.has(e.pointerId); pts.delete(e.pointerId); if (!had) return; if (!moved && pts.size === 0) this.tap(e); if (pts.size === 0) start = null; };
+    const up = (e) => { const had = pts.has(e.pointerId); pts.delete(e.pointerId); if (!had) return; if (!moved && pts.size === 0) this.tap(lock() && at ? at : e); if (pts.size === 0) start = null; };
     const wheel = (e) => { e.preventDefault(); W.view.zoom = Math.max(.75, Math.min(1.5, W.view.zoom * (1 + Math.sign(e.deltaY) * .08))); this.placeCamera(); };
-    const dbl = () => { W.view.theta = W.side; W.view.phi = this.homePhi(); W.view.zoom = 1; this.placeCamera(); };
+    const dbl = () => { if (lock()) return; W.view.theta = W.side; W.view.phi = this.homePhi(); W.view.zoom = 1; this.placeCamera(); };
     cvs.addEventListener('pointerdown', down); cvs.addEventListener('pointermove', move); cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up); cvs.addEventListener('wheel', wheel, { passive: false }); cvs.addEventListener('dblclick', dbl);
     this.unbind = () => { cvs.removeEventListener('pointerdown', down); cvs.removeEventListener('pointermove', move); cvs.removeEventListener('pointerup', up); cvs.removeEventListener('pointercancel', up); cvs.removeEventListener('wheel', wheel); cvs.removeEventListener('dblclick', dbl); };
   }
@@ -873,7 +878,7 @@ class Board3D {
     const hitSq = [];
     for (const hp of rc.intersectObjects(w.pieces.children, true)){ if (hp.object.userData.nopick) continue; let o = hp.object; while (o && !o.userData.sq) o = o.parent; if (o && !hitSq.includes(o.userData.sq)) hitSq.push(o.userData.sq); }
     piece = hitSq[0] || null;
-    return { piece, plane };
+    return { piece, plane, all: hitSq };
   }
   squareAt(e){ const h = this.squaresAt(e); return h.piece || h.plane; }
   tap(e){
@@ -885,13 +890,25 @@ class Board3D {
         if (!h.piece && h.plane && !this.pos[h.plane]){ const f = h.plane[0], r = +h.plane[1], dir = this.o.orient === 'b' ? 1 : -1;
           for (const k of [1, 2]){ const sq = f + (r + dir * k); if (this.pos[sq]){ q = sq; break; } } }
       }
+      // when the finger's line passes over the square the lesson wants, count it: a piece's top sits over the square behind it
+      if (q && this.o.squareOk && !this.o.squareOk(q)){ const alt = [h.piece, h.plane, ...(h.all || [])].find(x => x && this.o.squareOk(x)); if (alt) q = alt; }
       if (q) this.o.onSquare(q); return; }
     const ds = this.sel ? this.o.dests(this.sel) : [];
     const own = (sq) => sq && side && this.pos[sq] && this.pos[sq].color === side;
+    // touching the top of a piece you can take lands a square or two behind it on the board: the piece wins then
+    const behind = h.piece && h.plane && h.piece !== h.plane && Math.abs(h.plane.charCodeAt(0) - h.piece.charCodeAt(0)) <= 1 && [1, 2].includes((+h.plane[1] - +h.piece[1]) * (this.o.orient === 'b' ? -1 : 1));
+    if (this.sel && behind && !own(h.piece) && ds.includes(h.piece)){ this.tryMove(this.sel, h.piece); return; }
     if (this.sel && h.plane && h.plane !== this.sel && ds.includes(h.plane)){ this.tryMove(this.sel, h.plane); return; }
     if (this.sel && h.piece && h.piece !== this.sel && ds.includes(h.piece)){ this.tryMove(this.sel, h.piece); return; }
-    const pick = own(h.piece) ? h.piece : own(h.plane) ? h.plane : null;
-    if (pick){ this.sel = this.sel === pick ? null : pick; this.render3d(false); this.o.onSelect && this.o.onSelect(this.sel); return; }
+    // the piece you can take may hide behind another one: anything the finger's line passes through still counts
+    const through = this.sel && !own(h.piece) && (h.all || []).find(q => q !== this.sel && ds.includes(q));
+    if (through){ this.tryMove(this.sel, through); return; }
+    // a tall piece in front can cover the square you meant: when both are yours, the square under your finger wins
+    // if a piece stands on it and can move, else the piece you touched
+    const live = (sq) => own(sq) && this.o.dests(sq).length;
+    const pick = own(h.piece) && own(h.plane) && h.piece !== h.plane ? (live(h.piece) || !live(h.plane) ? h.piece : h.plane) : own(h.piece) ? h.piece : own(h.plane) ? h.plane : null;
+    if (pick){ this.sel = this.sel === pick && !this.o.autoSel ? null : pick; this.render3d(false); this.o.onSelect && this.o.onSelect(this.sel); return; }
+    if (this.sel && this.o.autoSel && this.sel === this.autoPick()) return;
     if (this.sel){ this.sel = null; this.render3d(false); this.o.onSelect && this.o.onSelect(null); }
     else if (h.piece || h.plane) this.o.onSelect && this.o.onSelect(null, 'notYours');
   }
@@ -912,10 +929,13 @@ class Board3D {
   }
   set(pos, opt={}){
     if (this.impl) return this.impl.set(pos, opt);
-    this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.labels = opt.labels || null; this.sel = null; this.glow = opt.glow || [];
+    this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.labels = opt.labels || null; this.sel = this.autoPick(); this.glow = opt.glow || [];
     this.render3d(opt.animate !== false, opt.last);
   }
   setFen(fen, opt={}){ const c = new Chess(fen); const pos = {}; for (const row of c.board()) for (const x of row) if (x) pos[x.square] = { type: x.type, color: x.color }; this.set(pos, opt); }
+  // a lesson with one piece to move picks it up for you, so one tap on a dot is enough
+  autoPick(){ if (!this.o.autoSel) return null; const side = this.o.movable(); if (!side) return null;
+    const mine = Object.keys(this.pos).filter(q => this.pos[q].color === side && this.o.dests(q).length); return mine.length === 1 ? mine[0] : null; }
   setOrient(o){
     if (this.impl) return this.impl.setOrient(o);
     if (o === this.o.orient) return; this.o.orient = o;

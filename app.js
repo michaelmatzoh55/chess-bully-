@@ -339,7 +339,9 @@ class Board2D {
   xy(sq){ const f = FILES.indexOf(sq[0]), r = +sq[1]-1; return this.o.orient === 'w' ? [f, 7-r] : [7-f, r]; }
   sqAt(e){ const b = this.bd.getBoundingClientRect(); const x = Math.floor((e.clientX-b.left)/b.width*8), y = Math.floor((e.clientY-b.top)/b.height*8); if (x<0||y<0||x>7||y>7) return null; return this.o.orient === 'w' ? FILES[x]+(8-y) : FILES[7-x]+(y+1); }
   /* pos: {sq:{type,color}} */
-  set(pos, opt={}){ this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.sel = null; this.draw(opt.last ? opt.last : null, opt.animate !== false); }
+  set(pos, opt={}){ this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.sel = this.autoPick(); this.draw(opt.last ? opt.last : null, opt.animate !== false); }
+  autoPick(){ if (!this.o.autoSel) return null; const side = this.o.movable(); if (!side) return null;
+    const mine = Object.keys(this.pos).filter(q => this.pos[q].color === side && this.o.dests(q).length); return mine.length === 1 ? mine[0] : null; }
   setFen(fen, opt={}){ const c = new Chess(fen); const pos = {}; for (const row of c.board()) for (const x of row) if (x) pos[x.square] = { type:x.type, color:x.color }; this.set(pos, opt); }
   draw(last, animate){
     $$('.sq', this.sqs).forEach(s => { const sq = s.dataset.sq; s.className = 'sq' + (((FILES.indexOf(sq[0]) + +sq[1]-1) % 2 === 0) ? ' d' : '') + (this.marks[sq] ? ' ' + this.marks[sq] : '') + (this.sel === sq ? ' sel' : ''); $$('.dot', s).forEach(d => d.remove()); });
@@ -375,7 +377,7 @@ class Board2D {
       this.sel = sq; this.draw(null);
       this.drag = { sq, x:e.clientX, y:e.clientY, el: $(`[data-p="${sq}"]`, this.pcs), moved:false };
       try { this.bd.setPointerCapture(e.pointerId); } catch(_){}
-    } else if (this.sel){ this.sel = null; this.draw(null); }
+    } else if (this.sel && !(this.o.autoSel && this.sel === this.autoPick())){ this.sel = null; this.draw(null); }
   }
   moveP(e){
     const d = this.drag; if (!d || !d.el) return;
@@ -390,7 +392,7 @@ class Board2D {
     if (!d.moved) return;
     const to = this.sqAt(e);
     if (to && to !== d.sq && this.o.dests(d.sq).includes(to)) this.tryMove(d.sq, to);
-    else { this.sel = null; this.draw(null); }
+    else { this.sel = this.autoPick(); this.draw(null); }
   }
   cancelDrag(){ if (this.drag){ this.drag = null; this.draw(null); } }
   async tryMove(from, to){
@@ -619,7 +621,7 @@ VIEWS.home = () => {
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
-      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<span class="chip fire" id="homeStreak" role="button" aria-label="Day streak and today's quests">${A.icon('flamebold')}<b>${compactNum(S.streak || 0)}</b>${isNew ? '' : `<em class="cbdg${qDone >= 3 ? ' ok' : ''}">${qDone}/3</em>`}</span><span class="chip resp" id="homeResp" role="button" aria-label="Respect points and scoreboard">${A.icon('fistbump')}<b>${compactNum(S.respect)}</b></span><span class="grow"></span>${isNew ? '' : `<button class="iconbtn glassbtn" id="introFix" data-go="rehab" aria-label="Revenge: replay the moves that beat you">${A.icon('revenge')}${due ? `<em class="cbdg">${due}</em>` : ''}</button>`}<button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gearbold')}</button></div>
+      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<span class="chip fire" id="homeStreak" role="button" aria-label="Day streak and today's quests">${A.icon('flamebold')}<b>${compactNum(S.streak || 0)}</b>${isNew ? '' : `<em class="cbdg${qDone >= 3 ? ' ok' : ''}">${qDone}/3</em>`}</span>${isNew ? `<span class="chip resp" id="homeResp" role="button" aria-label="Respect points and scoreboard">${A.icon('fistbump')}<b>${compactNum(S.respect)}</b></span>` : ''}<span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gearbold')}</button></div>
       <h1 class="biglogo">${logoSVG()}</h1><p class="tagline" id="quote">Sit down. Get roasted. Get good.</p><p class="here" id="hereTag"></p></div>
     <div class="gap"></div>
     <div class="introPanel" id="introPanel">
@@ -628,7 +630,7 @@ VIEWS.home = () => {
       <div class="step"><span class="num">2</span>Pick where you wanna be</div>
       <div class="strip" id="plStrip">${placeCards}</div>
       <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
-      ${isNew ? '' : `<div class="extras6 x5 x3"><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button></div>`}
+      ${isNew ? '' : `<div class="extras6 x5"><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button><button class="xb" id="introFix" data-go="rehab" aria-label="Revenge: replay the moves that beat you">${A.icon('revenge')}<span>Revenge</span>${due ? `<em class="bdg">${due}</em>` : ''}</button><button class="xb" id="homeResp" aria-label="Respect points and scoreboard">${A.icon('fistbump')}<span>${compactNum(S.respect)}</span></button></div>`}
     </div></section>`;
   BGHUD = hudOf('#introTop', '#introPanel');
   const paint = () => {
@@ -1188,10 +1190,10 @@ function lessonView(L, o = {}){
   let sq = L.start, stars = [...L.stars], moves = 0, type = L.piece;
   const who = o.coach || 'bully', pn = E.NAMES[L.piece];
   const left = () => stars.length ? `Stars left: <b>${stars.join(', ')}</b>` : 'All stars collected';
-  main.innerHTML = backHead(o.title || L.name, o.back || 'train') + LS3 + `<div class="coachbar">${av(who,'talk')}<div class="bubble" id="bub"><b>${esc(L.name)}: your turn</b><span class="fact">${esc(L.text)}</span><span class="tipline"><i>Do this</i>Tap your ${pn}, then a glowing dot. Reach every star.</span></div></div><div class="boardwrap" id="bw"></div><p class="center small lscnt" id="cnt">${left()} · Moves: 0 · Par ${L.par}</p><div class="row" id="lsBtns"><button class="btn ghost grow sm" id="rs">Restart</button></div>`;
+  main.innerHTML = backHead(o.title || L.name, o.back || 'train') + LS3 + `<div class="coachbar">${av(who,'talk')}<div class="bubble" id="bub"><b>${esc(L.name)}: your turn</b><span class="fact">${esc(L.text)}</span><span class="tipline"><i>Do this</i>Tap a glowing dot to move your ${pn}. Reach every star.</span></div></div><div class="boardwrap" id="bw"></div><p class="center small lscnt" id="cnt">${left()} · Moves: 0 · Par ${L.par}</p><div class="row" id="lsBtns"><button class="btn ghost grow sm" id="rs">Restart</button></div>`;
   bindBack(o.back || 'train'); lessonChrome();
   const paint = (last) => board.set({ [sq]: { type, color:'w' } }, { stars, last, labels: stars, marks: last ? { [last.from]:'last', [last.to]:'last' } : {} });
-  const board = new Board($('#bw'), { coach: who, faceClear: true, orient:'w', movable: () => stars.length ? 'w' : null, dests: (s) => pieceDests(type, s), promo:false, onMove: LESSON_MOVE = (f, t) => {
+  const board = new Board($('#bw'), { coach: who, faceClear: true, autoSel: true, orient:'w', movable: () => stars.length ? 'w' : null, dests: (s) => pieceDests(type, s), promo:false, onMove: LESSON_MOVE = (f, t) => {
     moves++; const last = { from:f, to:t }; sq = t;
     if (stars.includes(t)){ stars = stars.filter(x => x !== t); SND.good(); } else SND.move();
     if (type === 'p' && t[1] === '8'){ type = 'q'; $('#bub').innerHTML = '<b>Promotion!</b> Your pawn just became a queen.'; }
@@ -1422,7 +1424,7 @@ function courseView(id, at){
     const won = (got, why) => { score(got); confetti(); SND.good(); say(got === 3 ? pick(['Perfect.', 'Flawless.', 'Three stars.']) : got === 2 ? 'Done. Two stars.' : 'Done.', why || '', ''); cnt(`<b class="cst">${'★'.repeat(got)}${'☆'.repeat(3 - got)}</b>`); btns(''); restart(); nextBtn(); };
     speak(c, st.t + '. ' + (st.s || ''));
     COURSE_ACT = { step: st, i, next: () => $('#lsNext') && $('#lsNext').click() };
-    const mk = (o) => (COURSE_ACT.board = new Board($('#bw'), Object.assign({ coach: id, faceClear: true, orient: 'w', promo: true, movable: () => null, dests: () => [], onMove: () => {}, labelHot: [] }, o)));
+    const mk = (o) => (COURSE_ACT.board = new Board($('#bw'), Object.assign({ coach: id, faceClear: true, autoSel: true, orient: 'w', promo: true, movable: () => null, dests: () => [], onMove: () => {}, labelHot: [] }, o)));
     const glowOf = (ch, list) => Array.isArray(st.glow) ? st.glow : st.glow ? (list || Object.keys(cBoard(ch)).filter(s => ch.get(s).color === 'w')) : [];
     const lit = (m, g) => { g.forEach(s => { if (!m[s]) m[s] = 'goal'; }); return m; };
 
@@ -1457,7 +1459,7 @@ function courseView(id, at){
       const ans = st.ans === 'auto' ? cDests(ch, st.from) : st.ans;
       const found = new Set(), marks = {}; let miss = 0;
       if (st.from) marks[st.from] = 'goal';
-      const board = mk({ tapPieces: ans.every(s => ch.get(s)), onSquare: (sq) => {
+      const board = mk({ tapPieces: ans.every(s => ch.get(s)), squareOk: (sq) => ans.includes(sq) && !found.has(sq), onSquare: (sq) => {
         if (found.size >= ans.length || sq === st.from) return;
         if (ans.includes(sq)){ if (found.has(sq)) return; found.add(sq); marks[sq] = 'good'; SND.good(); }
         else { miss++; marks[sq] = 'bad'; SND.bad ? SND.bad() : SND.move(); say(esc(pick(CMSG.bad)), esc(st.no || st.s), esc(st.do)); setTimeout(() => { if (marks[sq] === 'bad'){ delete marks[sq]; paint(); } }, 700); }
