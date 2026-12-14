@@ -523,7 +523,7 @@ VIEWS.home = () => {
       <div class="step"><span class="num">2</span>Pick where you wanna be</div>
       <div class="strip" id="plStrip">${placeCards}</div>
       <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
-      ${isNew ? '' : `<div class="extras6"><button class="xb" id="todayBtn">${A.icon('flame')}<span>Today ${qDone}/3</span></button><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="board">${A.icon('board')}<span>Scores</span></button><button class="xb" data-go="facts">${A.icon('trophy')}<span>Stories</span></button><button class="xb" data-go="rehab">${A.icon('back')}<span>Mistakes${due ? ' ' + due : ''}</span></button></div>`}
+      ${isNew ? '' : `<div class="extras6"><button class="xb" id="todayBtn">${A.icon('flame')}<span>Today ${qDone}/3</span></button><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="board">${A.icon('board')}<span>Scores</span></button><button class="xb" data-go="facts">${A.icon('trophy')}<span>Stories</span></button><button class="xb" data-go="rehab">${A.icon('back')}<span class="two">Fix my mistakes${due ? ' ' + due : ''}</span></button></div>`}
     </div></section>`;
   BGHUD = hudOf('#introTop', '#introPanel');
   const paint = () => {
