@@ -520,7 +520,7 @@ VIEWS.home = () => {
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
-      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<span class="chip fire" id="homeStreak" role="button" aria-label="Day streak and today's quests">${A.icon('flamebold')}<b>${compactNum(S.streak || 0)}</b>${isNew ? '' : `<em class="cbdg${qDone >= 3 ? ' ok' : ''}">${qDone}/3</em>`}</span><span class="chip resp" id="homeResp" role="button" aria-label="Respect points and scoreboard">${A.icon('fistbump')}<b>${compactNum(S.respect)}</b></span><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gear')}</button></div>
+      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<span class="chip fire" id="homeStreak" role="button" aria-label="Day streak and today's quests">${A.icon('flamebold')}<b>${compactNum(S.streak || 0)}</b>${isNew ? '' : `<em class="cbdg${qDone >= 3 ? ' ok' : ''}">${qDone}/3</em>`}</span><span class="chip resp" id="homeResp" role="button" aria-label="Respect points and scoreboard">${A.icon('fistbump')}<b>${compactNum(S.respect)}</b></span><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gearbold')}</button></div>
       <h1 class="biglogo">${logoSVG()}</h1><p class="tagline" id="quote">Sit down. Get roasted. Get good.</p><p class="here" id="hereTag"></p></div>
     <div class="gap"></div>
     <div class="introPanel" id="introPanel">
