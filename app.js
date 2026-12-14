@@ -391,14 +391,17 @@ function engine(){
 
 /* ---------------- routing ---------------- */
 const cur = { tab:'home', cleanup:null };
-const TABS = [['home','Home','home'],['coaches','Ladder','play'],['train','Learn','train'],['versus','Versus','versus'],['board','Scores','trophy']];
-function paintTabs(){ $('#tabs').innerHTML = TABS.map(([id,l,ic]) => `<button data-tab="${id}" ${cur.tab===id?'aria-current="page"':''}>${A.icon(ic)}${l}</button>`).join(''); }
+const TABS = [['home','Home','home'],['coaches','Rivals','play'],['train','Learn','train'],['versus','Versus','versus'],['board','Scores','trophy']];
+// with the 3D world on, home already lists every league and rival, so the Ladder tab is left out
+const tabsNow = () => use3d() ? TABS.filter(t => t[0] !== 'coaches') : TABS;
+function paintTabs(){ $('#tabs').innerHTML = tabsNow().map(([id,l,ic]) => `<button data-tab="${id}" ${cur.tab===id?'aria-current="page"':''}>${A.icon(ic)}${l}</button>`).join(''); }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) route(b.dataset.tab); });
 $('#gearBtn').innerHTML = A.icon('gear'); $('#gearBtn').onclick = () => settingsSheet();
 function route(tab, ...args){
   if (cur.cleanup){ try { cur.cleanup(); } catch(e){} cur.cleanup = null; }
   document.body.classList.remove('imm', 'leaving', 'intro');
   BGHUD = null;
+  if (tab === 'coaches' && use3d()) tab = 'home';
   if (TABS.some(t => t[0] === tab)) cur.tab = tab;
   paintTabs();
   window.scrollTo(0, 0);
@@ -675,7 +678,7 @@ VIEWS.places = () => {
 };
 
 VIEWS.coaches = () => {
-  main.innerHTML = `<h1 style="margin:8px 0 4px">The ladder</h1><p class="mute">Six leagues, five rivals each. Beat them in order, beat the boss to move up, and beat The Kingmaker to be the Champ.</p>` +
+  main.innerHTML = `<h1 style="margin:8px 0 4px">Rivals</h1>` +
   (S.champ ? `<div class="card champcard">${A.icon('trophy')}<b>You are the Champ.</b><span class="small mute">Every rival on the ladder has lost to you.</span></div>` : '') +
   D.LEAGUES.map(l => `<h2 class="lghead" style="--lc:${l.color}">${esc(l.name)}<small>${leagueDone(l)}/5 beaten</small></h2>` + l.ids.map(id => { const c = COACH[id], i = D.COACHES.indexOf(c), r = coachRec(id); const lock = !r.unlocked;
     return `<div class="card"><button class="coachcard ${lock?'locked':''}" data-c="${c.id}">${av(c.id, r.w ? 'mad' : 'idle')}
@@ -1193,7 +1196,7 @@ function lessonRung(id){
     main.innerHTML = backHead(title, 'coaches') + `<div class="card center lessondone">${av(id, 'happy', 'lg')}<h2>Lesson ${c.rung} done!</h2><p>${esc(pick(c.win))}</p><p class="small mute">+${Math.round(earn)} respect</p></div>
       <div class="card factcard"><p class="small mute">Fun fact</p><h3>${esc(fact.t)}</h3><p class="small">${esc(fact.s)}</p></div>
       <button class="btn pink full" id="ldPlay">Play ${esc(c.name.split(' ').pop())} now: real game, tips as you go</button>
-      <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="ldBack">The ladder</button>${nx ? `<button class="btn ghost grow" id="ldNext">${nx.lesson ? 'Next lesson: ' + esc(nx.name) : 'Play ' + esc(nx.name)}</button>` : ''}</div>`;
+      <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="ldBack">${use3d() ? 'Home' : 'All rivals'}</button>${nx ? `<button class="btn ghost grow" id="ldNext">${nx.lesson ? 'Next lesson: ' + esc(nx.name) : 'Play ' + esc(nx.name)}</button>` : ''}</div>`;
     readFact(fact.id);
     bindBack('coaches'); $('#ldBack').onclick = () => route('coaches');
     $('#ldPlay').onclick = () => { ARRIVE = true; coachGame(id, 'w', { practice: true }); };
