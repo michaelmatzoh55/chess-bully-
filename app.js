@@ -520,7 +520,7 @@ VIEWS.home = () => {
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
-      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<span class="chip fire" id="homeStreak" aria-label="Day streak">${A.icon('flamebold')}<b>${compactNum(S.streak || 0)}</b></span><span class="chip resp" id="homeResp" aria-label="Respect points">${A.icon('fistbump')}<b>${compactNum(S.respect)}</b></span><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gear')}</button></div>
+      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<span class="chip fire" id="homeStreak" aria-label="Day streak">${A.icon('flamebold')}<b>${compactNum(S.streak || 0)}</b></span><span class="chip resp" id="homeResp" aria-label="Respect points">${A.icon('fistbump')}<b>${compactNum(S.respect)}</b></span><span class="grow"></span>${isNew ? '' : `<button class="iconbtn glassbtn" id="introScores" data-go="board" aria-label="Scores">${A.icon('trophy')}</button>`}<button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gear')}</button></div>
       <h1 class="biglogo">${logoSVG()}</h1><p class="tagline" id="quote">Sit down. Get roasted. Get good.</p><p class="here" id="hereTag"></p></div>
     <div class="gap"></div>
     <div class="introPanel" id="introPanel">
@@ -529,7 +529,7 @@ VIEWS.home = () => {
       <div class="step"><span class="num">2</span>Pick where you wanna be</div>
       <div class="strip" id="plStrip">${placeCards}</div>
       <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
-      ${isNew ? '' : `<div class="extras6"><button class="xb" id="todayBtn">${A.icon('flame')}<span>Today</span><em class="bdg${qDone >= 3 ? ' ok' : ''}">${qDone}/3</em></button><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="board">${A.icon('board')}<span>Scores</span></button><button class="xb" data-go="facts">${A.icon('trophy')}<span>Stories</span></button><button class="xb" data-go="rehab">${A.icon('back')}<span class="two">Fix my mistakes</span>${due ? `<em class="bdg">${due}</em>` : ''}</button></div>`}
+      ${isNew ? '' : `<div class="extras6 x5"><button class="xb" id="todayBtn">${A.icon('flame')}<span>Today</span><em class="bdg${qDone >= 3 ? ' ok' : ''}">${qDone}/3</em></button><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button><button class="xb" data-go="rehab">${A.icon('back')}<span class="two">Fix my mistakes</span>${due ? `<em class="bdg">${due}</em>` : ''}</button></div>`}
     </div></section>`;
   BGHUD = hudOf('#introTop', '#introPanel');
   const paint = () => {
@@ -539,7 +539,7 @@ VIEWS.home = () => {
     $$('#plStrip .plc').forEach(b => { b.hidden = b.dataset.p === own; b.setAttribute('aria-pressed', pk === b.dataset.p); });
     $('#autoImg').src = `places/${own}.jpg`; $('#autoName').textContent = P[own].label;
     if (needsStart){ $$('#lvlStrip [data-start]').forEach(b => b.setAttribute('aria-pressed', b.dataset.start === startPick)); $('#sitBtn').textContent = startPick ? `Start in the ${LEAGUE[startPick].name}` : 'Pick a league'; $('#sitBtn').disabled = !startPick; }
-    else if (!isNew){ $("#quote").textContent = '"' + pick(COACH[coach].intro) + '"'; $('#sitBtn').textContent = COACH[coach].lesson ? `Start lesson ${COACH[coach].rung}` : `Play ${COACH[coach].name}`; if ($('#colSeg')) $('#colSeg').hidden = !!COACH[coach].lesson; }
+    else if (!isNew){ $("#quote").textContent = COACH[coach].tag || pick(COACH[coach].intro); $('#sitBtn').textContent = COACH[coach].lesson ? `Start lesson ${COACH[coach].rung}` : `Play ${COACH[coach].name}`; if ($('#colSeg')) $('#colSeg').hidden = !!COACH[coach].lesson; }
     else { $('#sitBtn').textContent = level === 'new' ? 'Start lesson one' : 'Sit down'; $('#sitBtn').disabled = !level; }
     backdrop(place());
   };

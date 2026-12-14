@@ -518,6 +518,15 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{d
 .intro .introBar .chip.champ .ic{color:#ffd23f}
 /* v56: fire and fist as a matched pair: bold outline, gold palette */
 .intro .introBar .chip.fire .ic,.intro .introBar .chip.resp .ic{width:22px;height:22px;color:inherit;filter:drop-shadow(0 0 4px rgba(255,201,60,.35))}
+/* v58: one-line coach line, Scores up top, gold-coin buttons */
+.intro .tagline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92%;font-style:italic;font-size:14px;letter-spacing:.1px}
+.intro .introBar #introScores{width:46px;height:46px;display:grid;place-items:center}
+.intro .introBar #introScores .ic{width:21px;height:21px;color:#ffd23f;filter:drop-shadow(0 0 4px rgba(255,201,60,.35))}
+.intro .extras6.x5{grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:14px}
+.intro .x5 .xb{padding:10px 2px 8px;gap:6px;border-radius:16px;font:700 11px/1.1 Rubik,sans-serif;color:#f4efe6;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,214,120,.30),inset 0 0 0 1px rgba(255,255,255,.10),0 6px 14px rgba(0,0,0,.28)}
+.intro .x5 .xb .ic{box-sizing:border-box;width:34px;height:34px;padding:8px;border-radius:50%;color:#2b1600;background:linear-gradient(180deg,#ffdb72,#e3a62a);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 6px rgba(0,0,0,.35);filter:none}
+.intro .x5 .xb span.two{font-size:10.5px}
+.intro .x5 .xb .bdg{top:4px;right:4px}
 </style>
 </head>
 <body class="intro">
