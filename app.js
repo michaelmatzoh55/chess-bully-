@@ -1422,7 +1422,9 @@ function courseView(id, at){
     const won = (got, why) => { score(got); confetti(); SND.good(); say(got === 3 ? pick(['Perfect.', 'Flawless.', 'Three stars.']) : got === 2 ? 'Done. Two stars.' : 'Done.', why || '', ''); cnt(`<b class="cst">${'★'.repeat(got)}${'☆'.repeat(3 - got)}</b>`); btns(''); restart(); nextBtn(); };
     speak(c, st.t + '. ' + (st.s || ''));
     COURSE_ACT = { step: st, i, next: () => $('#lsNext') && $('#lsNext').click() };
-    const mk = (o) => new Board($('#bw'), Object.assign({ coach: id, faceClear: true, orient: 'w', promo: true, movable: () => null, dests: () => [], onMove: () => {}, labelHot: [] }, o));
+    const mk = (o) => (COURSE_ACT.board = new Board($('#bw'), Object.assign({ coach: id, faceClear: true, orient: 'w', promo: true, movable: () => null, dests: () => [], onMove: () => {}, labelHot: [] }, o)));
+    const glowOf = (ch, list) => Array.isArray(st.glow) ? st.glow : st.glow ? (list || Object.keys(cBoard(ch)).filter(s => ch.get(s).color === 'w')) : [];
+    const lit = (m, g) => { g.forEach(s => { if (!m[s]) m[s] = 'goal'; }); return m; };
 
     if (st.k === 'look'){
       say(esc(st.t), esc(st.s), '');
@@ -1434,7 +1436,7 @@ function courseView(id, at){
       let ch = cChess(st.p), left = [...st.stars], moves = 0; const par = st.par || cPar(st);
       const guard = st.safe ? cGuarded(ch) : [];
       const marks = (last) => { const m = {}; guard.forEach(s => { if (!(ch.get(s) && ch.get(s).color === 'w')) m[s] = 'bad'; }); if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } return m; };
-      const paint = (last) => board.set(cBoard(ch), { stars: left.filter(s => !(ch.get(s) && ch.get(s).color === 'b')), labels: left, marks: marks(last), last, animate: !!last });
+      const paint = (last) => { const g = moves ? [] : glowOf(ch); board.set(cBoard(ch), { stars: left.filter(s => !(ch.get(s) && ch.get(s).color === 'b')), labels: left, marks: lit(marks(last), g), glow: g, last, animate: !!last }); };
       const status = () => cnt(left.length ? `Stars left: <b>${left.join(', ')}</b> · Moves ${moves} · Best ${par}` : `Moves ${moves} · Best ${par}`);
       const board = mk({ movable: () => left.length ? 'w' : null, dests: (s) => cDests(ch, s), onMove: (f, t, pr) => {
         const m = ch.moves({ square: f, verbose: true }).find(x => x.to === t); if (!m) return paint();
@@ -1455,14 +1457,14 @@ function courseView(id, at){
       const ans = st.ans === 'auto' ? cDests(ch, st.from) : st.ans;
       const found = new Set(), marks = {}; let miss = 0;
       if (st.from) marks[st.from] = 'goal';
-      const board = mk({ onSquare: (sq) => {
+      const board = mk({ tapPieces: ans.every(s => ch.get(s)), onSquare: (sq) => {
         if (found.size >= ans.length || sq === st.from) return;
         if (ans.includes(sq)){ if (found.has(sq)) return; found.add(sq); marks[sq] = 'good'; SND.good(); }
         else { miss++; marks[sq] = 'bad'; SND.bad ? SND.bad() : SND.move(); say(esc(pick(CMSG.bad)), esc(st.no || st.s), esc(st.do)); setTimeout(() => { if (marks[sq] === 'bad'){ delete marks[sq]; paint(); } }, 700); }
         paint(); cnt(ans.length > 1 ? `Found ${found.size} of ${ans.length}` : '');
         if (found.size >= ans.length) won(miss === 0 ? 3 : miss <= 2 ? 2 : 1, esc(st.why || ''));
       } });
-      const paint = () => board.set(cBoard(ch), { marks: Object.assign({}, marks), labels: [...found], animate: false });
+      const paint = () => { const g = glowOf(ch, ans.filter(s => !found.has(s))); board.set(cBoard(ch), { marks: lit(Object.assign({}, marks), g), glow: g, labels: [...found], animate: false }); };
       COURSE_ACT.tap = (sq) => board.o.onSquare(sq);
       say(esc(st.t), esc(st.s), esc(st.do)); cnt(ans.length > 1 ? `Found 0 of ${ans.length}` : ''); paint(); return;
     }
@@ -1471,7 +1473,7 @@ function courseView(id, at){
       const rounds = st.rounds || [st]; let r = 0, miss = 0, ch;
       const R = () => Object.assign({}, st, rounds[r]);
       const load = () => { ch = new Chess(R().fen, { skipValidation: true }); paint(); say(esc(R().t || st.t), esc(R().s || st.s), esc(R().do || st.do)); cnt(rounds.length > 1 ? `Part ${r + 1} of ${rounds.length}` : ''); };
-      const paint = (last) => { const m = {}; if (ch.inCheck()){ for (const row of ch.board()) for (const x of row) if (x && x.type === 'k' && x.color === ch.turn()) m[x.square] = 'bad'; } if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } board.set(cBoard(ch), { marks: m, last, animate: !!last, labels: R().labels || null }); };
+      const paint = (last) => { const g = last ? [] : glowOf(ch, []); const m = lit({}, g); if (ch.inCheck()){ for (const row of ch.board()) for (const x of row) if (x && x.type === 'k' && x.color === ch.turn()) m[x.square] = 'bad'; } if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } board.set(cBoard(ch), { marks: m, glow: g, last, animate: !!last, labels: R().labels || null }); };
       const judge = (m, after) => { const q = R(), w = q.want;
         if (q.from && m.from !== q.from) return q.fromMsg || 'Move the piece that\'s in danger.';
         if (q.ok) return q.ok.includes(m.san) ? '' : (q.no || 'That\'s legal, but it isn\'t the move.');

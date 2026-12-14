@@ -878,7 +878,14 @@ class Board3D {
   squareAt(e){ const h = this.squaresAt(e); return h.piece || h.plane; }
   tap(e){
     const h = this.squaresAt(e), side = this.o.movable();
-    if (this.o.onSquare){ const q = h.plane || h.piece; if (q) this.o.onSquare(q); return; }
+    if (this.o.onSquare){
+      let q = h.plane || h.piece;
+      if (this.o.tapPieces){ // finding pieces: the piece you touch counts, and a tall piece's top counts for its own square
+        q = h.piece || h.plane;
+        if (!h.piece && h.plane && !this.pos[h.plane]){ const f = h.plane[0], r = +h.plane[1], dir = this.o.orient === 'b' ? 1 : -1;
+          for (const k of [1, 2]){ const sq = f + (r + dir * k); if (this.pos[sq]){ q = sq; break; } } }
+      }
+      if (q) this.o.onSquare(q); return; }
     const ds = this.sel ? this.o.dests(this.sel) : [];
     const own = (sq) => sq && side && this.pos[sq] && this.pos[sq].color === side;
     if (this.sel && h.plane && h.plane !== this.sel && ds.includes(h.plane)){ this.tryMove(this.sel, h.plane); return; }
@@ -905,7 +912,7 @@ class Board3D {
   }
   set(pos, opt={}){
     if (this.impl) return this.impl.set(pos, opt);
-    this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.labels = opt.labels || null; this.sel = null;
+    this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.labels = opt.labels || null; this.sel = null; this.glow = opt.glow || [];
     this.render3d(opt.animate !== false, opt.last);
   }
   setFen(fen, opt={}){ const c = new Chess(fen); const pos = {}; for (const row of c.board()) for (const x of row) if (x) pos[x.square] = { type: x.type, color: x.color }; this.set(pos, opt); }
@@ -921,7 +928,7 @@ class Board3D {
   // the rival across the table pulls a face to match what they say
   mood(m, ms){ const r = this.isActive() && W.rival && W.rival.userData.rival; if (!r) return; setRivalMood(r, m || 'idle'); r.until = m && m !== 'idle' ? performance.now() + (ms || 1500) : 0; }
   frame(t){
-    for (const [sq, g] of Object.entries(this.meshes)){ if (!g.userData.moving){ const want = sq === this.sel ? .3 : 0; g.position.y += (want - g.position.y) * .25; } }
+    for (const [sq, g] of Object.entries(this.meshes)){ if (!g.userData.moving){ const want = sq === this.sel ? .3 : this.glow && this.glow.includes(sq) ? .17 + Math.sin(t / 220) * .11 : 0; g.position.y += (want - g.position.y) * .25; } }
     W.extras.children.forEach((s, i) => { if (s.userData.star){ s.rotation.y = t / 600 + i; s.position.y = .6 + Math.sin(t / 400 + i) * .08; } if (s.userData.pulse) s.material.opacity = .4 + Math.sin(t / 180) * .25; });
     // a living camera: you breathe, so the view does too
     const v = W.view, tt = t / 1000;
