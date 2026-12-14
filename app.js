@@ -89,7 +89,7 @@ function quests(){
   return [
     { id:'game', text:'Play a game against a coach', need:1 },
     { id:'trap', text:'Crack the trap of the day', need:1 },
-    due >= 2 ? { id:'rehab', text:'Fix 2 of your old blunders', need:2 } : { id:'puzzle', text:'Solve 3 puzzles', need:3 },
+    due >= 2 ? { id:'rehab', text:'Get revenge on 2 old blunders', need:2 } : { id:'puzzle', text:'Solve 3 puzzles', need:3 },
   ];
 }
 function questProgress(id, n=1){
@@ -520,7 +520,7 @@ VIEWS.home = () => {
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
-      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<span class="chip fire" id="homeStreak" role="button" aria-label="Day streak and today's quests">${A.icon('flamebold')}<b>${compactNum(S.streak || 0)}</b>${isNew ? '' : `<em class="cbdg${qDone >= 3 ? ' ok' : ''}">${qDone}/3</em>`}</span><span class="chip resp" id="homeResp" role="button" aria-label="Respect points and scoreboard">${A.icon('fistbump')}<b>${compactNum(S.respect)}</b></span><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gearbold')}</button></div>
+      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<span class="chip fire" id="homeStreak" role="button" aria-label="Day streak and today's quests">${A.icon('flamebold')}<b>${compactNum(S.streak || 0)}</b>${isNew ? '' : `<em class="cbdg${qDone >= 3 ? ' ok' : ''}">${qDone}/3</em>`}</span><span class="chip resp" id="homeResp" role="button" aria-label="Respect points and scoreboard">${A.icon('fistbump')}<b>${compactNum(S.respect)}</b></span><span class="grow"></span>${isNew ? '' : `<button class="iconbtn glassbtn" id="introFix" data-go="rehab" aria-label="Revenge: replay the moves that beat you">${A.icon('swordsbold')}${due ? `<em class="cbdg">${due}</em>` : ''}</button>`}<button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gearbold')}</button></div>
       <h1 class="biglogo">${logoSVG()}</h1><p class="tagline" id="quote">Sit down. Get roasted. Get good.</p><p class="here" id="hereTag"></p></div>
     <div class="gap"></div>
     <div class="introPanel" id="introPanel">
@@ -529,7 +529,7 @@ VIEWS.home = () => {
       <div class="step"><span class="num">2</span>Pick where you wanna be</div>
       <div class="strip" id="plStrip">${placeCards}</div>
       <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
-      ${isNew ? '' : `<div class="extras6 x5 x4"><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button><button class="xb" data-go="rehab">${A.icon('back')}<span class="two">Fix my mistakes</span>${due ? `<em class="bdg">${due}</em>` : ''}</button></div>`}
+      ${isNew ? '' : `<div class="extras6 x5 x3"><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button></div>`}
     </div></section>`;
   BGHUD = hudOf('#introTop', '#introPanel');
   const paint = () => {
@@ -634,7 +634,7 @@ function homeFlat(){
   </div>
   <div class="grid2">
     <button class="tile" data-go="trap"><span class="small mute">Trap of the day</span><span class="big">${esc(trapToday().name)}</span><span class="small">${S.traps[today] ? 'Cracked today' : 'Learn it in a minute'}</span></button>
-    <button class="tile" data-go="rehab">${av('ex','smug','sm')}<span class="big">Blunder rehab</span><span class="small">${due ? `${due} waiting for you` : 'Nothing due. Shocking.'}</span></button>
+    <button class="tile" data-go="rehab">${av('ex','smug','sm')}<span class="big">Revenge</span><span class="small">${due ? `${due} waiting for you` : 'Nothing due. Shocking.'}</span></button>
   </div>
   <div class="card">
     <div class="row"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flame')}${(S.streak || 0).toLocaleString()} day${S.streak === 1 ? '' : 's'}</span></div>
@@ -935,7 +935,7 @@ function coachGame(id, userColor, opt = {}){
     sheet(`<div class="row">${av(id, res === 'w' ? 'mad' : 'happy', 'lg')}<div class="grow"><h2>${res === 'w' ? 'You won!' : res === 'd' ? 'Draw' : 'You lost'}</h2><p class="small mute">${esc(why)}</p></div></div>
       <div class="bubble" style="margin:12px 0 12px 8px">${esc(line)}</div>
       <div class="row"><div class="stat"><b>${acc}%</b><span>Accuracy</span></div><div class="stat"><b>${bestN}</b><span>Best moves</span></div><div class="stat"><b>${mi}</b><span>Mistakes</span></div><div class="stat"><b>${bl}</b><span>Blunders</span></div></div>
-      ${worst && worst.loss >= 15 ? `<p class="small" style="margin-top:12px"><b>Biggest slip:</b> ${esc(worst.san)}. Better was ${esc(worst.best)}. It's saved in your Blunder rehab.</p>` : ''}
+      ${worst && worst.loss >= 15 ? `<p class="small" style="margin-top:12px"><b>Biggest slip:</b> ${esc(worst.san)}. Better was ${esc(worst.best)}. It's saved in Revenge.</p>` : ''}
       <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-a="home">Done</button><button class="btn pink grow" data-a="again">Rematch</button></div>`,
       (el, close, ov) => { ov.dataset.sticky = 1; el.querySelector('[data-a=home]').onclick = () => { close(); route('coaches'); }; el.querySelector('[data-a=again]').onclick = () => { close(); coachGame(id, G.user === 'w' ? 'b' : 'w', opt); }; });
   }
@@ -965,7 +965,7 @@ function rehabView(){
   const due = dueBlunders();
   const all = S.blunders.length;
   if (!due.length){
-    main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Blunder rehab</h3></div>
+    main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Revenge</h3></div>
       <div class="card"><div class="row">${av('ex','smug','lg')}<div class="bubble">${all ? `Nothing due today. I've still got ${all} of your mistakes on file though. See you tomorrow.` : 'No blunders on file yet. Go play a coach. You will make some. Trust me.'}</div></div></div>
       ${all ? `<button class="btn ghost full" id="early">Drill one early anyway</button>` : `<button class="btn pink full" data-go="coaches">Play a coach</button>`}`;
     $('#backBtn').onclick = () => route('train');
@@ -984,7 +984,7 @@ function drill(list){
     }
     const b = list[i]; const ch = new Chess(b.fen); const side = ch.turn();
     let tries = 0;
-    main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Blunder rehab</h3><span class="tag">${i+1}/${list.length}</span></div>
+    main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Revenge</h3><span class="tag">${i+1}/${list.length}</span></div>
       <div class="coachbar" id="cbar">${av('ex','smug')}<div class="bubble">Remember this? You played <b>${esc(b.played)}</b> against ${esc(COACH[b.coach]?.name || 'a coach')}. ${esc(E.THEME_NAMES[b.theme] || '')}. Find the better move. You're ${side === 'w' ? 'White' : 'Black'}.</div></div>
       <div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="shBtn">Show me</button></div>`;
     $('#backBtn').onclick = () => route('train');
@@ -1037,7 +1037,7 @@ VIEWS.train = () => {
   </div>
   <h3 style="margin:18px 0 4px">Getting good</h3>
   <div class="grid2">
-    <button class="tile" data-go="rehab">${av('ex','smug','sm')}<span class="big">Blunder rehab</span><span class="small">${due ? `${due} due` : `${S.blunders.length} on file`}</span></button>
+    <button class="tile" data-go="rehab">${av('ex','smug','sm')}<span class="big">Revenge</span><span class="small">${due ? `${due} due` : `${S.blunders.length} on file`}</span></button>
     <button class="tile" id="tTac"><span class="small mute">${S.puzzles.tac.length}/${D.TACTICS.length} solved</span><span class="big">Tactics</span><span class="small">Forks, pins, skewers</span></button>
   </div>
   <h3 style="margin:18px 0 4px">Advanced</h3>
