@@ -813,16 +813,27 @@ class Board3D {
       const most = Hpx * .6; if (ins.top + ins.bottom > most){ const k = most / (ins.top + ins.bottom); ins.top *= k; ins.bottom *= k; }
       const low = this.o.preview ? -.6 : imm ? Math.min(.2, -1 + 2 * (ins.bottom + 10) / Hpx) : -.95;
       const topMax = imm ? Math.max(low + .3, 1 - 2 * (ins.top + 10) / Hpx) : .9;
-      let found = null;
-      for (let rad = 9; rad < 70 && !found; rad += .25){
-        let lo = 0, hi = c.fov * Math.PI / 360;
-        for (let i = 0; i < 18; i++){ const mid = (lo + hi) / 2; aim(rad, mid); const minY = Math.min(...corners.map(p => p.clone().project(c).y)); if (minY >= low) lo = mid; else hi = mid; }
-        aim(rad, lo);
-        const ps = corners.map(p => p.clone().project(c));
-        const sx = imm ? [[-4, 0, 4], [4, 0, 4]].map(p => new T.Vector3(...p).project(c)).every(q => Math.abs(q.x) < .985) && ps.every(q => Math.abs(q.x) < 1.12) : ps.every(q => Math.abs(q.x) < .97);
-        if (sx && ps.every(q => q.y < topMax && q.y >= low - .02)) found = { rad, lift: lo };
+      const search = (head) => {
+        for (let rad = 9; rad < 70; rad += .25){
+          let lo = 0, hi = c.fov * Math.PI / 360;
+          for (let i = 0; i < 18; i++){ const mid = (lo + hi) / 2; aim(rad, mid); const minY = Math.min(...corners.map(p => p.clone().project(c).y)); if (minY >= low) lo = mid; else hi = mid; }
+          aim(rad, lo);
+          const ps = corners.map(p => p.clone().project(c));
+          const sx = imm ? [[-4, 0, 4], [4, 0, 4]].map(p => new T.Vector3(...p).project(c)).every(q => Math.abs(q.x) < .985) && ps.every(q => Math.abs(q.x) < 1.12) : ps.every(q => Math.abs(q.x) < .97);
+          if (sx && ps.every(q => q.y < topMax && q.y >= low - .02) && (!head || head.clone().project(c).y < topMax)) return { rad, lift: lo };
+        }
+        return null;
+      };
+      let found = search(null);
+      // in a lesson the coach across the table keeps their face clear of the note at the top: the whole head if the
+      // board only shrinks a little for it, else at least the eyes
+      const hp = w.rival && w.rival.userData.rival && w.rival.userData.rival.head;
+      if (found && imm && hp && ins.top > 0 && this.o.faceClear){
+        w.rival.updateMatrixWorld(true);
+        for (const y of [.12, .045]){ const f = search(hp.localToWorld(new T.Vector3(0, y, 0))); if (f && f.rad <= found.rad * 1.13){ found = f; break; } }
       }
       this.fit = found || { rad: 30, lift: .2 };
+      if (hp){ aim(this.fit.rad, this.fit.lift); this._headY = hp.localToWorld(new T.Vector3(0, .12, 0)).project(c).y; this._topMax = topMax; }
     }
     aim(this.fit.rad * v.zoom, this.fit.lift);
     W.camParams = { rad: this.fit.rad * v.zoom, theta: v.theta, phi: v.phi, lift: this.fit.lift, fov: c.fov };

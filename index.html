@@ -440,6 +440,23 @@ body.imm #main:has(>.boardwrap.w3)>.lscnt{align-self:center;background:rgba(10,8
 .sq .co{font-size:13px;opacity:.95}
 .mb em{font-size:12px;opacity:.9}.mb em.nm.sm{font-size:10px;font-weight:700;opacity:.6}
 .xb span.two{white-space:normal;text-align:center;line-height:1.1}
+/* v49 coach notes: ivory card, deep red title, dark ink text */
+body .bubble,body.imm #main:has(>.boardwrap.w3) .bubble,body.world .bubble{background:rgba(250,246,238,.97);border:1px solid rgba(120,20,30,.22);color:#1d1a17;text-shadow:none;box-shadow:0 6px 22px rgba(0,0,0,.28);-webkit-backdrop-filter:none;backdrop-filter:none}
+body .bubble::before,body.world .bubble::before{background:rgba(250,246,238,.97);border-color:rgba(120,20,30,.22)}
+body .bubble b{color:#a5122a}
+body .bubble .fact{color:#26221e}
+body .bubble .tipline{background:#eaf3ee;border:1px solid #b7d6c6;color:#1b2a24}
+body .bubble .tipline i{color:#1f7a5c}
+body .bubble .tipline b{color:#a5122a!important}
+body .bubble .tag{background:rgba(29,26,23,.08);color:#1d1a17}body .bubble .mute,body .bubble .small{color:#5d554c;opacity:1}
+/* v49 lessons on the 3D table: no title bar or cartoon face, the back arrow sits in the note's corner */
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3){position:relative}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3)>.row:first-child{position:absolute;top:calc(12px + var(--safe-t));left:15px;margin:0;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:3}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3)>.row:first-child h3{display:none}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3)>.row:first-child .iconbtn{width:34px;height:34px;border-radius:50%;background:rgba(29,26,23,.08);color:#1d1a17}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .avw{display:none}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar{margin-top:0}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{display:block;padding-left:40px;min-height:30px;line-height:30px}
 </style>
 </head>
 <body class="intro">

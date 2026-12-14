@@ -1042,6 +1042,8 @@ VIEWS.train = () => {
   $('#tLessons').onclick = lessonsMenu; $('#tMate1').onclick = () => mate1View(); $('#tTac').onclick = () => tacticView();
   $('#tOpen').onclick = openingsMenu; $('#tEnd').onclick = endgameMenu;
 };
+// marks a lesson screen: on the 3D table the note sits up top in one compact card so the coach's face stays clear
+const LS3 = '<i class="ls3m" hidden></i>';
 function backHead(t, to='train', extra=''){ return `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">${esc(t)}</h3>${extra}</div>`; }
 function bindBack(to='train'){ $('#backBtn').onclick = () => route(to); }
 
@@ -1068,10 +1070,10 @@ function lessonView(L, o = {}){
   let sq = L.start, stars = [...L.stars], moves = 0, type = L.piece;
   const who = o.coach || 'bully', pn = E.NAMES[L.piece];
   const left = () => stars.length ? `Stars left: <b>${stars.join(', ')}</b>` : 'All stars collected';
-  main.innerHTML = backHead(o.title || L.name, o.back || 'train') + `<div class="coachbar">${av(who,'talk')}<div class="bubble" id="bub"><b>${esc(L.name)}: your turn</b><span class="fact">${esc(L.text)}</span><span class="tipline"><i>Do this</i>Tap your ${pn} on ${L.start}, then tap a glowing dot. Land on every star.</span></div></div><div class="boardwrap" id="bw"></div><p class="center small lscnt" id="cnt">${left()} · Moves: 0 · Par ${L.par}</p><div class="row" id="lsBtns"><button class="btn ghost grow sm" id="rs">Restart</button></div>`;
+  main.innerHTML = backHead(o.title || L.name, o.back || 'train') + LS3 + `<div class="coachbar">${av(who,'talk')}<div class="bubble" id="bub"><b>${esc(L.name)}: your turn</b><span class="fact">${esc(L.text)}</span><span class="tipline"><i>Do this</i>Tap your ${pn}, then a glowing dot. Reach every star.</span></div></div><div class="boardwrap" id="bw"></div><p class="center small lscnt" id="cnt">${left()} · Moves: 0 · Par ${L.par}</p><div class="row" id="lsBtns"><button class="btn ghost grow sm" id="rs">Restart</button></div>`;
   bindBack(o.back || 'train');
   const paint = (last) => board.set({ [sq]: { type, color:'w' } }, { stars, last, labels: stars, marks: last ? { [last.from]:'last', [last.to]:'last' } : {} });
-  const board = new Board($('#bw'), { coach: who, orient:'w', movable: () => stars.length ? 'w' : null, dests: (s) => pieceDests(type, s), promo:false, onMove: LESSON_MOVE = (f, t) => {
+  const board = new Board($('#bw'), { coach: who, faceClear: true, orient:'w', movable: () => stars.length ? 'w' : null, dests: (s) => pieceDests(type, s), promo:false, onMove: LESSON_MOVE = (f, t) => {
     moves++; const last = { from:f, to:t }; sq = t;
     if (stars.includes(t)){ stars = stars.filter(x => x !== t); SND.good(); } else SND.move();
     if (type === 'p' && t[1] === '8'){ type = 'q'; $('#bub').innerHTML = '<b>Promotion!</b> Your pawn just became a queen.'; }
@@ -1117,7 +1119,7 @@ function slideBoard3d(el, d, coach){
   const each = (k, kind) => (d[k] || '').split(' ').filter(Boolean).forEach(sq => { marks[sq] = kind; });
   each('dots', 'dot'); each('hl', 'goal'); each('x', 'bad');
   const hot = (d.hl || '').split(' ').filter(Boolean);
-  const b = new Board(el, { coach, orient: 'w', movable: () => null, dests: () => [], promo: false, onMove: () => {}, labelHot: hot });
+  const b = new Board(el, { coach, faceClear: true, orient: 'w', movable: () => null, dests: () => [], promo: false, onMove: () => {}, labelHot: hot });
   b.set(pos, { marks, animate: false, labels: d.coords ? 'all' : hot.length ? hot : null });
   SLIDE_BOARD = { pos, marks, is3d: !!(b && b.constructor && b.constructor.name === 'Board3D') };
   return b;
@@ -1127,14 +1129,14 @@ const FIND_SQ = ['e4', 'a1', 'h8', 'd5', 'c2', 'f7', 'g3', 'b6'];
 function squareHunt(o){
   let i = 0, miss = 0;
   const who = o.coach || 'carla', list = FIND_SQ.slice(0, o.n || 6);
-  main.innerHTML = backHead(o.title || 'Find the square', o.back || 'train') + `<div class="coachbar">${av(who,'talk')}<div class="bubble" id="bub"></div></div><div class="boardwrap" id="bw"></div><p class="center small lscnt" id="cnt"></p><div class="row" id="lsBtns"></div>`;
+  main.innerHTML = backHead(o.title || 'Find the square', o.back || 'train') + LS3 + `<div class="coachbar">${av(who,'talk')}<div class="bubble" id="bub"></div></div><div class="boardwrap" id="bw"></div><p class="center small lscnt" id="cnt"></p><div class="row" id="lsBtns"></div>`;
   bindBack(o.back || 'train');
   const ask = (msg) => {
     const t = list[i];
     $('#bub').innerHTML = `<b>${msg || 'Find the square'}</b><span class="fact">Letter first (the file, a to h along the bottom), then the number (the rank, 1 to 8 up the side).</span><span class="tipline"><i>Do this</i>Tap <b style="color:#f5c84c;font-size:19px">${t}</b></span>`;
     $('#cnt').innerHTML = `Square ${i + 1} of ${list.length}`;
   };
-  const board = new Board($('#bw'), { coach: who, orient: 'w', movable: () => null, dests: () => [], promo: false, onMove: () => {}, labelHot: [], onSquare: SQ_TAP = (sq) => {
+  const board = new Board($('#bw'), { coach: who, faceClear: true, orient: 'w', movable: () => null, dests: () => [], promo: false, onMove: () => {}, labelHot: [], onSquare: SQ_TAP = (sq) => {
     if (i >= list.length) return;
     const t = list[i];
     if (sq === t){ SND.good(); i++; board.set({}, { marks: { [sq]: 'good' }, labels: [sq], animate: false });
@@ -1157,7 +1159,7 @@ function lessonRung(id){
   let si = 0;
   const slide = () => {
     const sl = L.slides[si];
-    main.innerHTML = backHead(title, 'coaches') + `<div class="coachbar">${av(id, 'talk')}<div class="bubble"><b>${esc(sl.t)}</b><span class="fact">${esc(sl.s)}</span></div></div>
+    main.innerHTML = backHead(title, 'coaches') + LS3 + `<div class="coachbar">${av(id, 'talk')}<div class="bubble"><b>${esc(sl.t)}</b><span class="fact">${esc(sl.s)}</span></div></div>
       ${sl.d ? (use3d() ? '<div class="boardwrap" id="bw"></div>' : miniBoard(sl.d)) : ''}
       <div class="lsdots">${L.slides.map((_, k) => `<i class="${k === si ? 'on' : k < si ? 'done' : ''}"></i>`).join('')}<span class="small mute">${si + 1} of ${L.slides.length}</span></div>
       <div class="row lsnav"><button class="btn ghost" id="prv" ${si ? '' : 'disabled'}>Back</button><button class="btn pink grow" id="nxt">${si < L.slides.length - 1 ? 'Next' : 'Try it on the board'}</button></div>
