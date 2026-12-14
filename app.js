@@ -493,7 +493,7 @@ const INTRO = { coach: null, color: 'w' };
 const SHORTNAME = { frost: 'Ice Queen', count: 'The Count', ex: 'The Ex', bully: 'Bully', robo: 'Robo-9', madame: 'Madame Z' };
 const shortName = (c) => SHORTNAME[c.id] || c.name.split(' ').pop();
 // the top circles: big totals get shortened so they fit
-const compactNum = (n) => n >= 1e6 ? (n / 1e6).toFixed(n < 1e7 ? 1 : 0).replace(/\.0$/, '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n.toLocaleString();
+const compactNum = (n) => { n = Math.max(0, Math.floor(n || 0)); const f = (v, u) => (v < 10 ? (Math.floor(v * 10) / 10).toFixed(1).replace(/\.0$/, '') : Math.floor(v)) + u; return n < 1000 ? String(n) : n < 1e6 ? f(n / 1e3, 'K') : n < 1e9 ? f(n / 1e6, 'M') : f(n / 1e9, 'B'); };
 const LEVELS = [['new','Never played','Beginner League: learn it all'],['moves','Know the moves','Rookie League'],['casual','Play sometimes','Street League'],['club','Pretty good','Club League'],['pro','Really good','Pro League'],['master','Tournament player','Master Class']];
 const LEAGUE_SUB = ['Never played', 'Know the moves', 'Play sometimes', 'Win most games', 'Really good', 'Play tournaments'];
 const INTRO_LG = { id: null };
@@ -520,7 +520,7 @@ VIEWS.home = () => {
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
-      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<span class="chip fire" aria-label="Day streak">${A.icon('flame')}<b>${S.streak || 0}</b></span><span class="chip resp" aria-label="Respect points">${A.icon('fist')}<b>${compactNum(S.respect)}</b></span><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gear')}</button></div>
+      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<span class="chip fire" id="streakChip" aria-label="Day streak">${A.icon('flame')}<b>${compactNum(S.streak || 0)}</b></span><span class="chip resp" id="respChip" aria-label="Respect points">${A.icon('fist')}<b>${compactNum(S.respect)}</b></span><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gear')}</button></div>
       <h1 class="biglogo">${logoSVG()}</h1><p class="tagline" id="quote">Sit down. Get roasted. Get good.</p><p class="here" id="hereTag"></p></div>
     <div class="gap"></div>
     <div class="introPanel" id="introPanel">
@@ -561,6 +561,9 @@ VIEWS.home = () => {
     paint(); $('#lvlStrip').scrollLeft = 0;
   });
   if ($('#champChip')) $('#champChip').onclick = () => toast('You beat The Kingmaker. You are the Champ.');
+  // tap a circle for the full number
+  if ($('#streakChip')) $('#streakChip').onclick = () => toast(`${(S.streak || 0).toLocaleString()} day streak. Play every day to keep it going.`);
+  if ($('#respChip')) $('#respChip').onclick = () => toast(`${S.respect.toLocaleString()} respect points, from lessons and wins.`);
   $$('#plStrip .plc').forEach(b => b.onclick = () => { S.settings.place = b.dataset.p; save(); paint(); });
   $$('#colSeg button').forEach(b => b.onclick = () => { INTRO.color = b.dataset.v; $$('#colSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   if ($('#todayBtn')) $('#todayBtn').onclick = todaySheet;
