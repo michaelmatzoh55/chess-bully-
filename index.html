@@ -603,6 +603,20 @@ nav.tabs button[aria-current=page]{color:#fff;background:color-mix(in srgb,var(-
 .ctag{display:inline-block;padding:2px 9px;border-radius:99px;background:rgba(245,200,76,.18);color:#f5c84c;font-weight:800;font-size:12px;letter-spacing:.5px;text-transform:uppercase}
 .cst{color:#f5c84c;font-size:19px;letter-spacing:2px}
 body.imm #main:has(>.boardwrap.w3)>.cprog{align-self:stretch;margin:4px 14px}
+/* v71 lesson notes: an X closes the note, one way out at the bottom, smaller note so the coach's face shows, readable ghost buttons */
+body.imm #main:has(>.boardwrap.w3) .btn.ghost{background:rgba(18,15,24,.8);color:#fff;border:1px solid rgba(255,255,255,.22)}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar{position:relative}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble{padding:9px 40px 10px 13px}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{padding-left:0;min-height:0;line-height:1.25;font-size:17px}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .bubble .fact{font-size:14.5px;line-height:1.35}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .bubble .tipline{font-size:14px;padding:5px 9px;margin-top:5px}
+.coachbar .bx{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(29,26,23,.1);color:#1d1a17;font:500 22px/30px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:0;cursor:pointer;z-index:2}
+.coachbar .tipopen{display:none;margin:0 0 0 auto;padding:7px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.25);background:rgba(18,15,24,.8);color:#fff;font:700 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+.coachbar.shut .bubble,.coachbar.shut .bx{display:none}
+.coachbar.shut .tipopen{display:inline-flex}
+body.imm #main:has(>.boardwrap.w3)>.lsfoot{gap:8px;align-items:center;padding:6px}
+.lsfoot>#lsBtns{margin:0;gap:8px;flex-wrap:nowrap}
+.lsfoot>#backBtn{flex:none;width:44px;height:44px;border-radius:50%;background:rgba(18,15,24,.8);color:#fff;border:1px solid rgba(255,255,255,.22)}
 </style>
 </head>
 <body class="intro">

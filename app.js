@@ -1154,6 +1154,17 @@ const LS3 = '<i class="ls3m" hidden></i>';
 function backHead(t, to='train', extra=''){ return `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">${esc(t)}</h3>${extra}</div>`; }
 function bindBack(to='train'){ $('#backBtn').onclick = () => route(to); }
 
+// lesson screens on the 3D table: one way out (the arrow at the bottom, beside the buttons) and an X that closes the note
+function lessonChrome(){
+  if (!use3d() || !$('#main .ls3m') || !$('#lsBtns') || $('#main .lsfoot')) return;
+  const top = $('#backBtn') && $('#backBtn').closest('.row'), bar = $('#main .coachbar'), bub = bar && bar.querySelector('.bubble');
+  if (top){ const foot = document.createElement('div'); foot.className = 'row lsfoot'; const lb = $('#lsBtns'); lb.parentNode.insertBefore(foot, lb); foot.appendChild($('#backBtn')); lb.classList.add('grow'); foot.appendChild(lb); top.remove(); }
+  if (!bar || !bub) return;
+  bar.insertAdjacentHTML('beforeend', '<button class="bx" id="noteX" aria-label="Close the note">&times;</button><button class="tipopen" id="noteOpen" aria-label="Show the note">Show tip</button>');
+  $('#noteX').onclick = () => bar.classList.add('shut');
+  $('#noteOpen').onclick = () => bar.classList.remove('shut');
+  new MutationObserver(() => bar.classList.remove('shut')).observe(bub, { childList: true, subtree: true, characterData: true });
+}
 /* lessons on an empty board */
 function lessonsMenu(){
   main.innerHTML = backHead('How the pieces move') + D.LESSONS.map(l => `<div class="card"><button class="coachcard" data-l="${l.id}"><div class="avw" style="background:var(--card2);padding:6px">${A.piece(l.piece, 'w')}</div><div class="grow"><h3>${esc(l.name)}</h3><p class="small mute">${esc(l.text)}</p><p class="small">${'★'.repeat(S.lessons[l.id]||0)}${'☆'.repeat(3-(S.lessons[l.id]||0))}</p></div></button></div>`).join('');
@@ -1178,7 +1189,7 @@ function lessonView(L, o = {}){
   const who = o.coach || 'bully', pn = E.NAMES[L.piece];
   const left = () => stars.length ? `Stars left: <b>${stars.join(', ')}</b>` : 'All stars collected';
   main.innerHTML = backHead(o.title || L.name, o.back || 'train') + LS3 + `<div class="coachbar">${av(who,'talk')}<div class="bubble" id="bub"><b>${esc(L.name)}: your turn</b><span class="fact">${esc(L.text)}</span><span class="tipline"><i>Do this</i>Tap your ${pn}, then a glowing dot. Reach every star.</span></div></div><div class="boardwrap" id="bw"></div><p class="center small lscnt" id="cnt">${left()} · Moves: 0 · Par ${L.par}</p><div class="row" id="lsBtns"><button class="btn ghost grow sm" id="rs">Restart</button></div>`;
-  bindBack(o.back || 'train');
+  bindBack(o.back || 'train'); lessonChrome();
   const paint = (last) => board.set({ [sq]: { type, color:'w' } }, { stars, last, labels: stars, marks: last ? { [last.from]:'last', [last.to]:'last' } : {} });
   const board = new Board($('#bw'), { coach: who, faceClear: true, orient:'w', movable: () => stars.length ? 'w' : null, dests: (s) => pieceDests(type, s), promo:false, onMove: LESSON_MOVE = (f, t) => {
     moves++; const last = { from:f, to:t }; sq = t;
@@ -1237,7 +1248,7 @@ function squareHunt(o){
   let i = 0, miss = 0;
   const who = o.coach || 'carla', list = FIND_SQ.slice(0, o.n || 6);
   main.innerHTML = backHead(o.title || 'Find the square', o.back || 'train') + LS3 + `<div class="coachbar">${av(who,'talk')}<div class="bubble" id="bub"></div></div><div class="boardwrap" id="bw"></div><p class="center small lscnt" id="cnt"></p><div class="row" id="lsBtns"></div>`;
-  bindBack(o.back || 'train');
+  bindBack(o.back || 'train'); lessonChrome();
   const ask = (msg) => {
     const t = list[i];
     $('#bub').innerHTML = `<b>${msg || 'Find the square'}</b><span class="fact">Letter first (the file, a to h along the bottom), then the number (the rank, 1 to 8 up the side).</span><span class="tipline"><i>Do this</i>Tap <b style="color:#f5c84c;font-size:19px">${t}</b></span>`;
@@ -1401,6 +1412,7 @@ function courseView(id, at){
       <div class="cprog"><i style="width:${Math.round(100 * i / C.length)}%"></i></div><p class="center small lscnt" id="cnt"></p><div class="row" id="lsBtns"></div>${!c.boss && coachRec(id).w ? `<button class="btn ghost full sm" id="skipPlay">Skip to a real game with ${esc(c.name.split(' ').pop())}</button>` : ''}`;
     bindBack('coaches');
     if ($('#skipPlay')) $('#skipPlay').onclick = () => { ARRIVE = true; coachGame(id, 'w', { practice: true }); };
+    lessonChrome();
     const say = (head, fact, todo) => { $('#bub').innerHTML = `<b>${head}</b>${fact ? `<span class="fact">${fact}</span>` : ''}${todo ? `<span class="tipline"><i>Do this</i>${todo}</span>` : ''}`; };
     const cnt = (extra) => { $('#cnt').innerHTML = `<span class="ctag">${tag}</span>${extra ? ' · ' + extra : ''}`; };
     const btns = (html) => { $('#lsBtns').innerHTML = html; };
