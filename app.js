@@ -503,9 +503,9 @@ VIEWS.home = () => {
   document.body.classList.add('intro');
   let lg = INTRO_LG.id && LEAGUE[INTRO_LG.id] && leagueOpen(LEAGUE[INTRO_LG.id]) ? LEAGUE[INTRO_LG.id] : leagueOf(coach);
   const rungCards = (l) => l.ids.map((id, i) => { const c = COACH[id], r = coachRec(id), lock = !r.unlocked;
-    return `<button class="cc rung${lock ? ' locked' : ''}${c.boss ? ' boss' : ''}${r.w ? ' beat' : ''}" data-c="${id}" aria-pressed="${id === coach}"><i class="rn">${c.boss ? '5 · BOSS' : i + 1}</i>${r.w ? `<i class="ok">✓</i>` : ''}${av(id, r.w ? 'mad' : 'idle', 'sm')}<b>${esc(c.name)}</b><span class="lv">${lock ? A.icon('lock') + ' Locked' : c.lesson ? 'Lesson ' + c.rung : esc(levelWord(c.elo)) + ' · ' + c.elo}</span></button>`; }).join('');
+    return `<button class="cc rung${lock ? ' locked' : ''}${c.boss ? ' boss' : ''}${r.w ? ' beat' : ''}" data-c="${id}" aria-pressed="${id === coach}"><i class="rn">${c.boss ? '5 · BOSS' : i + 1}</i>${r.w ? `<i class="ok">✓</i>` : ''}${av(id, r.w ? 'mad' : 'idle', 'sm')}<b>${esc(c.name)}</b>${lock ? `<span class="lv">${A.icon('lock')} Locked</span>` : c.lesson ? '' : `<span class="lv">${esc(levelWord(c.elo))} · ${c.elo}</span>`}</button>`; }).join('');
   const lgTabs = () => D.LEAGUES.map(l => { const open = leagueOpen(l), n = leagueDone(l);
-    return `<button data-lg="${l.id}" class="${open ? '' : 'locked'}${n === 5 ? ' done' : ''}" aria-pressed="${l.id === lg.id}" style="--lc:${l.color}"><b>${esc(l.short)}</b><small>${open ? n + '/5' : A.icon('lock')}</small></button>`; }).join('');
+    return `<button data-lg="${l.id}" class="${open ? '' : 'locked'}${n === 5 ? ' done' : ''}" aria-pressed="${l.id === lg.id}" style="--lc:${l.color}"><b>${esc(l.short)}</b>${!open ? `<small>${A.icon('lock')}</small>` : n ? `<small>${n}/5</small>` : ''}</button>`; }).join('');
   const needsStart = !isNew && !S.ladderStart; let startPick = null;
   const startCards = D.LEAGUES.map((l, i) => `<button class="cc lvl lgpick" data-start="${l.id}" aria-pressed="false" style="--lc:${l.color}"><b>${esc(l.short)}</b><span class="lv">${esc(LEAGUE_SUB[i])}</span></button>`).join('');
   const levelCards = LEVELS.map(([k, t, sub]) => `<button class="cc lvl" data-l="${k}" aria-pressed="false"><b>${esc(t)}</b><span class="lv">${esc(sub)}</span></button>`).join('');
@@ -523,7 +523,7 @@ VIEWS.home = () => {
       <div class="step"><span class="num">2</span>Pick where you wanna be</div>
       <div class="strip" id="plStrip">${placeCards}</div>
       <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
-      ${isNew ? '' : `<div class="extras6"><button class="xb" id="todayBtn">${A.icon('flame')}<span>Today ${qDone}/3</span></button><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="board">${A.icon('board')}<span>Scores</span></button><button class="xb" data-go="facts">${A.icon('trophy')}<span>Stories</span></button><button class="xb" data-go="rehab">${A.icon('back')}<span class="two">Fix my mistakes${due ? ' ' + due : ''}</span></button></div>`}
+      ${isNew ? '' : `<div class="extras6"><button class="xb" id="todayBtn">${A.icon('flame')}<span>Today</span><em class="bdg${qDone >= 3 ? ' ok' : ''}">${qDone}/3</em></button><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="board">${A.icon('board')}<span>Scores</span></button><button class="xb" data-go="facts">${A.icon('trophy')}<span>Stories</span></button><button class="xb" data-go="rehab">${A.icon('back')}<span class="two">Fix my mistakes</span>${due ? `<em class="bdg">${due}</em>` : ''}</button></div>`}
     </div></section>`;
   BGHUD = hudOf('#introTop', '#introPanel');
   const paint = () => {
@@ -533,7 +533,7 @@ VIEWS.home = () => {
     $$('#plStrip .plc').forEach(b => { b.hidden = b.dataset.p === own; b.setAttribute('aria-pressed', pk === b.dataset.p); });
     $('#autoImg').src = `places/${own}.jpg`; $('#autoName').textContent = P[own].label;
     if (needsStart){ $$('#lvlStrip [data-start]').forEach(b => b.setAttribute('aria-pressed', b.dataset.start === startPick)); $('#sitBtn').textContent = startPick ? `Start in the ${LEAGUE[startPick].name}` : 'Pick a league'; $('#sitBtn').disabled = !startPick; }
-    else if (!isNew){ $("#quote").textContent = '"' + pick(COACH[coach].intro) + '"'; $('#sitBtn').textContent = COACH[coach].lesson ? `Start lesson ${COACH[coach].rung} with ${COACH[coach].name}` : `Sit down with ${COACH[coach].name}`; }
+    else if (!isNew){ $("#quote").textContent = '"' + pick(COACH[coach].intro) + '"'; $('#sitBtn').textContent = COACH[coach].lesson ? `Start lesson ${COACH[coach].rung}` : `Play ${COACH[coach].name}`; if ($('#colSeg')) $('#colSeg').hidden = !!COACH[coach].lesson; }
     else { $('#sitBtn').textContent = level === 'new' ? 'Start lesson one' : 'Sit down'; $('#sitBtn').disabled = !level; }
     backdrop(place());
   };

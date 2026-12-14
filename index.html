@@ -457,6 +457,26 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3)>.row:first-child .iconbtn{width:3
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .avw{display:none}
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar{margin-top:0}
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{display:block;padding-left:40px;min-height:30px;line-height:30px}
+/* v50 home: more air. Smaller logo, no step numbers, no 0/5 until you've started, one-line start button, counts as badges */
+.intro .biglogo{width:min(70%,262px,calc(19svh * 1.76));margin:-10px auto -4px}
+@media (max-height:760px){.intro .biglogo{width:min(62%,230px,calc(17svh * 1.76))}}
+.intro .tagline{font-size:13.5px;margin:2px auto 0;-webkit-line-clamp:1;opacity:.92}
+.intro .step .num{display:none}
+.intro .step{font-size:12.5px;letter-spacing:1.1px;opacity:.88;margin:2px 4px 7px}
+.intro .lgstep{margin:0 0 12px}
+.intro .lgseg{gap:7px}.intro .lgseg button,.intro .lgseg button b{min-height:42px;font-size:15.5px}
+.intro #lvlStrip{margin-bottom:12px}
+.intro #lvlStrip .cc{width:98px;padding:9px 6px 9px;gap:4px}.intro #lvlStrip .cc .avw{width:46px;height:46px}
+.intro #lvlStrip .cc b{font-size:13.5px}
+.intro .plc{width:128px}.intro .plc img{height:58px}
+.intro #plStrip{margin-bottom:12px}
+#colSeg[hidden]{display:none!important}
+.intro .sit{min-height:52px;font-size:17px;white-space:nowrap}
+.intro .extras6{margin-top:12px;gap:6px}
+.xb{position:relative}
+.xb .bdg{position:absolute;top:3px;right:3px;font:800 9.5px/1 Rubik,sans-serif;font-style:normal;padding:3px 5px;border-radius:99px;background:var(--pink,#c8102e);color:#fff}
+.xb .bdg.ok{background:#2e8b57}
+.xb span.two{font-size:10px;letter-spacing:-.2px}
 </style>
 </head>
 <body class="intro">
