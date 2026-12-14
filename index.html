@@ -477,6 +477,19 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{d
 .xb .bdg{position:absolute;top:3px;right:3px;font:800 9.5px/1 Rubik,sans-serif;font-style:normal;padding:3px 5px;border-radius:99px;background:var(--pink,#c8102e);color:#fff}
 .xb .bdg.ok{background:#2e8b57}
 .xb span.two{font-size:10px;letter-spacing:-.2px}
+/* v51 home: slimmer top chips, compact rival cards, league boxes with a colour edge and who each league is for */
+.intro .introBar{margin:0 0 -2px -4px;gap:5px}
+.intro .introBar .chip{padding:3px 9px 3px 7px;font-size:12.5px;gap:3px;border-width:1px;min-height:0}
+.intro .introBar .chip .ic{width:13px;height:13px}
+.intro #introGear{width:34px;height:34px}.intro #introGear .ic{width:17px;height:17px}
+.intro #lvlStrip .cc{width:84px;padding:7px 5px 7px;gap:3px;border-radius:15px}.intro #lvlStrip .cc .avw{width:40px;height:40px}
+.intro #lvlStrip .cc b{font-size:12.5px;line-height:1.12}.intro #lvlStrip .cc .lv{font-size:11px}
+.intro #lvlStrip .cc .rn{font-size:10px;top:5px;left:7px}
+.intro .lgseg button{position:relative;min-height:50px;padding:7px 4px 6px;border-radius:12px;flex-direction:column;gap:2px;background:linear-gradient(180deg,color-mix(in srgb,var(--lc) 20%,rgba(20,17,27,.55)),rgba(20,17,27,.5));box-shadow:inset 0 3px 0 var(--lc),inset 0 0 0 1px rgba(255,255,255,.1)}
+.intro .lgseg button b,.intro .lgseg button{font-size:15px;line-height:1.05}
+.intro .lgseg button small,.intro .lgseg button.done small{display:block;font:700 10.5px/1.15 Rubik,sans-serif;opacity:.85;color:#eee8f5;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.intro .lgseg button.done small{color:#9be36b;opacity:1}
+.intro .lgseg button[aria-pressed=true]{border-color:var(--lc);background:linear-gradient(180deg,color-mix(in srgb,var(--lc) 38%,rgba(20,17,27,.5)),color-mix(in srgb,var(--lc) 14%,rgba(20,17,27,.5)))}
 </style>
 </head>
 <body class="intro">

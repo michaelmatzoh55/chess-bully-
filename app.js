@@ -504,8 +504,9 @@ VIEWS.home = () => {
   let lg = INTRO_LG.id && LEAGUE[INTRO_LG.id] && leagueOpen(LEAGUE[INTRO_LG.id]) ? LEAGUE[INTRO_LG.id] : leagueOf(coach);
   const rungCards = (l) => l.ids.map((id, i) => { const c = COACH[id], r = coachRec(id), lock = !r.unlocked;
     return `<button class="cc rung${lock ? ' locked' : ''}${c.boss ? ' boss' : ''}${r.w ? ' beat' : ''}" data-c="${id}" aria-pressed="${id === coach}"><i class="rn">${c.boss ? '5 · BOSS' : i + 1}</i>${r.w ? `<i class="ok">✓</i>` : ''}${av(id, r.w ? 'mad' : 'idle', 'sm')}<b>${esc(c.name)}</b>${lock ? `<span class="lv">${A.icon('lock')} Locked</span>` : c.lesson ? '' : `<span class="lv">${esc(levelWord(c.elo))} · ${c.elo}</span>`}</button>`; }).join('');
-  const lgTabs = () => D.LEAGUES.map(l => { const open = leagueOpen(l), n = leagueDone(l);
-    return `<button data-lg="${l.id}" class="${open ? '' : 'locked'}${n === 5 ? ' done' : ''}" aria-pressed="${l.id === lg.id}" style="--lc:${l.color}"><b>${esc(l.short)}</b>${!open ? `<small>${A.icon('lock')}</small>` : n ? `<small>${n}/5</small>` : ''}</button>`; }).join('');
+  // each league says who it's for until you've beaten someone there, then how far you've got
+  const lgTabs = () => D.LEAGUES.map((l, i) => { const open = leagueOpen(l), n = leagueDone(l);
+    return `<button data-lg="${l.id}" class="${open ? '' : 'locked'}${n === 5 ? ' done' : ''}" aria-pressed="${l.id === lg.id}" style="--lc:${l.color}"><b>${esc(l.short)}</b><small>${!open ? A.icon('lock') : n === 5 ? 'All 5 beaten' : n ? n + ' of 5 beaten' : esc(LEAGUE_SUB[i])}</small></button>`; }).join('');
   const needsStart = !isNew && !S.ladderStart; let startPick = null;
   const startCards = D.LEAGUES.map((l, i) => `<button class="cc lvl lgpick" data-start="${l.id}" aria-pressed="false" style="--lc:${l.color}"><b>${esc(l.short)}</b><span class="lv">${esc(LEAGUE_SUB[i])}</span></button>`).join('');
   const levelCards = LEVELS.map(([k, t, sub]) => `<button class="cc lvl" data-l="${k}" aria-pressed="false"><b>${esc(t)}</b><span class="lv">${esc(sub)}</span></button>`).join('');
