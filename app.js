@@ -520,7 +520,7 @@ VIEWS.home = () => {
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
-      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<span class="chip fire" id="homeStreak" aria-label="Day streak">${A.icon('flamebold')}<b>${compactNum(S.streak || 0)}</b></span><span class="chip resp" id="homeResp" aria-label="Respect points">${A.icon('fistbump')}<b>${compactNum(S.respect)}</b></span><span class="grow"></span>${isNew ? '' : `<button class="iconbtn glassbtn" id="introScores" data-go="board" aria-label="Scores">${A.icon('trophy')}</button>`}<button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gear')}</button></div>
+      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<span class="chip fire" id="homeStreak" aria-label="Day streak">${A.icon('flamebold')}<b>${compactNum(S.streak || 0)}</b></span><span class="chip resp" id="homeResp" role="button" aria-label="Respect points and scoreboard">${A.icon('fistbump')}<b>${compactNum(S.respect)}</b></span><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gear')}</button></div>
       <h1 class="biglogo">${logoSVG()}</h1><p class="tagline" id="quote">Sit down. Get roasted. Get good.</p><p class="here" id="hereTag"></p></div>
     <div class="gap"></div>
     <div class="introPanel" id="introPanel">
@@ -563,7 +563,7 @@ VIEWS.home = () => {
   if ($('#champChip')) $('#champChip').onclick = () => toast('You beat The Kingmaker. You are the Champ.');
   // tap a circle for the full number
   if ($('#homeStreak')) $('#homeStreak').onclick = () => toast(`${(S.streak || 0).toLocaleString()} day streak. Play every day to keep it going.`);
-  if ($('#homeResp')) $('#homeResp').onclick = () => toast(`${S.respect.toLocaleString()} respect points, from lessons and wins.`);
+  if ($('#homeResp')) $('#homeResp').onclick = () => { SND.tap && SND.tap(); route('board'); toast(`${S.respect.toLocaleString()} respect points. Here's where you rank.`); };
   $$('#plStrip .plc').forEach(b => b.onclick = () => { S.settings.place = b.dataset.p; save(); paint(); });
   $$('#colSeg button').forEach(b => b.onclick = () => { INTRO.color = b.dataset.v; $$('#colSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   if ($('#todayBtn')) $('#todayBtn').onclick = todaySheet;
