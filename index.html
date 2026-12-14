@@ -566,6 +566,21 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{d
 .intro .x5 .xb{padding:7px 2px 6px;gap:4px}
 .intro .x5 .xb .ic{width:28px;height:28px;padding:6.5px}
 .intro .introBar #introFix .ic{width:26px;height:26px;filter:drop-shadow(0 0 3px rgba(255,201,60,.35))}
+/* v68: inner screens use the same top circles as home; bigger header logo; smooth scrolling over the 3D place */
+header.top{gap:6px}
+header.top .logo{min-width:0;flex:1}
+header.top .logo .logosvg{height:38px;max-width:100%}
+header.top .circ{position:relative;flex:none;width:40px;height:40px;min-height:0;padding:0;margin:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:rgba(20,17,27,.6);border:1px solid rgba(255,255,255,.16);color:#fff;overflow:visible;cursor:pointer;-webkit-backdrop-filter:none;backdrop-filter:none;text-shadow:none}
+header.top .circ .ic{width:19px;height:19px;color:inherit;filter:drop-shadow(0 0 3px rgba(255,201,60,.3))}
+header.top .circ b{font:800 11.5px/1 Rubik,sans-serif;color:#fff}
+header.top #topFix .ic{width:23px;height:23px}
+header.top #gearBtn .ic{width:22px;height:22px;filter:none;shape-rendering:geometricPrecision}
+header.top .circ .cbdg{position:absolute;top:-5px;right:-6px;font:800 9px/1 Rubik,sans-serif;font-style:normal;padding:3px 4.5px;border-radius:99px;background:#ffd23f;color:#2b1600;box-shadow:0 0 0 2px rgba(20,17,27,.85)}
+header.top .circ .cbdg.ok{background:#3fb874;color:#fff}
+header.top #topFix .cbdg{background:#c8102e;color:#fff}
+#bg3{bottom:auto;height:100vh;height:100lvh;transform:translateZ(0)}
+body.world:not(.intro){--card:rgba(20,17,27,.76)}
+body.world:not(.intro) .card,body.world:not(.intro) .tile,body.world:not(.intro) .stat,body.world:not(.intro) .seg,body.world nav.tabs,body.world header.top{-webkit-backdrop-filter:none;backdrop-filter:none}
 </style>
 </head>
 <body class="intro">
@@ -573,9 +588,10 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{d
 <div id="app">
   <header class="top">
     <div class="logo">CHESS <b>BULLY</b></div>
-    <span class="chip fire" id="streakChip" title="Daily streak"></span>
-    <span class="chip resp" id="respChip" title="Respect points"></span>
-    <button class="iconbtn" id="gearBtn" aria-label="Settings"></button>
+    <span class="chip fire circ" id="streakChip" role="button" aria-label="Day streak and today's quests"></span>
+    <span class="chip resp circ" id="respChip" role="button" aria-label="Respect points and scoreboard"></span>
+    <button class="iconbtn circ" id="topFix" aria-label="Revenge: replay the moves that beat you"></button>
+    <button class="iconbtn circ" id="gearBtn" aria-label="Settings"></button>
   </header>
   <main id="main"><div class="boot"><div class="bootlogo">CHESS<b>BULLY</b></div><span class="spin"></span></div></main>
   <nav class="tabs" aria-label="Main"><div id="tabs"></div></nav>

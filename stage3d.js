@@ -638,11 +638,14 @@ function world(){
     requestAnimationFrame(loop);
     const a = W.active;
     if (!a || !a.host.isConnected || document.hidden){ if (a && !a.host.isConnected && Sound.cur) Sound.fadeOut(); return; }
+    if (a.o.backdrop && W.holdUntil > t){ W.last = t; return; } // the page is scrolling: keep the last frame, no repaint
     const dt = Math.min(.05, (t - W.last) / 1000); W.last = t;
     tick(t, dt); a.frame(t, dt);
     r.render(scene, cam);
   };
   requestAnimationFrame(loop);
+  const hold = () => { W.holdUntil = performance.now() + 240; };
+  addEventListener('scroll', hold, { passive: true }); addEventListener('touchmove', hold, { passive: true });
   return W;
 }
 function loadEnv(id){

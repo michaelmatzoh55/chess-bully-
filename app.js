@@ -201,8 +201,11 @@ function confirmSheet(q, yes='Yes', no='Cancel'){
 }
 function av(id, mood='idle', cls=''){ return `<div class="avw ${cls}">${A.avatar(id, mood)}</div>`; }
 function paintTop(){
-  $('#streakChip').innerHTML = A.icon('flame') + (S.streak || 0);
-  $('#respChip').innerHTML = A.icon('fist') + S.respect.toLocaleString();
+  if (!$('#streakChip')) return;
+  const qDone = quests().filter(q => (S.quests.prog[q.id]||0) >= q.need).length, due = dueBlunders().length;
+  $('#streakChip').innerHTML = A.icon('flamebold') + `<b>${compactNum(S.streak || 0)}</b><em class="cbdg${qDone >= 3 ? ' ok' : ''}">${qDone}/3</em>`;
+  $('#respChip').innerHTML = A.icon('fistbump') + `<b>${compactNum(S.respect)}</b>`;
+  if ($('#topFix')) $('#topFix').innerHTML = A.icon('revenge') + (due ? `<em class="cbdg">${due}</em>` : '');
 }
 function applySettings(){
   document.documentElement.dataset.skin = S.settings.skin;
@@ -393,10 +396,13 @@ function engine(){
 const cur = { tab:'home', cleanup:null };
 const TABS = [['home','Home','home'],['coaches','Rivals','play'],['train','Learn','train'],['versus','Versus','versus'],['board','Scores','trophy']];
 // with the 3D world on, home already lists every league and rival, so the Ladder tab is left out
-const tabsNow = () => use3d() ? TABS.filter(t => t[0] !== 'coaches') : TABS;
+const tabsNow = () => TABS.filter(t => t[0] !== 'board' && !(use3d() && t[0] === 'coaches')); // scores live behind the fist now
 function paintTabs(){ $('#tabs').innerHTML = tabsNow().map(([id,l,ic]) => `<button data-tab="${id}" ${cur.tab===id?'aria-current="page"':''}>${A.icon(ic)}${l}</button>`).join(''); }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) route(b.dataset.tab); });
-$('#gearBtn').innerHTML = A.icon('gear'); $('#gearBtn').onclick = () => settingsSheet();
+$('#gearBtn').innerHTML = A.icon('gearbold'); $('#gearBtn').onclick = () => settingsSheet();
+$('#streakChip').onclick = () => { SND.tap && SND.tap(); todaySheet(); };
+$('#respChip').onclick = () => { SND.tap && SND.tap(); route('board'); toast(`${S.respect.toLocaleString()} respect points. Here's where you rank.`); };
+$('#topFix').onclick = () => { SND.tap && SND.tap(); rehabView(); };
 function route(tab, ...args){
   if (cur.cleanup){ try { cur.cleanup(); } catch(e){} cur.cleanup = null; }
   document.body.classList.remove('imm', 'leaving', 'intro');
@@ -493,7 +499,7 @@ const INTRO = { coach: null, color: 'w' };
 const SHORTNAME = { frost: 'Ice Queen', count: 'The Count', ex: 'The Ex', bully: 'Bully', robo: 'Robo-9', madame: 'Madame Z' };
 const shortName = (c) => SHORTNAME[c.id] || c.name.split(' ').pop();
 // the top circles: big totals get shortened so they fit
-const compactNum = (n) => { n = Math.max(0, Math.floor(n || 0)); const f = (v, u) => (v < 10 ? (Math.floor(v * 10) / 10).toFixed(1).replace(/\.0$/, '') : Math.floor(v)) + u; return n < 1000 ? String(n) : n < 1e6 ? f(n / 1e3, 'K') : n < 1e9 ? f(n / 1e6, 'M') : f(n / 1e9, 'B'); };
+function compactNum(n){ n = Math.max(0, Math.floor(n || 0)); const f = (v, u) => (v < 10 ? (Math.floor(v * 10) / 10).toFixed(1).replace(/\.0$/, '') : Math.floor(v)) + u; return n < 1000 ? String(n) : n < 1e6 ? f(n / 1e3, 'K') : n < 1e9 ? f(n / 1e6, 'M') : f(n / 1e9, 'B'); };
 const LEVELS = [['new','Never played','Beginner League: learn it all'],['moves','Know the moves','Rookie League'],['casual','Play sometimes','Street League'],['club','Pretty good','Club League'],['pro','Really good','Pro League'],['master','Tournament player','Master Class']];
 const LEAGUE_SUB = ['Never played', 'Know the moves', 'Play sometimes', 'Win most games', 'Really good', 'Play tournaments'];
 const INTRO_LG = { id: null };
@@ -601,7 +607,7 @@ function todaySheet(){
     <h3 style="margin-top:16px">Today's hustle</h3>
     ${qs.map(q => { const p = Math.min(q.need, S.quests.prog[q.id]||0); const ok = p >= q.need; return `<div class="quest"><span class="tick ${ok?'on':''}">${ok?'✓':''}</span><span class="grow">${esc(q.text)}</span><span class="small mute">${p}/${q.need}</span></div>`; }).join('')}
     <p class="small mute">Finish all three for a 30 respect sweep bonus.</p>
-    <div class="row" style="margin-top:14px"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flame')}${(S.streak || 0).toLocaleString()} day${S.streak === 1 ? '' : 's'}</span></div>
+    <div class="row" style="margin-top:14px"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flamebold')}${(S.streak || 0).toLocaleString()} day${S.streak === 1 ? '' : 's'}</span></div>
     <div class="week" style="margin-top:10px">${week.map(d => `<span><i class="${S.days.includes(d)?'on':''}"></i>${['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()]}</span>`).join('')}</div>
     <button class="btn pink full" style="margin-top:8px" id="tdOk">Back to the table</button>`, (el, close) => {
       $('#tdOk', el).onclick = close;
@@ -637,7 +643,7 @@ function homeFlat(){
     <button class="tile" data-go="rehab">${av('ex','smug','sm')}<span class="big">Revenge</span><span class="small">${due ? `${due} waiting for you` : 'Nothing due. Shocking.'}</span></button>
   </div>
   <div class="card">
-    <div class="row"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flame')}${(S.streak || 0).toLocaleString()} day${S.streak === 1 ? '' : 's'}</span></div>
+    <div class="row"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flamebold')}${(S.streak || 0).toLocaleString()} day${S.streak === 1 ? '' : 's'}</span></div>
     <div class="week" style="margin-top:10px">${week.map(d => `<span><i class="${S.days.includes(d)?'on':''}"></i>${['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()]}</span>`).join('')}</div>
   </div>`;
   if ($('#pv3')){ const pv = new CB_3D.Board3D($('#pv3'), { coach: nc.id, venue: pickedPlace(), preview: true, orient: 'w' }, Board2D); pv.setFen(new Chess().fen(), { animate: false }); pv.mood('smug'); }
