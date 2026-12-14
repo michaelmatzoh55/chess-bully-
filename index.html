@@ -499,6 +499,16 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{d
 .intro .lgseg button b,.intro .lgseg button{font-size:14.5px}
 .intro .lgseg button small,.intro .lgseg button.done small{font:700 12px/1.15 Rubik,sans-serif;letter-spacing:-.15px;opacity:.92}
 .intro #lvlStrip .cc .avw{width:42px;height:42px}.intro #lvlStrip .cc b{font-size:13px}
+/* v53: streak, points and champ as circles that match the settings button; tight league boxes; one-line rival names */
+.intro .introBar{gap:10px;margin:2px 0 0;align-items:center}
+.intro .introBar .chip{width:46px;height:46px;padding:0;border-radius:50%;flex-direction:column;justify-content:center;gap:1px;font-size:13px;line-height:1;background:rgba(20,17,27,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16)}
+.intro .introBar .chip .ic{width:15px;height:15px}
+.intro .introBar .chip b{font:800 13px/1 Rubik,sans-serif;color:#fff}
+.intro #introGear{width:46px;height:46px}.intro #introGear .ic{width:21px;height:21px}
+.intro .lgseg button b{min-height:0}
+.intro .introBar .chip.champ b{font-size:9.5px;color:#ffd23f}
+.intro .lgseg button{padding:7px 3px 7px;gap:2px;justify-content:center}
+.intro #lvlStrip .cc b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 </style>
 </head>
 <body class="intro">

@@ -489,6 +489,11 @@ function logoSVG(compact){
   </svg>`.replace(/\n\s*/g, '');
 }
 const INTRO = { coach: null, color: 'w' };
+// one short name for each rival, so their card on the home screen stays one line
+const SHORTNAME = { frost: 'Ice Queen', count: 'The Count', ex: 'The Ex', bully: 'Bully', robo: 'Robo-9', madame: 'Madame Z' };
+const shortName = (c) => SHORTNAME[c.id] || c.name.split(' ').pop();
+// the top circles: big totals get shortened so they fit
+const compactNum = (n) => n >= 1e6 ? (n / 1e6).toFixed(n < 1e7 ? 1 : 0).replace(/\.0$/, '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n.toLocaleString();
 const LEVELS = [['new','Never played','Beginner League: learn it all'],['moves','Know the moves','Rookie League'],['casual','Play sometimes','Street League'],['club','Pretty good','Club League'],['pro','Really good','Pro League'],['master','Tournament player','Master Class']];
 const LEAGUE_SUB = ['Never played', 'Know the moves', 'Play sometimes', 'Win most games', 'Really good', 'Play tournaments'];
 const INTRO_LG = { id: null };
@@ -503,7 +508,7 @@ VIEWS.home = () => {
   document.body.classList.add('intro');
   let lg = INTRO_LG.id && LEAGUE[INTRO_LG.id] && leagueOpen(LEAGUE[INTRO_LG.id]) ? LEAGUE[INTRO_LG.id] : leagueOf(coach);
   const rungCards = (l) => l.ids.map((id, i) => { const c = COACH[id], r = coachRec(id), lock = !r.unlocked;
-    return `<button class="cc rung${lock ? ' locked' : ''}${c.boss ? ' boss' : ''}${r.w ? ' beat' : ''}" data-c="${id}" aria-pressed="${id === coach}"><i class="rn">${c.boss ? '5 · BOSS' : i + 1}</i>${r.w ? `<i class="ok">✓</i>` : ''}${av(id, r.w ? 'mad' : 'idle', 'sm')}<b>${esc(c.name)}</b>${lock ? `<span class="lv">${A.icon('lock')} Locked</span>` : c.lesson ? '' : `<span class="lv">${esc(levelWord(c.elo))} · ${c.elo}</span>`}</button>`; }).join('');
+    return `<button class="cc rung${lock ? ' locked' : ''}${c.boss ? ' boss' : ''}${r.w ? ' beat' : ''}" data-c="${id}" aria-pressed="${id === coach}"><i class="rn">${c.boss ? '5 · BOSS' : i + 1}</i>${r.w ? `<i class="ok">✓</i>` : ''}${av(id, r.w ? 'mad' : 'idle', 'sm')}<b title="${esc(c.name)}">${esc(shortName(c))}</b>${lock ? `<span class="lv">${A.icon('lock')} Locked</span>` : c.lesson ? '' : `<span class="lv">${esc(levelWord(c.elo))} · ${c.elo}</span>`}</button>`; }).join('');
   // each league says who it's for until you've beaten someone there, then how far you've got
   const lgTabs = () => D.LEAGUES.map((l, i) => { const open = leagueOpen(l), n = leagueDone(l);
     return `<button data-lg="${l.id}" class="${open ? '' : 'locked'}${n === 5 ? ' done' : ''}" aria-pressed="${l.id === lg.id}" style="--lc:${l.color}"><b>${esc(l.short)}</b><small>${!open ? A.icon('lock') : n === 5 ? 'All 5 beaten' : n ? n + ' of 5 beaten' : esc(LEAGUE_SUB[i])}</small></button>`; }).join('');
@@ -515,7 +520,7 @@ VIEWS.home = () => {
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
-      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}Champ</span>` : ''}<span class="chip fire">${A.icon('flame')}${S.streak || 0}</span><span class="chip resp">${A.icon('fist')}${S.respect.toLocaleString()}</span><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gear')}</button></div>
+      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<span class="chip fire" aria-label="Day streak">${A.icon('flame')}<b>${S.streak || 0}</b></span><span class="chip resp" aria-label="Respect points">${A.icon('fist')}<b>${compactNum(S.respect)}</b></span><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gear')}</button></div>
       <h1 class="biglogo">${logoSVG()}</h1><p class="tagline" id="quote">Sit down. Get roasted. Get good.</p><p class="here" id="hereTag"></p></div>
     <div class="gap"></div>
     <div class="introPanel" id="introPanel">
