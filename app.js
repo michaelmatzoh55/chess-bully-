@@ -602,9 +602,7 @@ function todaySheet(){
     <p class="small mute">Finish all three for a 30 respect sweep bonus.</p>
     <div class="row" style="margin-top:14px"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flame')}${(S.streak || 0).toLocaleString()} day${S.streak === 1 ? '' : 's'}</span></div>
     <div class="week" style="margin-top:10px">${week.map(d => `<span><i class="${S.days.includes(d)?'on':''}"></i>${['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()]}</span>`).join('')}</div>
-    <button class="btn ghost full sm" style="margin-top:14px" id="tdRemind">Set a daily reminder</button>
     <button class="btn pink full" style="margin-top:8px" id="tdOk">Back to the table</button>`, (el, close) => {
-      $('#tdRemind', el).onclick = () => { close(); remindSheet(); };
       $('#tdOk', el).onclick = close;
     });
 }
@@ -639,11 +637,9 @@ function homeFlat(){
   <div class="card">
     <div class="row"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flame')}${(S.streak || 0).toLocaleString()} day${S.streak === 1 ? '' : 's'}</span></div>
     <div class="week" style="margin-top:10px">${week.map(d => `<span><i class="${S.days.includes(d)?'on':''}"></i>${['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()]}</span>`).join('')}</div>
-    <button class="btn ghost full sm" style="margin-top:12px" data-remind>Set a daily reminder</button>
   </div>`;
   if ($('#pv3')){ const pv = new CB_3D.Board3D($('#pv3'), { coach: nc.id, venue: pickedPlace(), preview: true, orient: 'w' }, Board2D); pv.setFen(new Chess().fen(), { animate: false }); pv.mood('smug'); }
   bindGo();
-  $('[data-remind]').onclick = remindSheet;
 }
 function bindGo(root=main){
   $$('[data-go]', root).forEach(b => b.onclick = () => {
@@ -1669,26 +1665,23 @@ const BAD = ['fuck','shit','bitch','cunt','nigg','fag','dick','pussy','whore','s
 function cleanNick(v){ v = String(v || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 16); const low = v.toLowerCase().replace(/[^a-z]/g, ''); return BAD.some(b => low.includes(b)) ? '' : v; }
 function settingsSheet(){
   const sw = (k, l, d) => `<button class="switch" role="switch" aria-checked="${!!S.settings[k]}" data-s="${k}"><span><b>${l}</b><br><span class="small mute">${d}</span></span><i></i></button>`;
+  const has3d = !!(self.CB_3D && CB_3D.ok());
+  const helpMore = S.settings.radar !== false || S.settings.pause !== false;
   sheet(`<h2>Settings</h2>
     <label class="small mute" for="nk2" style="display:block;margin-top:12px">Street name</label><input id="nk2" maxlength="16" value="${esc(S.nick)}">
-    ${self.CB_3D && CB_3D.ok() ? sw('three','3D table','A real wooden set at each coach\'s place. Turn it off on older phones') : ''}
-    ${sw('sound','Sounds','Moves, captures and wins')}
-    ${self.CB_3D && CB_3D.ok() ? sw('ambient','Place sounds','Birds in the park, waves by the sea, crickets at night') : ''}
-    ${CAP.tts ? sw('voice','Coach voice','Coaches read their trash talk out loud') : ''}
-    ${sw('radar','Danger radar','Red outline on your pieces that could be taken')}
-    ${sw('pause','Stop on blunders','The coach pauses so you can take a blunder back')}
-    ${sw('eval','Eval bar','Shows who is winning during coach games')}
-    ${sw('flip','Flip board in pass and play','The board turns to face whoever is moving')}
-    <p class="small mute" style="margin-top:12px">Board</p><div class="seg" id="skinSeg">${[['park','Park'],['chalk','Chalk'],['sunset','Sunset']].map(([k,l]) => `<button data-k="${k}" aria-pressed="${S.settings.skin===k}">${l}</button>`).join('')}</div>
-    ${self.CB_3D && CB_3D.ok() ? '<button class="btn ghost full" id="plc" style="margin-top:8px">Places</button>' : ''}
-    <button class="btn ghost full" id="rem" style="margin-top:8px">Daily reminder</button>
-    <button class="btn ghost full" id="rst" style="margin-top:8px">Start over</button>
-    <p class="small mute" style="margin-top:12px">Engine: ${esc(engLabel || 'starts with your first game')}. Chess engine Stockfish (GPLv3) and chess.js (BSD). The 360° place photos are from Poly Haven (CC0). Everything else, art and sounds, is original.</p>
-    <button class="btn pink full" id="ok" style="margin-top:12px">Done</button>`, (el, close) => {
-      $$('[data-s]', el).forEach(b => b.onclick = () => { const k = b.dataset.s; S.settings[k] = !S.settings[k]; b.setAttribute('aria-checked', S.settings[k]); applySettings(); save(); });
+    ${sw('sound','Sounds','Moves, wins and the sounds of each place')}
+    ${has3d ? sw('three','3D table','Turn it off if an older phone runs slow') : ''}
+    <p class="setlbl">Coach help</p><div class="seg" id="helpSeg"><button data-h="more" aria-pressed="${helpMore}">More</button><button data-h="less" aria-pressed="${!helpMore}">Less</button></div>
+    <p class="small mute" style="margin-top:6px">More: red outlines on pieces in danger, and the coach stops you after a blunder.</p>
+    ${!has3d || !S.settings.three ? `<p class="setlbl">Board colors</p><div class="seg" id="skinSeg">${[['park','Park'],['chalk','Chalk'],['sunset','Sunset']].map(([k,l]) => `<button data-k="${k}" aria-pressed="${S.settings.skin===k}">${l}</button>`).join('')}</div>` : ''}
+    <button class="setrow" id="rem"><b>Daily reminder</b><span>${niceTime(S.settings.remind || '19:00')} ›</span></button>
+    <button class="btn pink full" id="ok" style="margin-top:14px">Done</button>
+    <button class="linkbtn" id="rst">Start over</button>
+    <p class="small mute credits">Chess engine Stockfish (GPLv3) and chess.js (BSD). 360° place photos from Poly Haven (CC0). All other art and sounds are original.</p>`, (el, close) => {
+      $$('[data-s]', el).forEach(b => b.onclick = () => { const k = b.dataset.s; S.settings[k] = !S.settings[k]; if (k === 'sound') S.settings.ambient = S.settings.sound; b.setAttribute('aria-checked', S.settings[k]); applySettings(); save(); });
+      $$('#helpSeg button', el).forEach(b => b.onclick = () => { const on = b.dataset.h === 'more'; S.settings.radar = on; S.settings.pause = on; save(); $$('#helpSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $$('#skinSeg button', el).forEach(b => b.onclick = () => { S.settings.skin = b.dataset.k; applySettings(); save(); $$('#skinSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $('#rem', el).onclick = () => { close(); remindSheet(); };
-      if ($('#plc', el)) $('#plc', el).onclick = () => { close(); route('places'); };
       $('#rst', el).onclick = async () => { close(); if (await confirmSheet('Erase all your progress on this device?', 'Erase', 'Keep it')){ S = fresh(); save(); applySettings(); paintTop(); route('home'); if (!use3d()) onboarding(); } };
       $('#ok', el).onclick = () => { const v = cleanNick($('#nk2', el).value); if (v) S.nick = v; save(); boardSync(); close(); route(cur.tab); };
     });

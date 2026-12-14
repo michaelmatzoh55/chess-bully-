@@ -546,6 +546,17 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{d
 .tpick .tpc{font:800 22px/1 Rubik,sans-serif;color:#ffd23f}
 .sheet input,.sheet select{max-width:100%;box-sizing:border-box}
 .tpick option{color:#111;background:#fff}
+/* v64: sheets fit the visible screen on iPhone Safari; simpler settings */
+.ov{padding:calc(10px + var(--safe-t)) 10px calc(10px + var(--safe-b))}
+.ov .sheet{max-height:calc(100vh - 20px - var(--safe-t) - var(--safe-b));max-height:calc(100dvh - 20px - var(--safe-t) - var(--safe-b));overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:18px}
+.toast{white-space:normal;text-align:center;width:max-content;max-width:calc(100vw - 32px);line-height:1.25}
+.boardwrap{max-width:min(520px,calc(100svh - 290px))}
+.boardwrap.w3{max-width:min(640px,calc((100svh - 230px) / 1.12))}
+.setlbl{margin:14px 0 6px;font-weight:800;font-size:15px}
+.setrow{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:14px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:inherit;font:inherit;font-size:15px}
+.setrow span{font-weight:800;color:#ffd23f}
+.linkbtn{display:block;margin:12px auto 0;background:none;border:0;color:inherit;opacity:.65;font:700 13px Rubik,sans-serif;text-decoration:underline}
+.credits{margin-top:10px;font-size:11px;opacity:.6;text-align:center}
 </style>
 </head>
 <body class="intro">
