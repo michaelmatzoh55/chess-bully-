@@ -581,6 +581,23 @@ header.top #topFix .cbdg{background:#c8102e;color:#fff}
 #bg3{bottom:auto;height:100vh;height:100lvh;transform:translateZ(0)}
 body.world:not(.intro){--card:rgba(20,17,27,.76)}
 body.world:not(.intro) .card,body.world:not(.intro) .tile,body.world:not(.intro) .stat,body.world:not(.intro) .seg,body.world nav.tabs,body.world header.top{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* v69: roomier top bar (Revenge lives on Home and Learn), colour in the tab bar and on the Scoreboard */
+header.top{gap:9px}
+header.top .circ{width:42px;height:42px}
+nav.tabs button{color:#e6dff0}
+nav.tabs button[data-tab=home]{--c:#ffd23f}nav.tabs button[data-tab=coaches]{--c:#ff6b6b}nav.tabs button[data-tab=train]{--c:#3ed6c5}nav.tabs button[data-tab=versus]{--c:#ff9a3d}
+nav.tabs button .ic,nav.tabs button[aria-current=page] .ic{color:var(--c)}
+nav.tabs button[aria-current=page]{color:#fff;background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent)}
+.seg button[aria-pressed=true],body.world .seg button[aria-pressed=true]{background:linear-gradient(180deg,#d8243c,#a5122a);color:#fff;box-shadow:0 2px 8px rgba(200,16,46,.35)}
+.statrow .stat{border:0;box-shadow:inset 0 3px 0 var(--sc),inset 0 0 0 1px rgba(255,255,255,.1)}
+.statrow .stat b{color:var(--sc)}
+.statrow .stat:nth-child(1){--sc:#ffd23f}.statrow .stat:nth-child(2){--sc:#ff9a3d}.statrow .stat:nth-child(3){--sc:#3ed6c5}
+.cardh{display:flex;align-items:center;gap:8px}.cardh .ic{width:22px;height:22px;flex:none;color:#ffd23f}
+.trophies .avw{box-shadow:0 0 0 3px var(--lc,#ffd23f);border-radius:50%}
+.trophies .no .avw{filter:grayscale(.55) brightness(.85);opacity:.8;box-shadow:0 0 0 2px color-mix(in srgb,var(--lc,#888) 55%,transparent)}
+.trophies .tn{display:block;margin-top:2px;font-size:11.5px;font-weight:800;color:color-mix(in srgb,var(--lc,#aaa) 80%,#fff)}
+.trophies .yes .tn{color:#5fd38c}
+.trophies .yes .avw{box-shadow:0 0 0 3px #ffd23f,0 0 14px rgba(255,210,63,.45)}
 </style>
 </head>
 <body class="intro">
@@ -590,7 +607,6 @@ body.world:not(.intro) .card,body.world:not(.intro) .tile,body.world:not(.intro)
     <div class="logo">CHESS <b>BULLY</b></div>
     <span class="chip fire circ" id="streakChip" role="button" aria-label="Day streak and today's quests"></span>
     <span class="chip resp circ" id="respChip" role="button" aria-label="Respect points and scoreboard"></span>
-    <button class="iconbtn circ" id="topFix" aria-label="Revenge: replay the moves that beat you"></button>
     <button class="iconbtn circ" id="gearBtn" aria-label="Settings"></button>
   </header>
   <main id="main"><div class="boot"><div class="bootlogo">CHESS<b>BULLY</b></div><span class="spin"></span></div></main>

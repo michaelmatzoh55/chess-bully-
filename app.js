@@ -402,7 +402,7 @@ $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-ta
 $('#gearBtn').innerHTML = A.icon('gearbold'); $('#gearBtn').onclick = () => settingsSheet();
 $('#streakChip').onclick = () => { SND.tap && SND.tap(); todaySheet(); };
 $('#respChip').onclick = () => { SND.tap && SND.tap(); route('board'); toast(`${S.respect.toLocaleString()} respect points. Here's where you rank.`); };
-$('#topFix').onclick = () => { SND.tap && SND.tap(); rehabView(); };
+
 function route(tab, ...args){
   if (cur.cleanup){ try { cur.cleanup(); } catch(e){} cur.cleanup = null; }
   document.body.classList.remove('imm', 'leaving', 'intro');
@@ -1700,9 +1700,9 @@ VIEWS.board = () => {
     const pts = accs.map((a, i) => `${(i/(Math.max(1, accs.length-1)))*W},${H - a/100*H}`).join(' ');
     const themes = Object.entries(S.themes).sort((a,b) => b[1]-a[1]);
     main.innerHTML = `<h1 style="margin:8px 0 4px">Scoreboard</h1>${tabs}
-      <div class="row"><div class="stat"><b>${S.wins}</b><span>Coach wins</span></div><div class="stat"><b>${S.bestStreak}</b><span>Best streak</span></div><div class="stat"><b>${S.fixed}</b><span>Blunders fixed</span></div></div>
+      <div class="row statrow"><div class="stat"><b>${S.wins}</b><span>Coach wins</span></div><div class="stat"><b>${S.bestStreak}</b><span>Best streak</span></div><div class="stat"><b>${S.fixed}</b><span>Blunders fixed</span></div></div>
       <div class="card"><h3>Accuracy, last ${last.length} games</h3>${accs.length > 1 ? `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--pink)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><p class="small mute">Latest ${accs[accs.length-1]}%</p>` : '<p class="small mute">Play two coach games to see your trend.</p>'}</div>
-      <div class="card"><h3>Trophy shelf</h3><div class="trophies" style="margin-top:10px">${D.COACHES.map(c => `<div class="${coachRec(c.id).w ? '' : 'no'}">${av(c.id, coachRec(c.id).w ? 'mad' : 'idle')}${esc(c.name)}<br><span class="mute">${coachRec(c.id).w ? 'Beaten' : 'Not yet'}</span></div>`).join('')}</div></div>
+      <div class="card"><h3 class="cardh">${A.icon('trophy')}Trophy shelf</h3><div class="trophies" style="margin-top:12px">${D.COACHES.map(c => `<div class="${coachRec(c.id).w ? 'yes' : 'no'}" style="--lc:${LEAGUE[c.league].color}">${av(c.id, coachRec(c.id).w ? 'mad' : 'idle')}${esc(c.name)}<span class="tn">${coachRec(c.id).w ? '\u2713 Beaten' : esc(LEAGUE[c.league].short)}</span></div>`).join('')}</div></div>
       <div class="card"><h3>What the coaches remember</h3>${themes.length ? themes.map(([t,n]) => `<div class="quest"><span class="grow">${esc(E.THEME_NAMES[t] || t)}</span><b>${n}</b></div>`).join('') : '<p class="small mute">Nothing yet. Enjoy it while it lasts.</p>'}</div>`;
   } else {
     main.innerHTML = `<h1 style="margin:8px 0 4px">Scoreboard</h1>${tabs}
