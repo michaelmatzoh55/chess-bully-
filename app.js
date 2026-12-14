@@ -18,7 +18,7 @@ function dayNum(k=dayKey()){ const [y,m,d] = k.split('-').map(Number); return Ma
 /* ---------------- state ---------------- */
 const KEY = 'chessbully.v1';
 const fresh = () => ({ v:1, nick:'', level:'', respect:0, weekKey:weekKey(), weekRespect:0, streak:0, bestStreak:0, lastDay:'', days:[],
-  quests:{ day:'', prog:{} , swept:false}, coaches:{}, blunders:[], lessons:{}, traps:{}, puzzles:{ m1:[], tac:[] }, openings:{}, endgames:{},
+  quests:{ day:'', prog:{} , swept:false}, coaches:{}, blunders:[], lessons:{}, traps:{}, puzzles:{ m1:[], tac:[] }, daily:{ day:'', done:false }, openings:{}, endgames:{},
   games:[], themes:{}, fixed:0, wins:0, versus:{ played:0, won:0 }, tourneys:0,
   settings:{ sound:true, voice:false, radar:true, pause:true, eval:false, skin:'park', flip:true, three:true, ambient:true, place:'auto', remind:'19:00' }, updatedAt:0 });
 let S = fresh();
@@ -597,6 +597,7 @@ function todaySheet(){
   sheet(`<div class="row"><div class="grow"><p class="small mute">${esc(S.nick || 'Rookie')}</p><h2>${esc(title())}</h2></div><b>${S.respect.toLocaleString()}</b></div>
     <div class="bar" style="margin-top:8px"><i style="width:${pct}%"></i></div>
     <p class="small mute" style="margin-top:6px">${nt ? `${(nt[0]-S.respect).toLocaleString()} respect to ${esc(nt[1])}` : 'Top title. The whole block knows you.'}</p>
+    <button class="setrow dpz${dailyDone() ? ' ok' : ''}" id="tdPuzzle"><div class="grow"><b>Puzzle of the day</b><small>${dailyPick().hard ? 'Mate in 2' : 'Mate in 1'} · ${esc(dailyPick().P.name)}</small></div><span>${dailyDone() ? '✓ Solved' : 'Solve ›'}</span></button>
     <h3 style="margin-top:16px">Today's hustle</h3>
     ${qs.map(q => { const p = Math.min(q.need, S.quests.prog[q.id]||0); const ok = p >= q.need; return `<div class="quest"><span class="tick ${ok?'on':''}">${ok?'✓':''}</span><span class="grow">${esc(q.text)}</span><span class="small mute">${p}/${q.need}</span></div>`; }).join('')}
     <p class="small mute">Finish all three for a 30 respect sweep bonus.</p>
@@ -604,6 +605,7 @@ function todaySheet(){
     <div class="week" style="margin-top:10px">${week.map(d => `<span><i class="${S.days.includes(d)?'on':''}"></i>${['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()]}</span>`).join('')}</div>
     <button class="btn pink full" style="margin-top:8px" id="tdOk">Back to the table</button>`, (el, close) => {
       $('#tdOk', el).onclick = close;
+      $('#tdPuzzle', el).onclick = () => { close(); dailyView(); };
     });
 }
 function homeFlat(){
@@ -1236,6 +1238,52 @@ function factsView(i){
 }
 
 /* puzzles */
+/* ---------------- puzzle of the day ---------------- */
+function dailyPick(){
+  const lg = leagueOf(nextCoach().id).id; const hard = !['beginner', 'rookie'].includes(lg);
+  const pool = hard ? D.DAILY.hard : D.DAILY.easy;
+  return { P: pool[((dayNum() % pool.length) + pool.length) % pool.length], hard };
+}
+const dailyDone = () => !!(S.daily && S.daily.day === dayKey() && S.daily.done);
+let DAILY_MOVE = null; // lets the test page make puzzle moves
+function dailyView(pk = dailyPick()){
+  const { P, hard } = pk; const today = dayKey();
+  const ch = new Chess(P.fen); const side = ch.turn(); let stage = 0, busy = false, tries = 0, solved = false;
+  main.innerHTML = backHead('Puzzle of the day', 'home', `<span class="tag">${hard ? 'Mate in 2' : 'Mate in 1'}</span>`) + `<div class="coachbar" id="cbar"></div><div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="dpHint">Hint</button><button class="btn ghost grow" id="dpReset">Start over</button></div>`;
+  bindBack('home');
+  const say = (mood, html) => { $('#cbar').innerHTML = av('bully', mood) + `<div class="bubble">${html}</div>`; };
+  const intro = () => say('talk', `<b>${esc(P.name)}.</b> ${side === 'w' ? 'White' : 'Black'} to move. Checkmate in ${hard ? 'two moves. I get one move in between.' : 'one move.'}`);
+  dailyDone() ? say('smug', `<span class="cls best">Solved</span><b>You already got today's. Run it back if you want, no extra respect.</b>`) : intro();
+  const board = new Board($('#bw'), { coach: 'bully', orient: side, movable: () => (busy || solved) ? null : side, dests: destsFn(() => ch), onMove: DAILY_MOVE = (f, t, p) => {
+    if (busy || solved) return;
+    let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
+    board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) });
+    if (ch.isCheckmate()){
+      solved = true; SND.win(); confetti();
+      if (!dailyDone()){ S.daily = { day: today, done: true }; addRespect(hard ? 25 : 15, 'puzzle of the day'); questProgress('puzzle'); }
+      say('happy', `<span class="cls best">Mate</span><b>${esc(pick(D.DAILY.right))}</b><span class="fact">New puzzle tomorrow.</span>`);
+      $('#dpHint').textContent = 'Done'; $('#dpHint').onclick = () => route('home');
+      return;
+    }
+    if (hard && stage === 0 && (P.keys || []).includes(mv.san)){
+      stage = 1; busy = true; SND.move && SND.move();
+      say('smug', `<b>Hm. Okay.</b> My move.`);
+      setTimeout(() => {
+        const rs = ch.moves({ verbose: true }); const r = rs.find(x => x.captured) || rs.find(x => x.san.includes('+')) || rs[0];
+        ch.move(r); board.setFen(ch.fen(), { last: r, marks: chessMarks(ch) }); busy = false;
+        say('talk', `<b>I played ${esc(r.san)}.</b> Finish it if you can.`);
+      }, 700);
+      return;
+    }
+    tries++; SND.bad(); busy = true;
+    say('smug', `<span class="cls mistake">Not it</span><b>${esc(pick(D.DAILY.wrong))}</b>${tries >= 2 ? '<span class="fact">Tap Hint if you need it.</span>' : ''}`);
+    setTimeout(() => { ch.undo(); board.setFen(ch.fen(), {}); busy = false; }, 1000);
+  }});
+  board.setFen(ch.fen(), {});
+  $('#dpHint').onclick = () => say('talk', `<b>Hint:</b> ${esc(P.hint)}`);
+  $('#dpReset').onclick = () => { ch.load(P.fen); stage = 0; busy = false; solved = false; board.setFen(ch.fen(), {}); $('#dpHint').textContent = 'Hint'; $('#dpHint').onclick = () => say('talk', `<b>Hint:</b> ${esc(P.hint)}`); intro(); };
+}
+
 function mate1View(i){
   if (i == null){ i = D.MATE1.findIndex((_, k) => !S.puzzles.m1.includes(k)); if (i < 0) i = 0; }
   const P = D.MATE1[i]; const ch = new Chess(P.fen); const side = ch.turn();
@@ -1740,5 +1788,5 @@ applySettings(); paintTop(); rollWeek();
 if (!S.nick && !S.level) { route('home'); if (!use3d()) onboarding(); } else { markActive(); route('home'); }
 capsInit();
 setTimeout(() => engine(), 1500);
-self.__CB = { get S(){ return S; }, endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourney, CAP };
+self.__CB = { get S(){ return S; }, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourney, CAP };
 }

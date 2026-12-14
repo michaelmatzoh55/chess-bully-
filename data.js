@@ -487,5 +487,34 @@ const FACTS = [
   { id:'stalemate', tag:'Rules', t:'The stalemate fumble', s:'Lots of easy wins turn into draws because the winning side traps the lonely king without giving check. That\'s stalemate. The Bully calls it fumbling at the goal line.' },
 ];
 
-self.CB_DATA = { COACHES, LEAGUES, FACTS, RIVALS, TITLES, BOOK, TRAPS, MATE1, TACTICS, LESSONS, OPENINGS, ENDGAMES, TAUNTS };
+/* Puzzle of the day: every answer checked by a mate solver (scripts/mate.cjs). easy = mate in one, hard = mate in two with the key moves listed. */
+const DAILY = {
+  easy: [
+    { fen:'3rkr2/8/8/8/8/1Q6/8/6K1 w - - 0 1', name:'Shoulder pads', hint:'His own rooks block his escape. Hit him from the front.' },
+    { fen:'5r2/4Nppk/8/8/8/8/6PP/4Q1K1 w - - 0 1', name:"Anastasia's mate", hint:'Your knight already covers g6. Use the open h-file.' },
+    { fen:'6k1/5p1p/8/8/8/8/1B6/3R2K1 w - - 0 1', name:'Bishop backup', hint:'The bishop covers g7. The rook finishes on the back row.' },
+    { fen:'1k6/8/1K6/8/8/8/8/R6R w - - 0 1', name:'Two rooks', hint:'Your king guards his escape squares. Slide a rook to the top row.' },
+    { fen:'6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', name:'Back row', hint:'His own pawns trap the king. Use the back row.' },
+    { fen:'6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1', name:'Smothered', hint:'The king has no room at all. Your knight jumps in.' },
+    { fen:'7k/7p/5N2/8/8/8/8/6RK w - - 0 1', name:'Arabian mate', hint:'The knight covers the escape squares. Let the rook check.' },
+    { fen:'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', name:'Weak f7', hint:'Only the king guards f7. Your queen and bishop both aim there.' },
+    { fen:'1k6/ppp5/8/8/8/8/8/K6R w - - 0 1', name:'Corridor', hint:'His pawns are a wall. Slide to the back row.' },
+    { fen:'5r1k/6pp/8/8/8/8/1Q6/B5K1 w - - 0 1', name:'Long diagonal', hint:'Your bishop already aims at g7.' },
+  ],
+  hard: [
+    { fen:'5r1k/6pp/7N/8/8/1Q6/6PP/6K1 w - - 0 1', name:'Queen sacrifice', keys:['Qg8+'], hint:'Give him your queen so his own rook boxes him in. Then the knight.' },
+    { fen:'r4r1k/6pp/7N/8/8/1Q6/6PP/6K1 w - - 0 1', name:'Smothered again', keys:['Qg8+'], hint:'Same trick, more pieces. Make him take the queen.' },
+    { fen:'r2qkb1r/ppp2ppp/2np4/4N3/2B1P3/2N5/PPPP1PPP/R1BbK2R w KQkq - 0 1', name:"Légal's trap", keys:['Bxf7+'], hint:'Forget the queen he took. Check on f7 and drag the king out.' },
+    { fen:'4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 1', name:'Opera house', keys:['Qb8+'], hint:'Throw the queen at b8. His knight takes, and the d-file opens.' },
+    { fen:'7k/8/8/8/8/8/R7/1R4K1 w - - 0 1', name:'Rook ladder', keys:['Ra7','Rb7'], hint:'One rook locks a row. Next move the other rook goes to the top.' },
+    { fen:'7k/8/5K2/8/8/8/8/1Q6 w - - 0 1', name:'Queen squeeze', keys:['Kg6','Qb7','Qg1'], hint:'Take away his squares first, check second. Watch for stalemate.' },
+    { fen:'k7/8/2K5/8/8/8/8/7R w - - 0 1', name:'King and rook', keys:['Kc7','Kb6'], hint:'Bring your king closer first. The rook can wait.' },
+    { fen:'k7/8/8/2K5/8/8/8/1Q6 w - - 0 1', name:'King walk', keys:['Kc6'], hint:'Your king steps up. Then the queen mates whatever he does.' },
+    { fen:'7k/8/8/6K1/8/8/8/R7 w - - 0 1', name:'Face off', keys:['Kg6'], hint:'Stand your king in front of his. Then the rook mates on the edge.' },
+  ],
+  right: [ "Okay, okay. Even a broken clock finds mate.", "Fine. You got me today. Tomorrow I'm back.", "Clean. I hate it. See you tomorrow.", "Look at you. Somebody actually studied." ],
+  wrong: [ "That's not mate. That's a suggestion.", "Bold. Wrong, but bold.", "My grandma sees that one. Try again.", "The king just laughed at you. Again." ],
+};
+
+self.CB_DATA = { COACHES, LEAGUES, FACTS, RIVALS, TITLES, BOOK, TRAPS, MATE1, TACTICS, LESSONS, OPENINGS, ENDGAMES, TAUNTS, DAILY };
 })();
