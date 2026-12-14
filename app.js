@@ -1245,7 +1245,7 @@ function squareHunt(o){
     if (i >= list.length) return;
     const t = list[i];
     if (sq === t){ SND.good(); i++; board.set({}, { marks: { [sq]: 'good' }, labels: [sq], animate: false });
-      if (i < list.length) return ask(pick(['Yes!', 'Right on.', 'That\'s it.', 'Good eye.']));
+      if (i < list.length){ const k = i; setTimeout(() => { if (i === k) board.set({}, { animate: false }); }, 650); return ask(pick(['Yes!', 'Right on.', 'That\'s it.', 'Good eye.'])); }
       if (!miss) addRespect(10, 'square names');
       confetti(); $('#bub').innerHTML = `<b>${miss ? 'Done. You know your squares.' : 'Perfect. Every square, first try.'}</b><span class="fact">Now every move I call out, you can find.</span>`;
       $('#cnt').innerHTML = 'All squares found';

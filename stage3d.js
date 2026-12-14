@@ -849,7 +849,7 @@ class Board3D {
     const move = (e) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (pts.size === 2){ const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); W.view.zoom = Math.max(.75, Math.min(1.5, zoom0 * pinch0 / d)); this.placeCamera(); return; }
       if (!start) return; const dx = e.clientX - start.x, dy = e.clientY - start.y;
-      if (!moved && Math.hypot(dx, dy) < 9) return; moved = true;
+      if (!moved && Math.hypot(dx, dy) < (this.o.onSquare ? 22 : 9)) return; moved = true;
       const home = W.side;
       W.view.theta = Math.max(home - 1.2, Math.min(home + 1.2, start.th - dx * .006));
       W.view.phi = Math.max(.4, Math.min(1.25, start.ph - dy * .005)); this.placeCamera(); };
