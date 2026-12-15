@@ -721,6 +721,16 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .bubble .fact{font-size:15px}
 .intro .x4.big.five .xb span{white-space:nowrap;overflow:hidden;max-width:100%}
 .intro .x4.big.five .xb span b{font:inherit}
 .intro .x4.big.five .xb .bdg{top:4px;right:5px}
+
+/* v81 the streak is a round button the same size and look as the gear */
+.intro #introGear,.intro .introBar .streakbtn{width:42px;height:42px}
+.intro #introGear .ic{width:21px;height:21px}
+.intro .introBar .streakbtn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;border-radius:50%;color:#fff;overflow:visible;cursor:pointer}
+.intro .introBar .streakbtn .ic{width:18px;height:18px;color:#ff8a1f;filter:drop-shadow(0 0 3px rgba(255,138,31,.5))}
+.intro .introBar .streakbtn b{font:800 13px/1 Rubik,sans-serif;color:#fff}
+.intro .introBar .streakbtn .cbdg{position:absolute;top:-4px;right:-10px;font:800 10px/1 Rubik,sans-serif;font-style:normal;padding:3px 5px;border-radius:99px;background:#ffd23f;color:#2b1600;box-shadow:0 0 0 2px rgba(20,17,27,.85);white-space:nowrap}
+.intro .introBar .streakbtn .cbdg.ok{background:#3fb874;color:#fff}
+.intro .introBar .streakbtn:active{transform:scale(.94)}
 </style>
 </head>
 <body class="intro">
