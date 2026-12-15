@@ -830,8 +830,8 @@ function teachTip(ch, user, c){
   const hist = ch.history({ verbose: true }).filter(m => m.color === user), moved = (sq) => hist.some(m => m.from === sq);
   const center = W ? ['e4', 'd4'] : ['e5', 'd5'], kn = W ? ['g1', 'b1'] : ['g8', 'b8'], bi = W ? ['f1', 'c1'] : ['f8', 'c8'];
   if (ply < 16){
-    if (!hist.some(m => m.piece === 'p' && center.includes(m.to))) return `Start in the middle: push a pawn to ${center[0]} or ${center[1]}.`;
-    if (kn.some(sq => !moved(sq) && ch.get(sq) && ch.get(sq).type === 'n')) return `Bring a knight out toward the center, like ${W ? 'f3 or c3' : 'f6 or c6'}.`;
+    if (!hist.some(m => m.piece === 'p' && center.includes(m.to))) return `Start in the middle: tap the pawn in front of your king, then the dot 2 squares ahead (that's ${center[0]}).`;
+    if (kn.some(sq => !moved(sq) && ch.get(sq) && ch.get(sq).type === 'n')) return `Next, bring a knight (the horse) out toward the middle, like ${W ? 'f3 or c3' : 'f6 or c6'}.`;
     if (bi.some(sq => !moved(sq) && ch.get(sq) && ch.get(sq).type === 'b')) return 'Get your bishops out next. Pieces at home do nothing.';
     if (!hist.some(m => m.flags.includes('k') || m.flags.includes('q'))) return 'Castle soon: it tucks your king away safely.';
   }
@@ -853,6 +853,8 @@ function coachGame(id, userColor, opt = {}){
     <div id="pauseBar"></div>`;
   const board = new Board($('#bw'), { coach: id, venue: pickedPlace(), captures: true, immersive: true, hud: hudOf(S.settings.eval ? '.evalbar' : '#cbar', '#ml'), orient: userColor, movable: () => (!G.busy && !G.over && !G.pausing && G.ch.turn() === G.user) ? G.user : null, dests: destsFn(() => G.ch), onMove: (f, t, p) => userMove(f, t, p),
     onSelect: (sq, why) => { const h = $('#tapHint span'); if (!h) return;
+      // on the 3D table the pill would sit on the board, so the same words go into the coach's tip instead
+      if (document.body.classList.contains('imm') && $('#bub')){ const b = $('#bub'), tl = b.querySelector('.tipline'); const txt = sq ? 'Now tap a glowing dot to move it there.' : why === 'notYours' ? `Those are ${c.name.split(' ').pop()}'s. Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces.` : ''; if (txt){ if (tl) tl.innerHTML = `<i>Tip</i>${esc(txt)}`; else b.insertAdjacentHTML('beforeend', `<span class="tipline"><i>Tip</i>${esc(txt)}</span>`); } }
       h.textContent = sq ? 'Now tap a glowing dot to move it there' : why === 'notYours' ? `Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces first` : 'Tap one of your pieces, then tap where it goes'; } });
   G.board = board;
   const say = (mood, line, fact, cls) => {

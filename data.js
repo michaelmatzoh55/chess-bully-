@@ -522,10 +522,14 @@ const DAILY = {
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const COURSES = {
   carla: [
-    { k:'look', t:'The battlefield', s:'White sits at the bottom and always moves first. Each side has 16 pieces. The goal is to trap the other king.', d:{ fen:'start' } },
-    { k:'look', t:'The king', s:'The king steps one square in any direction. He is the piece you protect. Trap his king and you win.', d:{ p:'Ke4', dots:'d3 e3 f3 d4 f4 d5 e5 f5' } },
-    { k:'tap', fen:START, ans:['e1', 'e8'], glow:true, t:'Find the kings', s:'The kings are lit up. They are the tallest pieces, with a cross on top.', do:'Tap both kings.', no:'Tap one of the lit-up pieces.', why:'Those two pieces are what chess is all about.' },
-    { k:'stars', p:'Ke2', stars:['d3', 'e4'], glow:true, t:'Walk the king', s:'Your king is ready. Tap a glowing dot to step there.', do:'Walk the king to both stars.', why:'One step at a time. That\'s the king.' },
+    { k:'tap', fen:'8/8/8/8/8/8/8/8 w - - 0 1', ans:['e4'], glow:true, t:'Every square has a name', s:'Letter along the bottom, number up the side. The lit square is e4: column e, row 4.', do:'Tap e4.', no:'Find the lit square: column e, row 4.', why:'Now you can read any square. Coaches will say things like e4.' },
+    { k:'stars', p:'Pe2', stars:['e4'], glow:true, t:'The pawn', s:'The small one. You have 8. A pawn walks straight forward, and on its first move it may jump 2 squares.', do:'Move the pawn to the star.', why:'Pawns only go forward. They never step back.' },
+    { k:'stars', p:'Ra1', stars:['a6', 'f6'], glow:true, t:'The rook', s:'The castle tower. It slides straight up, down or sideways, as far as it likes.', do:'Reach both stars.', why:'Straight lines, any distance. That\'s the rook.' },
+    { k:'stars', p:'Bc1', stars:['f4', 'h6'], glow:true, t:'The bishop', s:'The one with the pointed hat. It slides on diagonals and always stays on one colour.', do:'Reach both stars.', why:'Diagonals only. That\'s the bishop.' },
+    { k:'stars', p:'Nb1', stars:['c3', 'd5'], glow:true, t:'The knight', s:'The horse. It jumps in an L: 2 squares one way, then 1 to the side. It can jump over pieces.', do:'Reach both stars.', why:'The L jump. Nothing else moves like it.' },
+    { k:'stars', p:'Qd1', stars:['d5', 'h5'], glow:true, t:'The queen', s:'Your strongest piece. She moves like a rook and a bishop together: straight or diagonal, any distance.', do:'Reach both stars.', why:'Straight or diagonal. Don\'t lose her.' },
+    { k:'stars', p:'Ke2', stars:['d3', 'e4'], glow:true, t:'The king', s:'The tall one with the cross. He steps 1 square any way. Trap the other king and you win.', do:'Walk the king to both stars.', why:'One step at a time. Keep him safe.' },
+    { k:'tap', fen:START, ans:['d2', 'e2'], glow:true, t:'Ready to play', s:'Here\'s your whole army. Most games start by moving one of the two middle pawns forward.', do:'Tap the two middle pawns.', no:'Tap one of the lit-up pawns.', why:'You know every piece now. Time to play Carla.' },
   ],
   mo: [
     { k:'look', t:'The rook', s:'The rook moves in straight lines, up, down or sideways, as far as it likes. It\'s worth 5 pawns.', d:{ p:'Rd4', dots:'d1 d2 d3 d5 d6 d7 d8 a4 b4 c4 e4 f4 g4 h4' } },
