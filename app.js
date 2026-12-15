@@ -489,9 +489,9 @@ function engine(){
 
 /* ---------------- routing ---------------- */
 const cur = { tab:'home', cleanup:null };
-const TABS = [['home','Play','play'],['coaches','Rivals','swordsbold'],['train','Learn','train'],['versus','Friends','versus'],['board','Scores','trophy']];
+const TABS = [['home','Home','home'],['coaches','Rivals','play'],['train','Learn','train'],['versus','Versus','versus'],['board','Scores','trophy']];
 // with the 3D world on, home already lists every league and rival, so the Ladder tab is left out
-const tabsNow = () => TABS.filter(t => !(use3d() && t[0] === 'coaches')).map(t => t[0] === 'home' && !use3d() ? ['home','Home','home'] : t);
+const tabsNow = () => TABS.filter(t => t[0] !== 'board' && !(use3d() && t[0] === 'coaches')); // scores live behind the fist now
 function paintTabs(){ $('#tabs').innerHTML = tabsNow().map(([id,l,ic]) => `<button data-tab="${id}" ${cur.tab===id?'aria-current="page"':''}>${A.icon(ic)}${l}</button>`).join(''); }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) route(b.dataset.tab); });
 $('#gearBtn').innerHTML = A.icon('gearbold'); $('#gearBtn').onclick = () => settingsSheet();
@@ -1351,21 +1351,23 @@ function cBoard(ch){ const pos = {}; for (const row of ch.board()) for (const x 
 function cDests(ch, sq){ return ch.moves({ square: sq, verbose: true }).map(m => m.to); }
 function cGuarded(ch){ const out = []; for (let r = 1; r <= 8; r++) for (const f of FILES){ const sq = f + r; if (ch.isAttacked(sq, 'b') && !(ch.get(sq) && ch.get(sq).color === 'b')) out.push(sq); } return out; }
 // fewest moves to collect every star (black stands still, so this is a small search)
-function cPar(step){
-  const ch0 = cChess(step.p), stars = step.stars || [];
+function cPar(step){ return cRoute(cChess(step.p), step.stars || [], step.safe).d; }
+// the shortest way to collect every star from here: how many moves, and the first one
+function cRoute(ch0, stars, safe){
   const key = (ch, left) => ch.fen().split(' ')[0] + '|' + left.join(',');
-  let frontier = [[ch0, stars]], seen = new Set([key(ch0, stars)]);
+  let frontier = [[ch0, stars, null]], seen = new Set([key(ch0, stars)]);
   for (let d = 1; d <= 12; d++){
     const next = [];
-    for (const [ch, left] of frontier) for (const m of ch.moves({ verbose: true })){
-      if (step.safe && m.piece !== 'k'){ const t = cChess(ch.fen()); t.move(m); if (t.isAttacked(m.to, 'b')) continue; }
+    for (const [ch, left, first] of frontier) for (const m of ch.moves({ verbose: true })){
+      if (safe && m.piece !== 'k'){ const t = cChess(ch.fen()); t.move(m); if (t.isAttacked(m.to, 'b')) continue; }
       const t = cChess(ch.fen()); t.move(m.promotion ? { from: m.from, to: m.to, promotion: 'q' } : m);
-      const l2 = left.filter(s => s !== m.to); if (!l2.length) return d;
-      const w = cTurn(t, 'w'), k = key(w, l2); if (seen.has(k)) continue; seen.add(k); next.push([w, l2]);
+      const f = first || { from: m.from, to: m.to };
+      const l2 = left.filter(s => s !== m.to); if (!l2.length) return { d, first: f };
+      const w = cTurn(t, 'w'), k = key(w, l2); if (seen.has(k)) continue; seen.add(k); next.push([w, l2, f]);
     }
     frontier = next; if (!frontier.length) break;
   }
-  return 99;
+  return { d: 99, first: null };
 }
 // the coach's side in a mini-game: a short look-ahead with a simple score
 function miniScore(ch, goal){
@@ -1421,7 +1423,8 @@ function courseView(id, at){
     const nextBtn = (label) => { const b = document.createElement('button'); b.className = 'btn pink grow'; b.id = 'lsNext'; b.textContent = label || (i < C.length - 1 ? 'Next' : 'Finish'); b.onclick = () => { SND.tap && SND.tap(); go(i + 1); }; $('#lsBtns').appendChild(b); };
     const restart = () => { const b = document.createElement('button'); b.className = 'btn ghost sm'; b.id = 'lsRe'; b.textContent = 'Start over'; b.onclick = () => show(); $('#lsBtns').prepend(b); };
     const score = (got) => { rec.st[i] = Math.max(rec.st[i] || 0, got); save(); };
-    const won = (got, why) => { score(got); confetti(); SND.good(); say(got === 3 ? pick(['Perfect.', 'Flawless.', 'Three stars.']) : got === 2 ? 'Done. Two stars.' : 'Done.', why || '', ''); cnt(`<b class="cst">${'★'.repeat(got)}${'☆'.repeat(3 - got)}</b>`); btns(''); restart(); nextBtn(); };
+    const won = (got, why) => { score(got); confetti(); SND.good(); say(got === 3 ? pick(['Perfect.', 'Flawless.', 'Three stars.']) : got === 2 ? 'Done. Two stars.' : 'Done.', why || '', ''); cnt(`<b class="cst">${'★'.repeat(got)}${'☆'.repeat(3 - got)}</b>`); btns(''); restart(); nextBtn();
+      const me = st; setTimeout(() => { if (COURSE_ACT && COURSE_ACT.step === me && COURSE_ACT.i === i && $('#lsNext') && !document.hidden) $('#lsNext').click(); }, 2200); };
     speak(c, st.t + '. ' + (st.s || ''));
     COURSE_ACT = { step: st, i, next: () => $('#lsNext') && $('#lsNext').click() };
     const mk = (o) => (COURSE_ACT.board = new Board($('#bw'), Object.assign({ coach: id, faceClear: true, autoSel: true, orient: 'w', promo: true, movable: () => null, dests: () => [], onMove: () => {}, labelHot: [] }, o)));
@@ -1438,17 +1441,22 @@ function courseView(id, at){
       let ch = cChess(st.p), left = [...st.stars], moves = 0; const par = st.par || cPar(st);
       const guard = st.safe ? cGuarded(ch) : [];
       const marks = (last) => { const m = {}; guard.forEach(s => { if (!(ch.get(s) && ch.get(s).color === 'w')) m[s] = 'bad'; }); if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } return m; };
-      const paint = (last) => { const g = moves ? [] : glowOf(ch); board.set(cBoard(ch), { stars: left.filter(s => !(ch.get(s) && ch.get(s).color === 'b')), labels: left, marks: lit(marks(last), g), glow: g, last, animate: !!last }); };
-      const status = () => cnt(left.length ? `Stars left: <b>${left.join(', ')}</b> · Moves ${moves} · Best ${par}` : `Moves ${moves} · Best ${par}`);
+      // wander off the short way and the next square to go to lights up, so nobody gets lost
+      let guide = null, need = cRoute(ch, left, st.safe).d;
+      const paint = (last) => { const g = guide ? [guide.from] : moves ? [] : glowOf(ch); const m = lit(marks(last), g); if (guide) m[guide.to] = 'goal'; board.set(cBoard(ch), { stars: left.filter(s => !(ch.get(s) && ch.get(s).color === 'b')), labels: left, marks: m, glow: g, last, animate: !!last }); };
+      const status = () => cnt(left.length ? `Stars left: <b>${left.join(', ')}</b> · Moves ${moves}` : `Moves ${moves}`);
       const board = mk({ movable: () => left.length ? 'w' : null, dests: (s) => cDests(ch, s), onMove: (f, t, pr) => {
         const m = ch.moves({ square: f, verbose: true }).find(x => x.to === t); if (!m) return paint();
         if (st.safe && m.piece !== 'k'){ const tst = cChess(ch.fen()); tst.move({ from: f, to: t, promotion: pr || 'q' }); if (tst.isAttacked(t, 'b')){ SND.bad ? SND.bad() : SND.move(); say('That square is guarded.', `A black piece could take you on ${t}. Pick a square with no red.`, esc(st.do)); return paint(); } }
         ch.move({ from: f, to: t, promotion: pr || 'q' }); ch = cTurn(ch, 'w'); moves++;
         const hit = left.includes(t) || !!m.captured; left = left.filter(s => s !== t);
         hit ? SND.good() : SND.move();
-        if (m.captured && st.taunt) say(esc(pick(st.taunt)), '', esc(st.do));
+        const r = left.length ? cRoute(ch, left, st.safe) : { d: 0, first: null };
+        guide = left.length && !hit && r.d >= need ? r.first : guide && r.first && left.length ? r.first : null; need = r.d;
+        if (guide) say('This way is shorter.', `Go to the lit square, ${guide.to}.`, esc(st.do));
+        else if (m.captured && st.taunt) say(esc(pick(st.taunt)), '', esc(st.do));
         status(); paint({ from: f, to: t });
-        if (!left.length){ const got = moves <= par ? 3 : moves <= par + 2 ? 2 : 1; won(got, got < 3 ? `You did it in ${moves}. It can be done in ${par}. Start over to try for 3 stars.` : esc(st.why || '')); }
+        if (!left.length){ const got = moves <= par ? 3 : moves <= par + 2 ? 2 : 1; won(got, got < 3 ? `${moves} moves. ${par} is perfect.` : esc(st.why || '')); }
       } });
       COURSE_ACT.move = (f, t, pr) => board.o.onMove(f, t, pr);
       say(esc(st.t), esc(st.s), esc(st.do)); status(); paint(); restart(); return;

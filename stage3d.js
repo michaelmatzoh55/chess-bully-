@@ -874,11 +874,22 @@ class Board3D {
     if (hb){ const f = Math.floor(hb.point.x + 4), k = Math.floor(4 - hb.point.z); if (f >= 0 && f < 8 && k >= 0 && k < 8) plane = FILES[f] + (k + 1); }
     // a floating star sits above its square, so tapping the star counts as tapping that square
     const st = rc.intersectObjects(w.extras.children.filter(o => o.userData.star && o.userData.sq), false)[0];
+    const ground = plane;
     if (st) plane = st.object.userData.sq;
+    // a finger near a star counts as on it: the star and the square under it are one big target
+    else {
+      const px = (v) => { v.project(w.cam); return [(v.x + 1) / 2 * rect.width + rect.left, (1 - v.y) / 2 * rect.height + rect.top]; };
+      let best = 38;
+      for (const o of w.extras.children){ if (!o.userData.star || !o.userData.sq) continue;
+        const [a, b] = px(o.position.clone()), [c, d] = px(new T.Vector3(o.position.x, 0, o.position.z));
+        const ex = c - a, ey = d - b, L = ex * ex + ey * ey || 1, k = Math.max(0, Math.min(1, ((e.clientX - a) * ex + (e.clientY - b) * ey) / L));
+        const dist = Math.hypot(e.clientX - (a + ex * k), e.clientY - (b + ey * k));
+        if (dist < best){ best = dist; plane = o.userData.sq; } }
+    }
     const hitSq = [];
     for (const hp of rc.intersectObjects(w.pieces.children, true)){ if (hp.object.userData.nopick) continue; let o = hp.object; while (o && !o.userData.sq) o = o.parent; if (o && !hitSq.includes(o.userData.sq)) hitSq.push(o.userData.sq); }
     piece = hitSq[0] || null;
-    return { piece, plane, all: hitSq };
+    return { piece, plane, ground, all: hitSq };
   }
   squareAt(e){ const h = this.squaresAt(e); return h.piece || h.plane; }
   tap(e){
@@ -899,6 +910,7 @@ class Board3D {
     const behind = h.piece && h.plane && h.piece !== h.plane && Math.abs(h.plane.charCodeAt(0) - h.piece.charCodeAt(0)) <= 1 && [1, 2].includes((+h.plane[1] - +h.piece[1]) * (this.o.orient === 'b' ? -1 : 1));
     if (this.sel && behind && !own(h.piece) && ds.includes(h.piece)){ this.tryMove(this.sel, h.piece); return; }
     if (this.sel && h.plane && h.plane !== this.sel && ds.includes(h.plane)){ this.tryMove(this.sel, h.plane); return; }
+    if (this.sel && h.ground && h.ground !== h.plane && h.ground !== this.sel && ds.includes(h.ground)){ this.tryMove(this.sel, h.ground); return; }
     if (this.sel && h.piece && h.piece !== this.sel && ds.includes(h.piece)){ this.tryMove(this.sel, h.piece); return; }
     // the piece you can take may hide behind another one: anything the finger's line passes through still counts
     const through = this.sel && !own(h.piece) && (h.all || []).find(q => q !== this.sel && ds.includes(q));
@@ -949,7 +961,7 @@ class Board3D {
   mood(m, ms){ const r = this.isActive() && W.rival && W.rival.userData.rival; if (!r) return; setRivalMood(r, m || 'idle'); r.until = m && m !== 'idle' ? performance.now() + (ms || 1500) : 0; }
   frame(t){
     for (const [sq, g] of Object.entries(this.meshes)){ if (!g.userData.moving){ const want = sq === this.sel ? .3 : this.glow && this.glow.includes(sq) ? .17 + Math.sin(t / 220) * .11 : 0; g.position.y += (want - g.position.y) * .25; } }
-    W.extras.children.forEach((s, i) => { if (s.userData.star){ s.rotation.y = t / 600 + i; s.position.y = .6 + Math.sin(t / 400 + i) * .08; } if (s.userData.pulse) s.material.opacity = .4 + Math.sin(t / 180) * .25; });
+    W.extras.children.forEach((s, i) => { if (s.userData.star){ s.rotation.y = t / 600 + i; s.position.y = .4 + Math.sin(t / 400 + i) * .05; } if (s.userData.pulse) s.material.opacity = .4 + Math.sin(t / 180) * .25; });
     // a living camera: you breathe, so the view does too
     const v = W.view, tt = t / 1000;
     if (this.flying){
@@ -1062,7 +1074,7 @@ class Board3D {
     if (this.stars.length){
       const ss = new T.Shape(); for (let i = 0; i < 10; i++){ const r = i % 2 ? .13 : .3, a = i / 10 * Math.PI * 2 + Math.PI / 2; i ? ss.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ss.moveTo(Math.cos(a) * r, Math.sin(a) * r); } ss.closePath();
       const sg = new T.ExtrudeGeometry(ss, { depth: .08, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2 }); sg.center();
-      for (const sq of this.stars){ const m = new T.Mesh(sg, mm.gold); const [x, z] = sqXZ(sq); m.position.set(x, .6, z); m.castShadow = true; m.userData.star = true; m.userData.sq = sq; w.extras.add(m);
+      for (const sq of this.stars){ const m = new T.Mesh(sg, mm.gold); const [x, z] = sqXZ(sq); m.position.set(x, .4, z); m.castShadow = true; m.userData.star = true; m.userData.sq = sq; w.extras.add(m);
         const g = new T.Mesh(new T.CircleGeometry(.4, 32), new T.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: .45, depthWrite: false })); g.rotation.x = -Math.PI / 2; g.position.set(x, .007, z); g.userData.pulse = true; w.extras.add(g); }
     }
   }
