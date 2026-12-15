@@ -621,6 +621,8 @@ body.imm #main:has(>.boardwrap.w3)>.lsfoot{gap:8px;align-items:center;padding:6p
 body.imm #main:has(>.boardwrap.w3)>.lsfoot{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:4px 2px}
 /* v73 on the 3D table the tap pill would sit on the board: its words go into the coach's tip instead */
 body.imm .taphint{display:none!important}
+/* v74: a nudge after a tap that does nothing sits just above the step counter, clear of the coach's note */
+.toast.nudge{top:auto;bottom:calc(118px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body class="intro">

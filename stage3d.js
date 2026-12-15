@@ -598,7 +598,7 @@ let W = null;
 function world(){
   if (W) return W;
   const r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  r.setPixelRatio(Math.min(2, self.devicePixelRatio || 1));
+  const pr0 = Math.min(2, self.devicePixelRatio || 1); r.setPixelRatio(pr0);
   r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1;
   r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene();
@@ -633,15 +633,20 @@ function world(){
   }
   const marks = new T.Group(), arrows = new T.Group(), pieces = new T.Group(), extras = new T.Group(); board.add(marks, arrows, pieces, extras);
   const hit = new T.Mesh(new T.PlaneGeometry(8, 8), new T.MeshBasicMaterial({ visible: false })); hit.rotation.x = -Math.PI / 2; hit.position.y = .01; board.add(hit);
-  W = { r, scene, cam, pm, studio, sky, bgs: {}, sun, fill, tableG, board, glyph, marks, arrows, pieces, extras, hit, envs: {}, place: null, prop: null, fx: null, steam: [], active: null, tweens: [], last: performance.now(), view: { theta: 0, phi: .86, zoom: 1 }, side: 0 };
+  W = { r, scene, cam, pm, studio, sky, bgs: {}, sun, fill, tableG, board, glyph, marks, arrows, pieces, extras, hit, envs: {}, place: null, prop: null, fx: null, steam: [], active: null, tweens: [], last: performance.now(), view: { theta: 0, phi: .86, zoom: 1 }, side: 0, perf: { n: 0, sum: 0, warm: 0, pr: pr0 } };
   const loop = (t) => {
     requestAnimationFrame(loop);
     const a = W.active;
     if (!a || !a.host.isConnected || document.hidden){ if (a && !a.host.isConnected && Sound.cur) Sound.fadeOut(); return; }
     if (a.o.backdrop && W.holdUntil > t){ W.last = t; return; } // the page is scrolling: keep the last frame, no repaint
-    const dt = Math.min(.05, (t - W.last) / 1000); W.last = t;
+    const gap = t - W.last, dt = Math.min(.05, gap / 1000); W.last = t;
     tick(t, dt); a.frame(t, dt);
     r.render(scene, cam);
+    // a phone that can't keep up draws fewer pixels and softer shadows, so taps never wait on the picture
+    const q = W.perf; if (gap > 0 && gap < 250){ q.n++; q.sum += gap; }
+    if (q.n >= 90){ const avg = q.sum / q.n; q.n = 0; q.sum = 0;
+      if (q.warm++ >= 1 && avg > 24 && q.pr > 1){ q.pr = Math.max(1, q.pr - .25); r.setPixelRatio(q.pr);
+        if (sun.shadow.mapSize.x > 1024){ sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } } } }
   };
   requestAnimationFrame(loop);
   const hold = () => { W.holdUntil = performance.now() + 240; };
@@ -920,9 +925,11 @@ class Board3D {
     const live = (sq) => own(sq) && this.o.dests(sq).length;
     const pick = own(h.piece) && own(h.plane) && h.piece !== h.plane ? (live(h.piece) || !live(h.plane) ? h.piece : h.plane) : own(h.piece) ? h.piece : own(h.plane) ? h.plane : null;
     if (pick){ this.sel = this.sel === pick && !this.o.autoSel ? null : pick; this.render3d(false); this.o.onSelect && this.o.onSelect(this.sel); return; }
-    if (this.sel && this.o.autoSel && this.sel === this.autoPick()) return;
+    const miss = h.plane || h.ground || h.piece, had = this.sel;
+    if (this.sel && this.o.autoSel && this.sel === this.autoPick()){ this.o.onMiss && this.o.onMiss(miss, had); return; }
     if (this.sel){ this.sel = null; this.render3d(false); this.o.onSelect && this.o.onSelect(null); }
     else if (h.piece || h.plane) this.o.onSelect && this.o.onSelect(null, 'notYours');
+    this.o.onMiss && this.o.onMiss(miss, had);
   }
   async tryMove(from, to){
     const p = this.pos[from]; this.sel = null;
@@ -961,6 +968,7 @@ class Board3D {
   mood(m, ms){ const r = this.isActive() && W.rival && W.rival.userData.rival; if (!r) return; setRivalMood(r, m || 'idle'); r.until = m && m !== 'idle' ? performance.now() + (ms || 1500) : 0; }
   frame(t){
     for (const [sq, g] of Object.entries(this.meshes)){ if (!g.userData.moving){ const want = sq === this.sel ? .3 : this.glow && this.glow.includes(sq) ? .17 + Math.sin(t / 220) * .11 : 0; g.position.y += (want - g.position.y) * .25; } }
+    mats().mark.goal.opacity = .5 + Math.sin(t / 200) * .3; // the square to go to next breathes, so it's easy to spot
     W.extras.children.forEach((s, i) => { if (s.userData.star){ s.rotation.y = t / 600 + i; s.position.y = .4 + Math.sin(t / 400 + i) * .05; } if (s.userData.pulse) s.material.opacity = .4 + Math.sin(t / 180) * .25; });
     // a living camera: you breathe, so the view does too
     const v = W.view, tt = t / 1000;
@@ -975,7 +983,7 @@ class Board3D {
     }
     if (this.o.backdrop){ v.theta = W.side + tt * BACK_SPIN; v.phi = this.homePhi(); this.placeCamera(); return; }
     if (this.o.preview){ v.theta = W.side + Math.sin(tt / 7) * .5; this.placeCamera(); }
-    else if (this.fit){ const c = W.cam; this.placeCamera(); c.rotateX(Math.sin(tt * .5) * .0035); c.rotateY(Math.sin(tt * .37) * .004); c.updateMatrixWorld(); }
+    else if (this.fit && !(this.o.faceClear || this.o.lockView)){ const c = W.cam; this.placeCamera(); c.rotateX(Math.sin(tt * .5) * .0035); c.rotateY(Math.sin(tt * .37) * .004); c.updateMatrixWorld(); }
   }
   capSlot(color, i){
     // pieces you take line up on the far right of the table, pieces you lose on the far left

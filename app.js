@@ -272,6 +272,7 @@ const SND = {
 };
 
 /* ---------------- UI helpers ---------------- */
+function nudge(msg){ document.querySelectorAll('.toast.nudge').forEach(t => t.remove()); toast(msg, 'nudge'); }
 function toast(msg, cls=''){ const t = document.createElement('div'); t.className = 'toast ' + cls; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2300); }
 function confetti(){
   const c = document.createElement('div'); c.className = 'confetti';
@@ -377,7 +378,7 @@ class Board2D {
       this.sel = sq; this.draw(null);
       this.drag = { sq, x:e.clientX, y:e.clientY, el: $(`[data-p="${sq}"]`, this.pcs), moved:false };
       try { this.bd.setPointerCapture(e.pointerId); } catch(_){}
-    } else if (this.sel && !(this.o.autoSel && this.sel === this.autoPick())){ this.sel = null; this.draw(null); }
+    } else { const had = this.sel; if (this.sel && !(this.o.autoSel && this.sel === this.autoPick())){ this.sel = null; this.draw(null); } this.o.onMiss && this.o.onMiss(sq, had); }
   }
   moveP(e){
     const d = this.drag; if (!d || !d.el) return;
@@ -1353,14 +1354,57 @@ function cBoard(ch){ const pos = {}; for (const row of ch.board()) for (const x 
 function cDests(ch, sq){ return ch.moves({ square: sq, verbose: true }).map(m => m.to); }
 function cGuarded(ch){ const out = []; for (let r = 1; r <= 8; r++) for (const f of FILES){ const sq = f + r; if (ch.isAttacked(sq, 'b') && !(ch.get(sq) && ch.get(sq).color === 'b')) out.push(sq); } return out; }
 // fewest moves to collect every star (black stands still, so this is a small search)
-function cPar(step){ return cRoute(cChess(step.p), step.stars || [], step.safe).d; }
-// the shortest way to collect every star from here: how many moves, and the first one
-function cRoute(ch0, stars, safe){
+function cPar(step){ return cRoute(cChess(step.p), step.stars || [], step.safe, step.mover).d; }
+// the shortest way to collect every star from here: how many moves, and the first one.
+// A fast search of its own (only White moves, Black stands still and can be taken), so a phone never stalls on it
+const SQI = (s) => FILES.indexOf(s[0]) + 8 * (+s[1] - 1), SQN = (i) => FILES[i & 7] + ((i >> 3) + 1);
+const CSLIDE = { r: [[1,0],[-1,0],[0,1],[0,-1]], b: [[1,1],[1,-1],[-1,1],[-1,-1]] };
+const CSTEP = { n: [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]], k: [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]] };
+function cGen(ws, bs, mover){
+  const occ = new Set(ws.map(x => x[1])), out = [], on = (f, r) => f >= 0 && f < 8 && r >= 0 && r < 8;
+  ws.forEach(([t, i], k) => {
+    if (mover && !mover.includes(t)) return;
+    const f = i & 7, r = i >> 3, add = (ff, rr) => { const j = ff + 8 * rr; if (occ.has(j)) return false; out.push([k, j]); return !bs.has(j); };
+    if (t === 'p'){ const j = i + 8; if (r < 7 && !occ.has(j) && !bs.has(j)){ out.push([k, j]); if (r === 1 && !occ.has(j + 8) && !bs.has(j + 8)) out.push([k, j + 8]); }
+      for (const df of [-1, 1]) if (on(f + df, r + 1) && bs.has(i + 8 + df)) out.push([k, i + 8 + df]); return; }
+    const dirs = t === 'r' ? CSLIDE.r : t === 'b' ? CSLIDE.b : t === 'q' ? CSLIDE.r.concat(CSLIDE.b) : null;
+    if (dirs){ for (const [df, dr] of dirs){ let ff = f + df, rr = r + dr; while (on(ff, rr) && add(ff, rr)){ ff += df; rr += dr; } } return; }
+    for (const [df, dr] of CSTEP[t] || []) if (on(f + df, r + dr)) add(f + df, r + dr);
+  });
+  return out;
+}
+function cRoute(ch0, stars, safe, mover){
+  const list = Object.entries(cBoard(ch0));
+  if (safe || (list.some(([, x]) => x.color === 'w' && x.type === 'k') && list.some(([, x]) => x.color === 'b'))) return cRouteSlow(ch0, stars, safe, mover);
+  const ws0 = list.filter(([, x]) => x.color === 'w').map(([s, x]) => [x.type, SQI(s)]), bs0 = new Set(list.filter(([, x]) => x.color === 'b').map(([s]) => SQI(s)));
+  const key = (ws, bs, left) => ws.map(x => x[0] + x[1]).sort().join() + '|' + [...bs].sort((a, b) => a - b).join() + '|' + left.join();
+  // every state keeps all the first moves that reach it on a shortest way, so the guide can pick the friendliest one
+  let fr = [[ws0, bs0, stars, null]]; const seen = new Set([key(ws0, bs0, stars)]);
+  for (let d = 1; d <= 12; d++){
+    const nx = new Map(), done = [];
+    for (const [ws, bs, left, firsts] of fr) for (const [k, j] of cGen(ws, bs, mover)){
+      const to = SQN(j), fs = firsts || [{ from: SQN(ws[k][1]), to }];
+      const l2 = left.filter(s => s !== to);
+      if (!l2.length){ for (const f of fs) if (!done.some(g => g.from === f.from && g.to === f.to)) done.push(f); continue; }
+      const w2 = ws.map((x, n) => n === k ? [x[0] === 'p' && j >= 56 ? 'q' : x[0], j] : x);
+      let b2 = bs; if (bs.has(j)){ b2 = new Set(bs); b2.delete(j); }
+      const kk = key(w2, b2, l2);
+      if (nx.has(kk)){ const st = nx.get(kk)[3]; for (const f of fs) if (!st.some(g => g.from === f.from && g.to === f.to)) st.push(f); continue; }
+      if (seen.has(kk)) continue; seen.add(kk); nx.set(kk, [w2, b2, l2, fs.slice()]);
+    }
+    if (done.length) return { d, first: done[0], firsts: done };
+    fr = [...nx.values()]; if (!fr.length) break;
+  }
+  return { d: 99, first: null, firsts: [] };
+}
+// the same search with the full rules (kings that can't walk into check, guarded squares)
+function cRouteSlow(ch0, stars, safe, mover){
   const key = (ch, left) => ch.fen().split(' ')[0] + '|' + left.join(',');
   let frontier = [[ch0, stars, null]], seen = new Set([key(ch0, stars)]);
   for (let d = 1; d <= 12; d++){
     const next = [];
     for (const [ch, left, first] of frontier) for (const m of ch.moves({ verbose: true })){
+      if (mover && !mover.includes(m.piece)) continue;
       if (safe && m.piece !== 'k'){ const t = cChess(ch.fen()); t.move(m); if (t.isAttacked(m.to, 'b')) continue; }
       const t = cChess(ch.fen()); t.move(m.promotion ? { from: m.from, to: m.to, promotion: 'q' } : m);
       const f = first || { from: m.from, to: m.to };
@@ -1371,6 +1415,28 @@ function cRoute(ch0, stars, safe){
   }
   return { d: 99, first: null };
 }
+// the next square to show a lost beginner: a move on the shortest way, and of those the one that heads toward a star
+// (never a step back when a step forward is just as short)
+function cGuide(ch, left, safe, mover, back){
+  const base = cRoute(ch, left, safe, mover); if (!base.first || base.d >= 99) return base;
+  const near = (sq) => left.includes(sq) ? -1 : Math.min(...left.map(s => Math.max(Math.abs(s.charCodeAt(0) - sq.charCodeAt(0)), Math.abs(+s[1] - +sq[1]))));
+  let firsts = base.firsts;
+  if (!firsts){ // the full-rules search: try each move
+    firsts = [];
+    for (const m of ch.moves({ verbose: true })){
+      if (mover && !mover.includes(m.piece)) continue;
+      const t = cChess(ch.fen()); t.move(m.promotion ? { from: m.from, to: m.to, promotion: 'q' } : m);
+      if (safe && m.piece !== 'k' && t.isAttacked(m.to, 'b')) continue;
+      const l2 = left.filter(s => s !== m.to), d = l2.length ? 1 + cRouteSlow(cTurn(t, 'w'), l2, safe, mover).d : 1;
+      if (d === base.d) firsts.push({ from: m.from, to: m.to });
+    }
+  }
+  // closest to a star first; then never straight back to where the piece just came from; then closest to all the stars
+  const all = (sq) => left.reduce((a, s) => a + Math.max(Math.abs(s.charCodeAt(0) - sq.charCodeAt(0)), Math.abs(+s[1] - +sq[1])), 0);
+  let best = null; for (const f of firsts){ const sc = near(f.to) + (f.to === back ? .5 : 0) + all(f.to) * .01; if (!best || sc < best.sc) best = { sc, f }; }
+  return { d: base.d, first: best ? best.f : base.first };
+}
+
 // the coach's side in a mini-game: a short look-ahead with a simple score
 function miniScore(ch, goal){
   let s = 0, wp = 0, bp = 0;
@@ -1429,7 +1495,10 @@ function courseView(id, at){
       const me = st; setTimeout(() => { if (COURSE_ACT && COURSE_ACT.step === me && COURSE_ACT.i === i && $('#lsNext') && !document.hidden) $('#lsNext').click(); }, 2200); };
     speak(c, st.t + '. ' + (st.s || ''));
     COURSE_ACT = { step: st, i, next: () => $('#lsNext') && $('#lsNext').click() };
-    const mk = (o) => (COURSE_ACT.board = new Board($('#bw'), Object.assign({ coach: id, faceClear: true, autoSel: true, orient: 'w', promo: true, movable: () => null, dests: () => [], onMove: () => {}, labelHot: [] }, o)));
+    // a tap that does nothing still gets an answer, so the board never feels stuck
+    const onMiss = (sq, sel) => { const b = COURSE_ACT.board, p = sel && b && b.pos[sel]; if (!sq || !b || !b.o.movable()) return;
+      nudge(p ? `The ${E.NAMES[p.type]} can't go to ${sq}. Tap a dot.` : 'Tap one of your white pieces first.'); };
+    const mk = (o) => (COURSE_ACT.board = new Board($('#bw'), Object.assign({ coach: id, faceClear: true, autoSel: true, orient: 'w', promo: true, movable: () => null, dests: () => [], onMove: () => {}, onMiss, labelHot: [] }, o)));
     const glowOf = (ch, list) => Array.isArray(st.glow) ? st.glow : st.glow ? (list || Object.keys(cBoard(ch)).filter(s => ch.get(s).color === 'w')) : [];
     const lit = (m, g) => { g.forEach(s => { if (!m[s]) m[s] = 'goal'; }); return m; };
 
@@ -1440,23 +1509,28 @@ function courseView(id, at){
     }
 
     if (st.k === 'stars'){
-      let ch = cChess(st.p), left = [...st.stars], moves = 0; const par = st.par || cPar(st);
+      let ch = cChess(st.p), left = [...st.stars], moves = 0; const start = cRoute(ch, left, st.safe, st.mover), par = st.par || start.d;
       const guard = st.safe ? cGuarded(ch) : [];
+      const can = (s) => { const x = ch.get(s); return !st.mover || (x && st.mover.includes(x.type)); };
       const marks = (last) => { const m = {}; guard.forEach(s => { if (!(ch.get(s) && ch.get(s).color === 'w')) m[s] = 'bad'; }); if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } return m; };
       // wander off the short way and the next square to go to lights up, so nobody gets lost
-      let guide = null, need = cRoute(ch, left, st.safe).d;
+      let guide = null, need = start.d;
       const paint = (last) => { const g = guide ? [guide.from] : moves ? [] : glowOf(ch); const m = lit(marks(last), g); if (guide) m[guide.to] = 'goal'; board.set(cBoard(ch), { stars: left.filter(s => !(ch.get(s) && ch.get(s).color === 'b')), labels: left, marks: m, glow: g, last, animate: !!last }); };
       const status = () => cnt(left.length ? `Stars left: <b>${left.join(', ')}</b> · Moves ${moves}` : `Moves ${moves}`);
-      const board = mk({ movable: () => left.length ? 'w' : null, dests: (s) => cDests(ch, s), onMove: (f, t, pr) => {
-        const m = ch.moves({ square: f, verbose: true }).find(x => x.to === t); if (!m) return paint();
+      const where = () => left.length === 1 ? `Now get to the star on ${left[0]}.` : `Now get to the stars on ${left.join(' and ')}.`;
+      const board = mk({ movable: () => left.length ? 'w' : null, dests: (s) => can(s) ? cDests(ch, s) : [], onMove: (f, t, pr) => {
+        const m = ch.moves({ square: f, verbose: true }).find(x => x.to === t); if (!m || !can(f)) return paint();
         if (st.safe && m.piece !== 'k'){ const tst = cChess(ch.fen()); tst.move({ from: f, to: t, promotion: pr || 'q' }); if (tst.isAttacked(t, 'b')){ SND.bad ? SND.bad() : SND.move(); say('That square is guarded.', `A black piece could take you on ${t}. Pick a square with no red.`, esc(st.do)); return paint(); } }
         ch.move({ from: f, to: t, promotion: pr || 'q' }); ch = cTurn(ch, 'w'); moves++;
         const hit = left.includes(t) || !!m.captured; left = left.filter(s => s !== t);
         hit ? SND.good() : SND.move();
-        const r = left.length ? cRoute(ch, left, st.safe) : { d: 0, first: null };
-        guide = left.length && !hit && r.d >= need ? r.first : guide && r.first && left.length ? r.first : null; need = r.d;
-        if (guide) say('This way is shorter.', `Go to the lit square, ${guide.to}.`, esc(st.do));
-        else if (m.captured && st.taunt) say(esc(pick(st.taunt)), '', esc(st.do));
+        const r = left.length ? cGuide(ch, left, st.safe, st.mover, f) : { d: 0, first: null };
+        const off = left.length && !hit && r.d >= need;
+        guide = left.length && (off || guide) ? r.first : null; need = r.d;
+        // one plain line after every move: what happened, and the one thing to do next
+        if (off) say('That move didn\'t get you closer.', '', `Move to the glowing square, ${guide.to}.`);
+        else if (guide) say('Good.', '', `Now move to the glowing square, ${guide.to}.`);
+        else if (left.length) say(hit ? (m.captured && st.taunt ? esc(pick(st.taunt)) : pick(['Got it!', 'Yes!', 'Nice.'])) : 'Good move.', '', where());
         status(); paint({ from: f, to: t });
         if (!left.length){ const got = moves <= par ? 3 : moves <= par + 2 ? 2 : 1; won(got, got < 3 ? `${moves} moves. ${par} is perfect.` : esc(st.why || '')); }
       } });
