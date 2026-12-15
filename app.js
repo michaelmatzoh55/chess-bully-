@@ -515,7 +515,7 @@ function paintTabs(){ $('#tabs').innerHTML = tabsNow().map(([id,l,ic]) => `<butt
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) route(b.dataset.tab); });
 $('#gearBtn').innerHTML = A.icon('gearbold'); $('#gearBtn').onclick = () => settingsSheet();
 $('#streakChip').onclick = () => { SND.tap && SND.tap(); todaySheet(); };
-$('#respChip').onclick = () => { SND.tap && SND.tap(); route('board'); toast(`${S.respect.toLocaleString()} respect points. Here's where you rank.`); };
+$('#respChip').onclick = () => { SND.tap && SND.tap(); route('board'); };
 
 function route(tab, ...args){
   if (cur.cleanup){ try { cur.cleanup(); } catch(e){} cur.cleanup = null; }
@@ -688,7 +688,7 @@ VIEWS.home = () => {
   if ($('#champChip')) $('#champChip').onclick = () => toast('You beat The Kingmaker. You are the Champ.');
   // tap a circle for the full number
   if ($('#homeStreak')) $('#homeStreak').onclick = () => { SND.tap && SND.tap(); todaySheet(); };
-  if ($('#homeResp')) $('#homeResp').onclick = () => { SND.tap && SND.tap(); route('board'); toast(`${S.respect.toLocaleString()} respect points. Here's where you rank.`); };
+  if ($('#homeResp')) $('#homeResp').onclick = () => { SND.tap && SND.tap(); route('board'); };
   $$('#plStrip .plc[data-p]').forEach(b => b.onclick = () => { S.settings.place = b.dataset.p; save(); paint(); });
   $$('#colSeg button').forEach(b => b.onclick = () => { INTRO.color = b.dataset.v; $$('#colSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $('#introGear').onclick = () => settingsSheet();
@@ -2199,10 +2199,10 @@ VIEWS.board = () => {
       <div class="card"><h3>What the coaches remember</h3>${themes.length ? themes.map(([t,n]) => `<div class="quest"><span class="grow">${esc(E.THEME_NAMES[t] || t)}</span><b>${n}</b></div>`).join('') : '<p class="small mute">Nothing yet. Enjoy it while it lasts.</p>'}</div>`;
   } else {
     main.innerHTML = `<h1 style="margin:8px 0 4px">Scoreboard</h1>${tabs}
-      <div class="podium">${[1,0,2].map(i => top3[i] ? `<div>${face(top3[i])}${esc(top3[i].name)}<i style="height:${[90,64,48][i]}px">${i+1}</i></div>` : '').join('')}</div>
+      <div class="podium">${[1,0,2].map(i => top3[i] ? `<div>${face(top3[i])}${esc(top3[i].me ? 'You' : top3[i].name)}<i style="height:${[90,64,48][i]}px">${i+1}</i></div>` : '').join('')}</div>
       ${ahead ? `<div class="banner"><b>${(ahead.pts - rows[myRank].pts + 1).toLocaleString()} respect</b> to pass ${esc(ahead.name)}${boardTab === 'week' ? ' this week' : ''}.</div>` : myRank === 0 ? '<div class="banner"><b>You run this board.</b> For now.</div>' : ''}
-      <ol class="lb">${rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="rk">${i+1}</span>${r.coach ? av(r.coach, 'idle', 'sm') : `<div class="avw sm">${A.player(r.me ? '#c8102e' : '#3fb6ff')}</div>`}<span class="grow"><b>${esc(r.name)}</b>${r.me ? ' (you)' : ''}${r.coach ? '<br><span class="small mute">Coach</span>' : r.streak ? `<br><span class="small mute">${r.streak}-day streak</span>` : ''}</span><span class="pts">${(+r.pts).toLocaleString()}</span></li>`).join('')}</ol>
-      <p class="small mute">${CAP.db || SB.c ? 'Players who open Chess Bully show up here as they earn respect.' : 'Other players show up here when you are online.'} Week resets Monday.</p>`;
+      <p class="lbhead"><span>Player</span><span>${boardTab === 'week' ? 'Points this week' : 'All-time points'}</span></p><ol class="lb">${rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="rk">${i+1}</span>${r.coach ? av(r.coach, 'idle', 'sm') : `<div class="avw sm">${A.player(r.me ? '#c8102e' : '#3fb6ff')}</div>`}<span class="grow"><b>${esc(r.me ? 'You' : r.name)}</b>${r.coach ? '<br><span class="small mute">Coach</span>' : r.me && boardTab === 'week' ? `<br><span class="small mute">${(+S.respect).toLocaleString()} all time${r.streak ? ` · ${r.streak}-day streak` : ''}</span>` : r.streak ? `<br><span class="small mute">${r.streak}-day streak</span>` : ''}</span><span class="pts">${(+r.pts).toLocaleString()}</span></li>`).join('')}</ol>
+      <p class="small mute">${CAP.db || SB.c ? 'Players who open Chess Bully show up here as they earn respect.' : 'Other players show up here when you are online.'} Week resets Monday.</p><div class="navpad"></div>`;
   }
   $$('#bSeg button').forEach(b => b.onclick = () => { boardTab = b.dataset.b; VIEWS.board(); });
 };
