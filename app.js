@@ -2,6 +2,14 @@
 {
 const D = self.CB_DATA, A = self.CB_ART, E = self.CB_ENGINE;
 const $ = (s, r=document) => r.querySelector(s);
+// iPhone Safari's newer floating bar sits on top of the page, so the home screen keeps clear of it
+function barPad(){
+  const ua = navigator.userAgent || '', standalone = navigator.standalone || (self.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  const tall = Math.max(screen.width || 0, screen.height || 0), portrait = innerHeight > innerWidth;
+  const over = /iPhone|iPod/.test(ua) && !standalone && portrait && tall && tall - innerHeight < 120;
+  document.documentElement.style.setProperty('--bar-b', over ? '96px' : '0px');
+}
+barPad(); addEventListener('resize', barPad);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pick = (a) => a[Math.floor(Math.random()*a.length)];
@@ -610,7 +618,7 @@ VIEWS.home = () => {
   document.body.classList.add('intro');
   let lg = INTRO_LG.id && LEAGUE[INTRO_LG.id] && leagueOpen(LEAGUE[INTRO_LG.id]) ? LEAGUE[INTRO_LG.id] : leagueOf(coach);
   const rungCards = (l) => l.ids.map((id, i) => { const c = COACH[id], r = coachRec(id), lock = !r.unlocked;
-    return `<button class="cc rung${lock ? ' locked' : ''}${c.boss ? ' boss' : ''}${r.w ? ' beat' : ''}" data-c="${id}" aria-pressed="${id === coach}"><i class="rn">${c.boss ? '5 · BOSS' : i + 1}</i>${r.w ? `<i class="ok">✓</i>` : ''}${av(id, r.w ? 'mad' : 'idle', 'sm')}<b title="${esc(c.name)}">${esc(shortName(c))}</b>${lock ? `<span class="lv">${A.icon('lock')} Locked</span>` : c.lesson ? '' : `<span class="lv">${esc(levelWord(c.elo))} · ${c.elo}</span>`}</button>`; }).join('');
+    return `<button class="cc rung${lock ? ' locked' : ''}${c.boss ? ' boss' : ''}${r.w ? ' beat' : ''}" data-c="${id}" aria-pressed="${id === coach}"><i class="rn">${c.boss ? '5 · BOSS' : i + 1}</i>${r.w ? `<i class="ok">✓</i>` : ''}${av(id, r.w ? 'mad' : 'idle', 'sm')}<b title="${esc(c.name)}">${esc(shortName(c))}</b>${lock ? `<span class="lv">${A.icon('lock')} Locked</span>` : c.lesson ? '' : `<span class="lv" title="Rating ${c.elo}">${esc(levelWord(c.elo))}</span>`}</button>`; }).join('');
   // each league says who it's for until you've beaten someone there, then how far you've got
   const lgTabs = () => D.LEAGUES.map((l, i) => { const open = leagueOpen(l), n = leagueDone(l);
     return `<button data-lg="${l.id}" class="${open ? '' : 'locked'}${n === 5 ? ' done' : ''}" aria-pressed="${l.id === lg.id}" style="--lc:${l.color}"><b>${esc(l.short)}</b><small>${!open ? A.icon('lock') : n === 5 ? 'All 5 beaten' : n ? n + ' of 5 beaten' : esc(LEAGUE_SUB[i])}</small></button>`; }).join('');
@@ -618,7 +626,8 @@ VIEWS.home = () => {
   const startCards = D.LEAGUES.map((l, i) => `<button class="cc lvl lgpick" data-start="${l.id}" aria-pressed="false" style="--lc:${l.color}"><b>${esc(l.short)}</b><span class="lv">${esc(LEAGUE_SUB[i])}</span></button>`).join('');
   const levelCards = LEVELS.map(([k, t, sub]) => `<button class="cc lvl" data-l="${k}" aria-pressed="false"><b>${esc(t)}</b><span class="lv">${esc(sub)}</span></button>`).join('');
   const placeCards = `<button class="plc" data-p="auto" aria-pressed="${!pickedPlace()}"><img id="autoImg" alt="" src="places/${place()}.jpg"><i class="badge">Coach's spot</i><span id="autoName">${esc(P[CB_3D.COACH_PLACE[coach]] ? (P[CB_3D.COACH_PLACE[coach]].short || P[CB_3D.COACH_PLACE[coach]].label) : 'Their own place')}</span></button>` +
-    order.map(id => `<button class="plc" data-p="${id}" aria-pressed="${pickedPlace() === id}"><img alt="" src="places/${id}.jpg" loading="lazy"><span title="${esc(P[id].label)}">${esc(P[id].short || P[id].label)}</span></button>`).join('');
+    `<button class="plc" id="plMid" data-p="${order[0]}" aria-pressed="false"><img alt="" src="places/${order[0]}.jpg"><span>${esc(P[order[0]].short || P[order[0]].label)}</span></button>` +
+    `<button class="plc more" id="plMore" data-go="places" aria-label="See all ${order.length} places"><i class="mosaic">${['tokyo', 'aurora', 'paris', 'vegas'].map(id => `<img alt="" src="places/${id}.jpg" loading="lazy">`).join('')}</i><span>All ${order.length} places</span></button>`;
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
@@ -627,9 +636,9 @@ VIEWS.home = () => {
     <div class="gap"></div>
     <div class="introPanel" id="introPanel">
       ${isNew ? `<div class="step"><span class="num">1</span>How good are you?</div>` : needsStart ? `<div class="step"><span class="num">1</span>Pick your league</div>` : `<div class="step lgstep"><span class="num">1</span><div class="lgseg" id="lgSeg">${lgTabs()}</div></div>`}
-      <div class="strip${isNew || needsStart ? ' grid6' : ''}" id="lvlStrip">${isNew ? levelCards : needsStart ? startCards : rungCards(lg)}</div>
+      <div class="strip${isNew || needsStart ? ' grid6' : ' grid5'}" id="lvlStrip">${isNew ? levelCards : needsStart ? startCards : rungCards(lg)}</div>
       <div class="step"><span class="num">2</span>Pick where you wanna be</div>
-      <div class="strip" id="plStrip">${placeCards}</div>
+      <div class="strip pgrid" id="plStrip">${placeCards}</div>
       <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
       ${isNew ? '' : `<div class="extras6 x4 big"><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button><button class="xb" id="introFix" data-go="rehab" aria-label="Revenge: replay the moves that beat you">${A.icon('revenge')}<span>Revenge</span>${due ? `<em class="bdg">${due}</em>` : ''}</button></div>`}
     </div></section>`;
@@ -638,7 +647,10 @@ VIEWS.home = () => {
     $('#hereTag').textContent = P[place()].label;
     if (!needsStart) $$('#lvlStrip .cc').forEach(b => b.setAttribute('aria-pressed', isNew ? b.dataset.l === level : b.dataset.c === coach));
     const own = CB_3D.COACH_PLACE[coach] || 'park', pk = pickedPlace() === own ? 'auto' : (pickedPlace() || 'auto');
-    $$('#plStrip .plc').forEach(b => { b.hidden = b.dataset.p === own; b.setAttribute('aria-pressed', pk === b.dataset.p); });
+    // three tiles: the coach's own spot, your pick (or another place to try), and the full list
+    const mid = pickedPlace() && pickedPlace() !== own ? pickedPlace() : order.find(id => id !== own), mb = $('#plMid');
+    mb.dataset.p = mid; $('img', mb).src = `places/${mid}.jpg`; $('span', mb).textContent = P[mid].short || P[mid].label;
+    $$('#plStrip .plc[data-p]').forEach(b => b.setAttribute('aria-pressed', pk === b.dataset.p));
     $('#autoImg').src = `places/${own}.jpg`; $('#autoName').textContent = P[own].short || P[own].label;
     if (needsStart){ $$('#lvlStrip [data-start]').forEach(b => b.setAttribute('aria-pressed', b.dataset.start === startPick)); $('#sitBtn').textContent = startPick ? `Start in the ${LEAGUE[startPick].name}` : 'Pick a league'; $('#sitBtn').disabled = !startPick; }
     else if (!isNew){ $("#quote").textContent = COACH[coach].tag || pick(COACH[coach].intro); $('#sitBtn').textContent = COACH[coach].lesson ? `Start lesson ${COACH[coach].rung}` : `Play ${COACH[coach].name}`; if ($('#colSeg')) $('#colSeg').hidden = !!COACH[coach].lesson; }
@@ -666,7 +678,7 @@ VIEWS.home = () => {
   // tap a circle for the full number
   if ($('#homeStreak')) $('#homeStreak').onclick = () => { SND.tap && SND.tap(); todaySheet(); };
   if ($('#homeResp')) $('#homeResp').onclick = () => { SND.tap && SND.tap(); route('board'); toast(`${S.respect.toLocaleString()} respect points. Here's where you rank.`); };
-  $$('#plStrip .plc').forEach(b => b.onclick = () => { S.settings.place = b.dataset.p; save(); paint(); });
+  $$('#plStrip .plc[data-p]').forEach(b => b.onclick = () => { S.settings.place = b.dataset.p; save(); paint(); });
   $$('#colSeg button').forEach(b => b.onclick = () => { INTRO.color = b.dataset.v; $$('#colSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $('#introGear').onclick = () => settingsSheet();
   bindGo();

@@ -649,6 +649,31 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .bubble .fact{font-size:15px}
 .intro .x4.big .xb{padding:11px 2px 10px;gap:7px;border-radius:18px;font:800 14px/1.1 Rubik,sans-serif;color:#f4efe6;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,214,120,.30),inset 0 0 0 1px rgba(255,255,255,.12)}
 .intro .x4.big .xb .ic{box-sizing:border-box;width:50px;height:50px;padding:11px;border-radius:50%;color:#2b1600;background:linear-gradient(180deg,#ffdb72,#e3a62a);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 6px rgba(0,0,0,.35);filter:none}
 .intro .x4.big .xb .bdg{top:5px;right:8px;font-size:11px;padding:3px 6px}
+
+/* v77 home fits on one iPhone screen: nothing cut off, nothing under Safari's bar */
+.intro{padding-bottom:max(calc(8px + var(--safe-b)), var(--bar-b, 0px))}
+.intro .biglogo{margin:8px auto -2px}
+.intro #lvlStrip.grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;overflow:visible;margin:0 0 10px;padding:9px 0 0;scroll-snap-type:none}
+.intro #lvlStrip.grid5 .cc{width:auto;min-width:0;padding:7px 2px 6px;gap:2px;border-radius:14px}
+.intro #lvlStrip.grid5 .cc .avw{width:40px;height:40px}
+.intro #lvlStrip.grid5 .cc b{font-size:13.5px;max-width:100%}
+.intro #lvlStrip.grid5 .cc .lv{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.intro #lvlStrip.grid5 .cc .lv .ic{width:10px;height:10px}
+.intro #lvlStrip.grid5 .cc .rn{display:none}
+.intro #lvlStrip.grid5 .cc.boss .rn{display:block;left:50%;right:auto;top:-9px;transform:translateX(-50%);font:800 10px/1 Rubik,sans-serif;font-style:normal;padding:3px 7px;border-radius:99px;background:#ffd23f;color:#2b1600;white-space:nowrap;box-shadow:0 0 0 2px rgba(20,17,27,.85);opacity:1;z-index:2}
+.intro #lvlStrip.grid5 .cc .ok{top:3px;right:5px;font-size:13px}
+.intro #plStrip.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible;margin:0 0 10px;padding:0;scroll-snap-type:none}
+.intro #plStrip.pgrid .plc{width:auto;min-width:0;height:62px;border-radius:13px;transform:none}
+.intro #plStrip.pgrid .plc img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+.intro #plStrip.pgrid .plc span{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 5px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.82));font:800 12.5px/1.12 Rubik,sans-serif;color:#fff;text-shadow:0 1px 3px #000;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:0;text-align:center}
+.intro #plStrip.pgrid .plc .badge{top:5px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;padding:2px 7px;z-index:1}
+.intro #plStrip.pgrid .plc[aria-pressed=true]{transform:none;border-color:var(--pink);box-shadow:0 0 0 1px var(--pink),0 4px 12px rgba(200,16,46,.35)}
+.intro #plStrip.pgrid .plc.more{border-color:rgba(255,214,120,.45);background:#1a1520}
+.intro #plStrip.pgrid .plc.more .mosaic{position:absolute;left:0;top:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;opacity:.7}
+.intro #plStrip.pgrid .plc.more .mosaic img{position:static;width:100%;height:100%}
+.intro .extras6.x4.big{margin-top:10px;gap:8px}
+.intro .x4.big .xb{padding:9px 2px 8px;gap:6px}
+.intro .x4.big .xb .ic{width:46px;height:46px;padding:10px}
 </style>
 </head>
 <body class="intro">
