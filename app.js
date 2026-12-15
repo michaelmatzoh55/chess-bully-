@@ -305,7 +305,7 @@ function av(id, mood='idle', cls=''){ return `<div class="avw ${cls}">${A.avatar
 function paintTop(){
   if (!$('#streakChip')) return;
   const qDone = quests().filter(q => (S.quests.prog[q.id]||0) >= q.need).length, due = dueBlunders().length;
-  $('#streakChip').innerHTML = A.icon('flamebold') + `<b>${compactNum(S.streak || 0)}</b><em class="cbdg${qDone >= 3 ? ' ok' : ''}">${qDone}/3</em>`;
+  $('#streakChip').innerHTML = A.icon('flamebold') + `<b>${compactNum(S.streak || 0)}</b>`;
   $('#respChip').innerHTML = A.icon('fistbump') + `<b>${compactNum(S.respect)}</b>`;
   if ($('#topFix')) $('#topFix').innerHTML = A.icon('revenge') + (due ? `<em class="cbdg">${due}</em>` : '');
   // the home screen's own counts follow along too (the streak bonus lands a moment after the screen is drawn)
@@ -641,7 +641,7 @@ VIEWS.home = () => {
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
-      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<button class="iconbtn glassbtn streakbtn" id="homeStreak" aria-label="${S.streak || 0} day streak, ${qDone} of 3 done today">${A.icon('flamebold')}<b>${compactNum(S.streak || 0)}</b>${isNew ? '' : `<em class="cbdg${qDone >= 3 ? ' ok' : ''}">${qDone}/3</em>`}</button><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gearbold')}</button></div>
+      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<button class="iconbtn glassbtn streakbtn" id="homeStreak" aria-label="${S.streak || 0} day streak, ${qDone} of 3 done today">${A.icon('flamebold')}<b>${compactNum(S.streak || 0)}</b></button><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gearbold')}</button></div>
       <h1 class="biglogo">${logoSVG()}</h1><p class="tagline" id="quote">Sit down. Get roasted. Get good.</p><p class="here" id="hereTag"></p></div>
     <div class="gap"></div>
     <div class="introPanel" id="introPanel">
