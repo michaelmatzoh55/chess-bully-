@@ -650,8 +650,8 @@ VIEWS.home = () => {
       <div class="step"><span class="num">2</span>Pick where you wanna be</div>
       <div class="strip pgrid" id="plStrip">${placeCards}</div>
       <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
-      ${isNew ? '' : `<button class="ptsbar" id="homeResp" aria-label="Respect points and scoreboard">${A.icon('fistbump')}<span class="l1"><b>${compactNum(S.respect)}</b> points</span><small>See your rank ›</small></button>`}
-      ${isNew ? '' : `<div class="extras6 x4 big"><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button><button class="xb" id="introFix" data-go="rehab" aria-label="Revenge: replay the moves that beat you">${A.icon('revenge')}<span>Revenge</span>${due ? `<em class="bdg">${due}</em>` : ''}</button></div></div>`}
+      
+      ${isNew ? '' : `<div class="extras6 x4 big five"><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button><button class="xb" id="introFix" data-go="rehab" aria-label="Revenge: replay the moves that beat you">${A.icon('revenge')}<span>Revenge</span>${due ? `<em class="bdg">${due}</em>` : ''}</button><button class="xb" id="homeResp" aria-label="Respect points and scoreboard">${A.icon('fistbump')}<span><b>${compactNum(S.respect)}</b> pts</span></button></div>`}
     </div></section>`;
   BGHUD = hudOf('#introTop', '#introPanel');
   const paint = () => {

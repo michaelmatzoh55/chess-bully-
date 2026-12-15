@@ -704,6 +704,23 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .bubble .fact{font-size:15px}
 .intro .ptsbar .l1 b{font:800 18px/1 Rubik,sans-serif}
 .intro .ptsbar small{flex:none;font:700 13px/1.1 Rubik,sans-serif;color:#ffd98a}
 .intro .ptsbar:active{transform:scale(.98)}
+
+/* v80 small streak pill up top; five even buttons at the bottom; everything fits above Safari's bar */
+.intro .introBar .statpill.solo{height:38px}
+.intro .statpill.solo .sp{display:flex;align-items:center;gap:6px;padding:0 6px 0 11px}
+.intro .statpill.solo .sp .ic{width:20px;height:20px}
+.intro .statpill.solo .sp b{font:800 15px/1 Rubik,sans-serif;align-self:center}
+.intro .statpill.solo .sp span{font:700 12.5px/1 Rubik,sans-serif;align-self:center}
+.intro .statpill.solo .sp .cbdg{margin-left:3px;font-size:11px;padding:4px 7px}
+.intro #introGear{width:38px;height:38px}
+.intro #introGear .ic{width:20px;height:20px}
+.intro .biglogo{margin:4px auto -2px;width:min(62%,240px,calc(19svh * 1.76))}
+.intro .extras6.x4.big.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.intro .x4.big.five .xb{padding:8px 1px 7px;gap:5px;border-radius:16px;font-size:13px}
+.intro .x4.big.five .xb .ic{width:42px;height:42px;padding:9.5px}
+.intro .x4.big.five .xb span{white-space:nowrap;overflow:hidden;max-width:100%}
+.intro .x4.big.five .xb span b{font:inherit}
+.intro .x4.big.five .xb .bdg{top:4px;right:5px}
 </style>
 </head>
 <body class="intro">
