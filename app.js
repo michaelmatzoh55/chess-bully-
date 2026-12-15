@@ -1485,7 +1485,10 @@ function courseView(id, at){
     bindBack('coaches');
     if ($('#skipPlay')) $('#skipPlay').onclick = () => { ARRIVE = true; coachGame(id, 'w', { practice: true }); };
     lessonChrome();
-    const say = (head, fact, todo) => { $('#bub').innerHTML = `<b>${head}</b>${fact ? `<span class="fact">${fact}</span>` : ''}${todo ? `<span class="tipline"><i>Do this</i>${todo}</span>` : ''}`; };
+    // the coach talks to you across the table: a speech bubble that pops up from them, mouth moving, one thing at a time
+    let todoNow = '';
+    const say = (head, fact, todo) => { const b = $('#bub'); if (!b) return; todoNow = todo || ''; b.innerHTML = `<b>${head}</b>${fact ? `<span class="fact">${fact}</span>` : ''}${todo ? `<span class="tipline"><i>Do this</i>${todo}</span>` : ''}`;
+      b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); const bd = COURSE_ACT && COURSE_ACT.board; bd && bd.mood && bd.mood('talk', 1600); };
     const cnt = (extra) => { $('#cnt').innerHTML = `<span class="ctag">${tag}</span>${extra ? ' · ' + extra : ''}`; };
     const btns = (html) => { $('#lsBtns').innerHTML = html; };
     const nextBtn = (label) => { const b = document.createElement('button'); b.className = 'btn pink grow'; b.id = 'lsNext'; b.textContent = label || (i < C.length - 1 ? 'Next' : 'Finish'); b.onclick = () => { SND.tap && SND.tap(); go(i + 1); }; $('#lsBtns').appendChild(b); };
@@ -1497,7 +1500,7 @@ function courseView(id, at){
     COURSE_ACT = { step: st, i, next: () => $('#lsNext') && $('#lsNext').click() };
     // a tap that does nothing still gets an answer, so the board never feels stuck
     const onMiss = (sq, sel) => { const b = COURSE_ACT.board, p = sel && b && b.pos[sel]; if (!sq || !b || !b.o.movable()) return;
-      nudge(p ? `The ${E.NAMES[p.type]} can't go to ${sq}. Tap a dot.` : 'Tap one of your white pieces first.'); };
+      if (p) say(`The ${E.NAMES[p.type]} can't go to ${sq}.`, '', 'Tap one of the dots.'); else say('First, tap one of your pieces.', '', todoNow); };
     const mk = (o) => (COURSE_ACT.board = new Board($('#bw'), Object.assign({ coach: id, faceClear: true, autoSel: true, orient: 'w', promo: true, movable: () => null, dests: () => [], onMove: () => {}, onMiss, labelHot: [] }, o)));
     const glowOf = (ch, list) => Array.isArray(st.glow) ? st.glow : st.glow ? (list || Object.keys(cBoard(ch)).filter(s => ch.get(s).color === 'w')) : [];
     const lit = (m, g) => { g.forEach(s => { if (!m[s]) m[s] = 'goal'; }); return m; };
@@ -1515,9 +1518,9 @@ function courseView(id, at){
       const marks = (last) => { const m = {}; guard.forEach(s => { if (!(ch.get(s) && ch.get(s).color === 'w')) m[s] = 'bad'; }); if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } return m; };
       // wander off the short way and the next square to go to lights up, so nobody gets lost
       let guide = null, need = start.d;
-      const paint = (last) => { const g = guide ? [guide.from] : moves ? [] : glowOf(ch); const m = lit(marks(last), g); if (guide) m[guide.to] = 'goal'; board.set(cBoard(ch), { stars: left.filter(s => !(ch.get(s) && ch.get(s).color === 'b')), labels: left, marks: m, glow: g, last, animate: !!last }); };
+      const paint = (last) => { const g = guide ? [guide.from] : moves ? [] : glowOf(ch); const m = lit(marks(last), g); if (guide) m[guide.to] = 'goal'; board.set(cBoard(ch), { stars: left.filter(s => !(ch.get(s) && ch.get(s).color === 'b')), labels: left, marks: m, glow: g, last, animate: !!last, arrows: guide ? [{ from: guide.from, to: guide.to, kind: 'hint' }] : [] }); };
       const status = () => cnt(left.length ? `Stars left: <b>${left.join(', ')}</b> · Moves ${moves}` : `Moves ${moves}`);
-      const where = () => left.length === 1 ? `Now get to the star on ${left[0]}.` : `Now get to the stars on ${left.join(' and ')}.`;
+      const where = () => left.length === 1 ? `Now go get the star on ${left[0]}.` : `Now go get the stars on ${left.join(' and ')}.`;
       const board = mk({ movable: () => left.length ? 'w' : null, dests: (s) => can(s) ? cDests(ch, s) : [], onMove: (f, t, pr) => {
         const m = ch.moves({ square: f, verbose: true }).find(x => x.to === t); if (!m || !can(f)) return paint();
         if (st.safe && m.piece !== 'k'){ const tst = cChess(ch.fen()); tst.move({ from: f, to: t, promotion: pr || 'q' }); if (tst.isAttacked(t, 'b')){ SND.bad ? SND.bad() : SND.move(); say('That square is guarded.', `A black piece could take you on ${t}. Pick a square with no red.`, esc(st.do)); return paint(); } }
@@ -1528,9 +1531,9 @@ function courseView(id, at){
         const off = left.length && !hit && r.d >= need;
         guide = left.length && (off || guide) ? r.first : null; need = r.d;
         // one plain line after every move: what happened, and the one thing to do next
-        if (off) say('That move didn\'t get you closer.', '', `Move to the glowing square, ${guide.to}.`);
-        else if (guide) say('Good.', '', `Now move to the glowing square, ${guide.to}.`);
-        else if (left.length) say(hit ? (m.captured && st.taunt ? esc(pick(st.taunt)) : pick(['Got it!', 'Yes!', 'Nice.'])) : 'Good move.', '', where());
+        if (off) say('Hmm, that doesn\'t get you any closer.', '', `Follow my arrow to ${guide.to}.`);
+        else if (guide) say(pick(['That\'s it.', 'There you go.', 'Good.']), '', `Now follow the arrow to ${guide.to}.`);
+        else if (left.length) say(hit ? (m.captured && st.taunt ? esc(pick(st.taunt)) : pick(['Got it!', 'Yes!', 'Nice!'])) : 'Good move.', '', where());
         status(); paint({ from: f, to: t });
         if (!left.length){ const got = moves <= par ? 3 : moves <= par + 2 ? 2 : 1; won(got, got < 3 ? `${moves} moves. ${par} is perfect.` : esc(st.why || '')); }
       } });

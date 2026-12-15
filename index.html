@@ -623,6 +623,16 @@ body.imm #main:has(>.boardwrap.w3)>.lsfoot{background:none;border:0;box-shadow:n
 body.imm .taphint{display:none!important}
 /* v74: a nudge after a tap that does nothing sits just above the step counter, clear of the coach's note */
 .toast.nudge{top:auto;bottom:calc(118px + env(safe-area-inset-bottom))}
+/* v75: in a lesson the coach's note is a speech bubble popping up from the coach, with a tail pointing down at them */
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar{margin-bottom:14px}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble{border-radius:24px;padding:11px 40px 12px 16px;overflow:visible;transform-origin:50% 100%}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble::after{content:"";position:absolute;left:50%;bottom:-13px;margin-left:-13px;border-style:solid;border-width:14px 13px 0;border-color:rgba(250,246,238,.97) transparent transparent;filter:drop-shadow(0 3px 2px rgba(0,0,0,.18))}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble.pop{animation:bubpop .34s cubic-bezier(.2,1.5,.4,1)}
+@keyframes bubpop{0%{transform:scale(.82);opacity:.2}100%{transform:scale(1);opacity:1}}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .bubble .tipline{background:none;border:0;padding:0;margin-top:5px;font:700 16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;color:#1d1a17}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .bubble .tipline i{display:none}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{color:#1d1a17;font-size:17px}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .bubble .fact{font-size:15px}
 </style>
 </head>
 <body class="intro">
