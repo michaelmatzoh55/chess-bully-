@@ -308,6 +308,16 @@ function paintTop(){
   $('#streakChip').innerHTML = A.icon('flamebold') + `<b>${compactNum(S.streak || 0)}</b><em class="cbdg${qDone >= 3 ? ' ok' : ''}">${qDone}/3</em>`;
   $('#respChip').innerHTML = A.icon('fistbump') + `<b>${compactNum(S.respect)}</b>`;
   if ($('#topFix')) $('#topFix').innerHTML = A.icon('revenge') + (due ? `<em class="cbdg">${due}</em>` : '');
+  // the home screen's own counts follow along too (the streak bonus lands a moment after the screen is drawn)
+  const hr = $('#homeResp b'), hs = $('#homeStreak b');
+  if (hr) hr.textContent = compactNum(S.respect);
+  if (hs) hs.textContent = compactNum(S.streak || 0);
+  if ($('#flatResp')){
+    const nt = nextTitle(), prevT = [...D.TITLES].reverse().find(x => x[0] <= S.respect);
+    $('#flatResp').textContent = S.respect.toLocaleString(); $('#flatTitle').textContent = title();
+    $('#flatBar').style.width = (nt ? Math.round((S.respect - prevT[0]) / (nt[0] - prevT[0]) * 100) : 100) + '%';
+    $('#flatNext').textContent = nt ? `${(nt[0] - S.respect).toLocaleString()} respect to ${nt[1]}` : 'Top title. The whole block knows you.';
+  }
 }
 function applySettings(){
   document.documentElement.dataset.skin = S.settings.skin;
@@ -737,9 +747,9 @@ function homeFlat(){
     <button class="btn pink full" data-go="pregame" data-id="${nc.id}">Play ${esc(nc.name)}</button>
   </div>
   <div class="card">
-    <div class="row"><div class="grow"><p class="small mute">${esc(S.nick || 'Rookie')}</p><h3>${esc(title())}</h3></div><b>${S.respect.toLocaleString()}</b></div>
-    <div class="bar" style="margin-top:8px"><i style="width:${pct}%"></i></div>
-    <p class="small mute" style="margin-top:6px">${nt ? `${(nt[0]-S.respect).toLocaleString()} respect to ${esc(nt[1])}` : 'Top title. The whole block knows you.'}</p>
+    <div class="row"><div class="grow"><p class="small mute">${esc(S.nick || 'Rookie')}</p><h3 id="flatTitle">${esc(title())}</h3></div><b id="flatResp">${S.respect.toLocaleString()}</b></div>
+    <div class="bar" style="margin-top:8px"><i id="flatBar" style="width:${pct}%"></i></div>
+    <p class="small mute" id="flatNext" style="margin-top:6px">${nt ? `${(nt[0]-S.respect).toLocaleString()} respect to ${esc(nt[1])}` : 'Top title. The whole block knows you.'}</p>
   </div>
   <div class="card">
     <div class="row"><h3 class="grow">Today's hustle</h3><span class="tag">${done}/3</span></div>
