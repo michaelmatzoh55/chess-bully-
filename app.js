@@ -1153,9 +1153,11 @@ function drill(list){
 VIEWS.train = () => {
   const t = trapToday(); const due = dueBlunders().length;
   const lessonsDone = D.LESSONS.filter(l => S.lessons[l.id]).length;
+  const L = D.SCHOOL, sDone = L.filter(l => sRec(l.id).done).length, sNx = schoolNext();
   main.innerHTML = `<h1 style="margin:8px 0 4px">Learn</h1><p class="mute">From your first move to the big tables.</p>
+  <div class="card schcard"><p class="small mute">Chess school · ${sDone} of ${L.length} lessons</p><h2>${sNx ? `Lesson ${sNx.n}: ${esc(sNx.t)}` : 'Every lesson done'}</h2><p class="small">${sNx ? esc(sNx.sub) : 'Replay any lesson to sharpen up.'}</p><div class="schbar"><i style="width:${Math.round(100 * sDone / L.length)}%"></i></div><div class="row" style="margin-top:10px"><button class="btn pink grow" id="tSchool">${sNx ? (sDone || sRec(sNx.id).at ? 'Continue' : 'Start learning') : 'Replay'}</button><button class="btn ghost" id="tSchoolAll">All lessons</button></div></div>
   <div class="card pink"><p class="small">Trap of the day</p><h2>${esc(t.name)}</h2><p class="small" style="margin:6px 0 12px">${S.traps[dayKey()] ? 'Cracked today. Replay it any time.' : 'Watch it, then spring it yourself. +25 respect.'}</p><button class="btn yel" data-go="trap">Learn the trap</button></div>
-  <h3 style="margin:18px 0 4px">Total beginner</h3>
+  <h3 style="margin:18px 0 4px">Practice</h3>
   <div class="grid2">
     <button class="tile" id="tRules"><span class="small mute">Every rule, with pictures</span><span class="big">How chess works</span><span class="small">The board, pieces, special moves</span></button>
     <button class="tile" id="tFacts"><span class="small mute">${Object.keys(S.facts || {}).length}/${D.FACTS.length} read</span><span class="big">Fun facts & stories</span><span class="small">Legends of the game</span></button>
@@ -1173,6 +1175,7 @@ VIEWS.train = () => {
     <button class="tile" id="tEnd">${av('madame','idle','sm')}<span class="big">Endgame gym</span><span class="small">${Object.keys(S.endgames).length}/${D.ENDGAMES.length} cleared</span></button>
   </div>`;
   bindGo();
+  $('#tSchool').onclick = () => schoolLesson(sNx ? sNx.n : 1); $('#tSchoolAll').onclick = () => route('school');
   $('#tRules').onclick = rulebookView; $('#tFacts').onclick = () => factsView();
   $('#tLessons').onclick = lessonsMenu; $('#tMate1').onclick = () => mate1View(); $('#tTac').onclick = () => tacticView();
   $('#tOpen').onclick = openingsMenu; $('#tEnd').onclick = endgameMenu;
@@ -1494,18 +1497,20 @@ function miniMove(ch, goal, depth = 3, slack = 6){
 }
 let COURSE_ACT = null; // lets the test page play the course: COURSE_ACT.move(from, to, promo) / .tap(sq) / .next()
 function cRec(id){ S.course = S.course || {}; return S.course[id] || (S.course[id] = { at: 0, st: {} }); }
-function courseView(id, at){
-  const c = COACH[id], C = (c.lesson && c.lesson.course) || c.warmup, rec = cRec(id), title = c.boss ? `${c.name}: warm-up` : `Lesson ${c.rung}: ${c.name}`;
+function sRec(id){ S.school = S.school || {}; return S.school[id] || (S.school[id] = { at: 0, st: {}, pts: {} }); }
+function courseView(id, at, sc){
+  const cid = sc ? sc.coach : id, c = COACH[cid], C = sc ? sc.steps : (c.lesson && c.lesson.course) || c.warmup, rec = sc ? sRec(sc.id) : cRec(id), title = sc ? `Lesson ${sc.n}: ${sc.t}` : c.boss ? `${c.name}: warm-up` : `Lesson ${c.rung}: ${c.name}`;
+  const home = sc ? 'school' : 'coaches';
   document.body.classList.remove('intro', 'leaving');
   let i = Math.max(0, Math.min(C.length - 1, at != null ? at : rec.at || 0));
   const checks = C.filter(s => s.check).length;
-  const go = (k) => { if (k >= C.length) return courseDone(id); i = k; rec.at = k; save(); show(); };
+  const go = (k) => { if (k >= C.length) return sc ? schoolDone(sc) : courseDone(id); i = k; rec.at = k; save(); show(); };
   const show = () => {
     const st = C[i], n = C.filter((s, k) => k <= i && s.check).length;
-    const tag = st.check ? `Checkup ${n} of ${checks}` : st.k === 'game' ? 'Mini-game' : `Step ${i + 1} of ${C.length}`;
-    main.innerHTML = backHead(title, 'coaches') + LS3 + `<div class="coachbar">${av(id, 'talk')}<div class="bubble" id="bub"></div></div><div class="boardwrap" id="bw"></div>
-      <div class="cprog"><i style="width:${Math.round(100 * i / C.length)}%"></i></div><p class="center small lscnt" id="cnt"></p><div class="row" id="lsBtns"></div>${!c.boss && coachRec(id).w ? `<button class="btn ghost full sm" id="skipPlay">Skip to a real game with ${esc(c.name.split(' ').pop())}</button>` : ''}`;
-    bindBack('coaches');
+    const tag = st.check ? `${sc ? 'Quiz' : 'Checkup'} ${n} of ${checks}` : st.k === 'game' ? 'Mini-game' : sc ? `Step ${C.filter((s, k) => k <= i && !s.check).length} of ${C.length - checks}` : `Step ${i + 1} of ${C.length}`;
+    main.innerHTML = backHead(title, home) + LS3 + `<div class="coachbar">${av(cid, 'talk')}<div class="bubble" id="bub"></div></div><div class="boardwrap" id="bw"></div>
+      <div class="cprog"><i style="width:${Math.round(100 * i / C.length)}%"></i></div><p class="center small lscnt" id="cnt"></p><div class="row" id="lsBtns"></div>${!sc && !c.boss && coachRec(id).w ? `<button class="btn ghost full sm" id="skipPlay">Skip to a real game with ${esc(c.name.split(' ').pop())}</button>` : ''}`;
+    bindBack(home);
     if ($('#skipPlay')) $('#skipPlay').onclick = () => { ARRIVE = true; coachGame(id, 'w', { practice: true }); };
     lessonChrome();
     // the coach talks to you across the table: a speech bubble that pops up from them, mouth moving, one thing at a time
@@ -1514,17 +1519,19 @@ function courseView(id, at){
       b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); const bd = COURSE_ACT && COURSE_ACT.board; bd && bd.mood && bd.mood('talk', 1600); };
     const cnt = (extra) => { $('#cnt').innerHTML = `<span class="ctag">${tag}</span>${extra ? ' · ' + extra : ''}`; };
     const btns = (html) => { $('#lsBtns').innerHTML = html; };
+    const hintBtn = (fn) => { const b = document.createElement('button'); b.className = 'btn ghost sm'; b.id = 'lsHint'; b.textContent = 'Hint'; b.onclick = () => { SND.tap && SND.tap(); fn(); }; $('#lsBtns').appendChild(b); };
     const nextBtn = (label) => { const b = document.createElement('button'); b.className = 'btn pink grow'; b.id = 'lsNext'; b.textContent = label || (i < C.length - 1 ? 'Next' : 'Finish'); b.onclick = () => { SND.tap && SND.tap(); go(i + 1); }; $('#lsBtns').appendChild(b); };
     const restart = () => { const b = document.createElement('button'); b.className = 'btn ghost sm'; b.id = 'lsRe'; b.textContent = 'Start over'; b.onclick = () => show(); $('#lsBtns').prepend(b); };
     const score = (got) => { rec.st[i] = Math.max(rec.st[i] || 0, got); save(); };
-    const won = (got, why) => { score(got); confetti(); SND.good(); say(got === 3 ? pick(['Perfect.', 'Flawless.', 'Three stars.']) : got === 2 ? 'Done. Two stars.' : 'Done.', why || '', ''); cnt(`<b class="cst">${'★'.repeat(got)}${'☆'.repeat(3 - got)}</b>`); btns(''); restart(); nextBtn();
+    const award = (want, key, why) => { if (!sc) return 0; rec.pts = rec.pts || {}; const d = want - (rec.pts[key] || 0); if (d <= 0) return 0; rec.pts[key] = want; save(); addRespect(d, why); return d; };
+    const won = (got, why) => { score(got); const pts = award((st.check ? [0, 2, 3, 5] : [0, 1, 2, 3])[got], i, st.check ? 'quiz answer' : 'step learned'); confetti(); SND.good(); say(got === 3 ? pick(['Perfect.', 'Flawless.', 'Three stars.']) : got === 2 ? 'Done. Two stars.' : 'Done.', why || '', ''); cnt(`<b class="cst">${'★'.repeat(got)}${'☆'.repeat(3 - got)}</b>${pts ? ` <b class="ptsup">+${pts} pts</b>` : ''}`); btns(''); restart(); nextBtn();
       const me = st; setTimeout(() => { if (COURSE_ACT && COURSE_ACT.step === me && COURSE_ACT.i === i && $('#lsNext') && !document.hidden) $('#lsNext').click(); }, 2200); };
     speak(c, st.t + '. ' + (st.s || ''));
     COURSE_ACT = { step: st, i, next: () => $('#lsNext') && $('#lsNext').click() };
     // a tap that does nothing still gets an answer, so the board never feels stuck
     const onMiss = (sq, sel) => { const b = COURSE_ACT.board, p = sel && b && b.pos[sel]; if (!sq || !b || !b.o.movable()) return;
       if (p) say(`The ${E.NAMES[p.type]} can't go to ${sq}.`, '', 'Tap one of the dots.'); else say('First, tap one of your pieces.', '', todoNow); };
-    const mk = (o) => (COURSE_ACT.board = new Board($('#bw'), Object.assign({ coach: id, faceClear: true, autoSel: true, orient: 'w', promo: true, movable: () => null, dests: () => [], onMove: () => {}, onMiss, labelHot: [] }, o)));
+    const mk = (o) => (COURSE_ACT.board = new Board($('#bw'), Object.assign({ coach: cid, faceClear: true, autoSel: true, orient: 'w', promo: true, movable: () => null, dests: () => [], onMove: () => {}, onMiss, labelHot: [] }, o)));
     const glowOf = (ch, list) => Array.isArray(st.glow) ? st.glow : st.glow ? (list || Object.keys(cBoard(ch)).filter(s => ch.get(s).color === 'w')) : [];
     const lit = (m, g) => { g.forEach(s => { if (!m[s]) m[s] = 'goal'; }); return m; };
 
@@ -1532,6 +1539,12 @@ function courseView(id, at){
       say(esc(st.t), esc(st.s), '');
       if (use3d()) slideBoard3d($('#bw'), st.d || {}, id); else $('#bw').outerHTML = miniBoard(st.d || {});
       cnt(''); nextBtn('Got it'); return;
+    }
+
+    if (st.k === 'show'){
+      say(esc(st.t), esc(st.s), '');
+      const board = mk({}); board.set(cBoard(cChess(st.fen || st.p)), { marks: Object.assign({}, st.marks || {}), arrows: st.arrows || [], labels: st.labels || null, animate: false });
+      cnt(''); nextBtn('Got it'); const b = $('#lsNext'), go1 = b.onclick; b.onclick = () => { award(1, i, 'step learned'); go1(); }; return;
     }
 
     if (st.k === 'stars'){
@@ -1567,25 +1580,28 @@ function courseView(id, at){
     if (st.k === 'tap'){
       const ch = cChess(st.fen || st.p);
       const ans = st.ans === 'auto' ? cDests(ch, st.from) : st.ans;
-      const found = new Set(), marks = {}; let miss = 0;
+      const found = new Set(), marks = {}; let miss = 0, hinted = false;
       if (st.from) marks[st.from] = 'goal';
       const board = mk({ tapPieces: ans.every(s => ch.get(s)), squareOk: (sq) => ans.includes(sq) && !found.has(sq), onSquare: (sq) => {
         if (found.size >= ans.length || sq === st.from) return;
         if (ans.includes(sq)){ if (found.has(sq)) return; found.add(sq); marks[sq] = 'good'; SND.good(); }
-        else { miss++; marks[sq] = 'bad'; SND.bad ? SND.bad() : SND.move(); say(esc(pick(CMSG.bad)), esc(st.no || st.s), esc(st.do)); setTimeout(() => { if (marks[sq] === 'bad'){ delete marks[sq]; paint(); } }, 700); }
+        else { miss++; if (miss >= 2) hinted = true; marks[sq] = 'bad'; SND.bad ? SND.bad() : SND.move(); say(esc(pick(CMSG.bad)), esc(st.no || st.s), hinted ? 'Tap a lit square.' : esc(st.do)); setTimeout(() => { if (marks[sq] === 'bad'){ delete marks[sq]; paint(); } }, 700); }
         paint(); cnt(ans.length > 1 ? `Found ${found.size} of ${ans.length}` : '');
         if (found.size >= ans.length) won(miss === 0 ? 3 : miss <= 2 ? 2 : 1, esc(st.why || ''));
       } });
-      const paint = () => { const g = glowOf(ch, ans.filter(s => !found.has(s))); board.set(cBoard(ch), { marks: lit(Object.assign({}, marks), g), glow: g, labels: [...found], animate: false }); };
+      const paint = () => { const rem = ans.filter(s => !found.has(s)), g = hinted ? rem : glowOf(ch, rem); board.set(cBoard(ch), { marks: lit(Object.assign({}, marks), g), glow: g, labels: [...found], animate: false }); };
       COURSE_ACT.tap = (sq) => board.o.onSquare(sq);
+      hintBtn(() => { miss = Math.max(miss, 1); hinted = true; paint(); say('Here\'s a hint.', '', 'Tap the lit squares.'); });
       say(esc(st.t), esc(st.s), esc(st.do)); cnt(ans.length > 1 ? `Found 0 of ${ans.length}` : ''); paint(); return;
     }
 
     if (st.k === 'move'){
-      const rounds = st.rounds || [st]; let r = 0, miss = 0, ch;
+      const rounds = st.rounds || [st]; let r = 0, miss = 0, ch, hintA = null;
       const R = () => Object.assign({}, st, rounds[r]);
-      const load = () => { ch = new Chess(R().fen, { skipValidation: true }); paint(); say(esc(R().t || st.t), esc(R().s || st.s), esc(R().do || st.do)); cnt(rounds.length > 1 ? `Part ${r + 1} of ${rounds.length}` : ''); };
-      const paint = (last) => { const g = last ? [] : glowOf(ch, []); const m = lit({}, g); if (ch.inCheck()){ for (const row of ch.board()) for (const x of row) if (x && x.type === 'k' && x.color === ch.turn()) m[x.square] = 'bad'; } if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } board.set(cBoard(ch), { marks: m, glow: g, last, animate: !!last, labels: R().labels || null }); };
+      const load = () => { ch = new Chess(R().fen, { skipValidation: true }); hintA = null; const bm = rounds[r].bm; paint(bm ? { from: bm.slice(0, 2), to: bm.slice(2, 4), bm: true } : undefined); say(esc(R().t || st.t), esc(R().s || st.s), esc(R().do || st.do)); cnt(rounds.length > 1 ? `Part ${r + 1} of ${rounds.length}` : ''); };
+      const paint = (last) => { const g = last && !last.bm ? [] : glowOf(ch, []); const m = lit({}, g); if (ch.inCheck()){ for (const row of ch.board()) for (const x of row) if (x && x.type === 'k' && x.color === ch.turn()) m[x.square] = 'bad'; } if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } if (hintA) m[hintA.to] = 'goal'; board.set(cBoard(ch), { marks: m, glow: g, last, animate: !!last && !last.bm, labels: R().labels || null, arrows: hintA ? [hintA] : [] }); };
+      const rightOne = () => ch.moves({ verbose: true }).find(m => { if (m.promotion && m.promotion !== 'q') return false; const a = new Chess(ch.fen(), { skipValidation: true }); a.move({ from: m.from, to: m.to, promotion: m.promotion ? 'q' : undefined }); return !judge(m, a); });
+      const showHint = () => { const m = rightOne(); if (!m) return paint(); hintA = { from: m.from, to: m.to, kind: 'hint' }; paint(); say('Here\'s a hint.', '', `Follow the arrow: move the ${E.NAMES[m.piece]} to ${m.to}.`); };
       const judge = (m, after) => { const q = R(), w = q.want;
         if (q.from && m.from !== q.from) return q.fromMsg || 'Move the piece that\'s in danger.';
         if (q.ok) return q.ok.includes(m.san) ? '' : (q.no || 'That\'s legal, but it isn\'t the move.');
@@ -1604,12 +1620,13 @@ function courseView(id, at){
         if (!m){ SND.bad ? SND.bad() : SND.move(); if (ch.inCheck()) say('You\'re in check.', 'That move leaves your king attacked. Get him safe first.', esc(R().do || st.do)); return paint(); }
         const after = new Chess(ch.fen(), { skipValidation: true }); after.move({ from: f, to: t, promotion: m.promotion ? (pr || 'q') : undefined });
         const why = judge(m, after);
-        if (why){ miss++; SND.bad ? SND.bad() : SND.move(); board.set(cBoard(after), { marks: { [f]: 'last', [t]: 'bad' }, animate: true, last: { from: f, to: t } }); say(esc(pick(CMSG.bad)), esc(why), esc(R().do || st.do)); setTimeout(() => paint(), 1300); return; }
-        ch = after; paint({ from: f, to: t }); SND.good();
-        if (r < rounds.length - 1){ say(esc(pick(CMSG.good)), esc(R().why || ''), ''); setTimeout(() => { r++; load(); }, 1200); return; }
+        if (why){ miss++; SND.bad ? SND.bad() : SND.move(); board.set(cBoard(after), { marks: { [f]: 'last', [t]: 'bad' }, animate: true, last: { from: f, to: t } }); say(esc(pick(CMSG.bad)), esc(why), esc(R().do || st.do)); const bd = board; setTimeout(() => { if (COURSE_ACT.board !== bd) return; if (miss >= 2 && !hintA) showHint(); else paint(); }, 1300); return; }
+        hintA = null; ch = after; paint({ from: f, to: t }); SND.good();
+        if (r < rounds.length - 1){ const p = award(2, i + '.' + r, 'good move'); say(esc(pick(CMSG.good)), esc(R().why || ''), p ? `+${p} pts` : ''); setTimeout(() => { r++; load(); }, 1200); return; }
         won(miss === 0 ? 3 : miss <= 2 ? 2 : 1, esc(R().why || st.why || ''));
       } });
       COURSE_ACT.move = (f, t, pr) => board.o.onMove(f, t, pr);
+      hintBtn(() => { miss = Math.max(miss, 1); showHint(); });
       load(); return;
     }
 
@@ -1644,6 +1661,33 @@ function courseView(id, at){
   };
   show();
 }
+function schoolLesson(n, at){ const sc = D.SCHOOL[n - 1]; if (sc) courseView(sc.id, at, sc); }
+function schoolNext(){ const S2 = S.school || {}; return D.SCHOOL.find(l => S2[l.id] && !S2[l.id].done && S2[l.id].at) || D.SCHOOL.find(l => !(S2[l.id] && S2[l.id].done)) || null; }
+function schoolDone(sc){
+  const rec = sRec(sc.id), C = sc.steps, qs = C.map((s, k) => k).filter(k => C[k].check);
+  const right = qs.filter(k => rec.st[k] === 3).length, first = !rec.done, perfect = qs.length && right === qs.length;
+  rec.done = true; rec.at = 0; rec.pts = rec.pts || {};
+  const bonus = first ? 10 + (perfect ? 10 : 0) : 0; if (bonus) rec.pts.bonus = bonus;
+  save(); markActive(); if (bonus) addRespect(bonus, perfect ? 'lesson done, perfect quiz' : 'lesson done'); confetti(); SND.win && SND.win();
+  const total = Object.values(rec.pts).reduce((x, y) => x + y, 0), nx = D.SCHOOL[sc.n];
+  const line = sc.game ? 'You just played a whole game of chess. You know every rule now.' : perfect ? pick(['Perfect quiz. I might have to stop roasting you.', 'Every answer right. Who taught you? Oh, me.']) : 'Lesson done. Replay it any time to get every quiz answer right first try.';
+  main.innerHTML = backHead(`Lesson ${sc.n}: ${sc.t}`, 'school') + `<div class="card center lessondone">${av(sc.coach, 'happy', 'lg')}<h2>Lesson ${sc.n} done!</h2><p>${esc(line)}</p>${qs.length ? `<p class="small"><b class="cst">Quiz: ${right} of ${qs.length} right first try</b></p>` : ''}<p class="schpts">${total} points from this lesson</p></div>
+    ${sc.game ? '<button class="btn pink full" id="sdPlay">Play a real game now</button>' : ''}
+    ${nx ? `<button class="btn ${sc.game ? 'ghost' : 'pink'} full" id="sdNext" style="margin-top:8px">Next: Lesson ${nx.n}, ${esc(nx.t)}</button>` : ''}
+    <button class="btn ghost full" id="sdAll" style="margin-top:8px">All lessons</button>`;
+  bindBack('school'); $('#sdAll').onclick = () => route('school');
+  if ($('#sdNext')) $('#sdNext').onclick = () => schoolLesson(nx.n);
+  if ($('#sdPlay')) $('#sdPlay').onclick = () => { ARRIVE = true; coachGame('carla', 'w', { practice: true }); };
+}
+VIEWS.school = () => {
+  const L = D.SCHOOL, done = L.filter(l => sRec(l.id).done).length, nx = schoolNext(); let part = '';
+  main.innerHTML = backHead('Chess school', 'train') + `<div class="card schtop"><p class="small">Chess from zero, taught by the Bully. Tiny steps, points for every one, and a quiz after each lesson.</p><div class="schbar"><i style="width:${Math.round(100 * done / L.length)}%"></i></div><p class="small"><b>${done} of ${L.length}</b> lessons done</p><button class="btn pink full" id="schGo">${nx ? `${done ? 'Continue' : 'Start'}: Lesson ${nx.n}, ${esc(nx.t)}` : 'All done. Replay lesson 1'}</button></div>` +
+    L.map(l => { const r = sRec(l.id), head = l.part !== part ? (part = l.part, `<h3 class="schpart">${esc(l.part)}</h3>`) : '';
+      const tagR = r.done ? `<b class="schok" aria-label="done"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b>` : r.at ? `<b class="schmid">Step ${r.at + 1}</b>` : l === nx ? '<b class="schnow">Next</b>' : '';
+      return head + `<button class="schrow${r.done ? ' done' : ''}${l === nx ? ' now' : ''}" data-sl="${l.n}"><span class="schn">${l.n}</span><span class="grow schtx"><b>${esc(l.t)}</b><small>${esc(l.sub)}</small></span>${tagR}</button>`; }).join('');
+  bindBack('train'); $('#schGo').onclick = () => schoolLesson(nx ? nx.n : 1);
+  $$('[data-sl]').forEach(b => b.onclick = () => schoolLesson(+b.dataset.sl));
+};
 function courseDone(id){
   const c = COACH[id], rec = cRec(id), C = (c.lesson && c.lesson.course) || c.warmup;
   const got = Object.values(rec.st).reduce((a, b) => a + b, 0), max = C.filter(s => s.k !== 'look').length * 3;
@@ -2243,5 +2287,5 @@ applySettings(); paintTop(); rollWeek();
 if (!S.nick && !S.level) { route('home'); if (!use3d()) onboarding(); } else { markActive(); route('home'); }
 capsInit();
 setTimeout(() => engine(), 1500);
-self.__CB = { get S(){ return S; }, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourney, CAP };
+self.__CB = { schoolLesson, get S(){ return S; }, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourney, CAP };
 }
