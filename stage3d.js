@@ -592,6 +592,7 @@ function stepRival(p, t, dt){
 
 /* ---------------- the shared world ---------------- */
 const PLAY_PHI = .98, SIT_PHI = 1.02, BACK_PHI = .9, BACK_SPIN = .045;
+const FITS = new Map();
 // puts the camera at a spot around the table: distance, angle around, angle down, tilt and lens
 function setCam(p){
   const c = W.cam; if (c.fov !== p.fov){ c.fov = p.fov; c.updateProjectionMatrix(); }
@@ -829,19 +830,33 @@ class Board3D {
     const aim = (rad, lift) => { c.position.copy(pos(rad)); c.lookAt(target); c.rotateX(lift); c.updateMatrixWorld(); };
     const imm = this.o.immersive || this.o.backdrop;
     if (!this.fit){
+      // the same screen, panels and coach always get the same camera, so Safari's bar sliding in and out costs nothing
       const Hpx = this.host.getBoundingClientRect().height || 600, ins = Object.assign({ top: 0, bottom: 0 }, this.insets);
+      const fkey = [Math.round(Hpx), Math.round(this.host.getBoundingClientRect().width || 0), Math.round(ins.top), Math.round(ins.bottom), W.side.toFixed(3), c.fov, !!this.o.captures, !!this.o.preview, !!this.o.backdrop, !!this.o.faceClear, imm, w.rival ? w.rival.uuid : '', !!self.CB3D_PHI && self.CB3D_PHI, (imm && w.rival && ins.top > 0 && this.o.faceClear && !self.CB3D_PHI) ? 'h' : v.phi.toFixed(4)].join(',');
+      const hit = FITS.get(fkey);
+      if (hit){ v.phi = hit.phi; this.fit = hit.fit; this._headY = hit.headY; this._topMax = hit.topMax; }
+    }
+    if (!this.fit){
+      const Hpx = this.host.getBoundingClientRect().height || 600, ins = Object.assign({ top: 0, bottom: 0 }, this.insets);
+      const fkey = [Math.round(Hpx), Math.round(this.host.getBoundingClientRect().width || 0), Math.round(ins.top), Math.round(ins.bottom), W.side.toFixed(3), c.fov, !!this.o.captures, !!this.o.preview, !!this.o.backdrop, !!this.o.faceClear, imm, w.rival ? w.rival.uuid : '', !!self.CB3D_PHI && self.CB3D_PHI, (imm && w.rival && ins.top > 0 && this.o.faceClear && !self.CB3D_PHI) ? 'h' : v.phi.toFixed(4)].join(',');
       // when the floating panels take most of the screen, let them cover the edge of the table instead of shrinking it to nothing
       const most = Hpx * .6; if (ins.top + ins.bottom > most){ const k = most / (ins.top + ins.bottom); ins.top *= k; ins.bottom *= k; }
       const low = this.o.preview ? -.6 : imm ? Math.min(.2, -1 + 2 * (ins.bottom + 10) / Hpx) : -.95;
       const topMax = imm ? Math.max(low + .3, 1 - 2 * (ins.top + 10) / Hpx) : .9;
+      const tryRad = (rad, head) => {
+        let lo = 0, hi = c.fov * Math.PI / 360;
+        for (let i = 0; i < 18; i++){ const mid = (lo + hi) / 2; aim(rad, mid); const minY = Math.min(...corners.map(p => p.clone().project(c).y)); if (minY >= low) lo = mid; else hi = mid; }
+        aim(rad, lo);
+        const ps = corners.map(p => p.clone().project(c));
+        const sx = imm ? [[-4, 0, 4], [4, 0, 4]].map(p => new T.Vector3(...p).project(c)).every(q => Math.abs(q.x) < .985) && ps.every(q => Math.abs(q.x) < 1.12) : ps.every(q => Math.abs(q.x) < .97);
+        return sx && ps.every(q => q.y < topMax && q.y >= low - .02) && (!head || head.clone().project(c).y < topMax) ? { rad, lift: lo } : null;
+      };
+      // a coarse pass first, then a fine one just before the first distance that fits: a quarter of the work on a phone
       const search = (head) => {
-        for (let rad = 9; rad < 70; rad += .25){
-          let lo = 0, hi = c.fov * Math.PI / 360;
-          for (let i = 0; i < 18; i++){ const mid = (lo + hi) / 2; aim(rad, mid); const minY = Math.min(...corners.map(p => p.clone().project(c).y)); if (minY >= low) lo = mid; else hi = mid; }
-          aim(rad, lo);
-          const ps = corners.map(p => p.clone().project(c));
-          const sx = imm ? [[-4, 0, 4], [4, 0, 4]].map(p => new T.Vector3(...p).project(c)).every(q => Math.abs(q.x) < .985) && ps.every(q => Math.abs(q.x) < 1.12) : ps.every(q => Math.abs(q.x) < .97);
-          if (sx && ps.every(q => q.y < topMax && q.y >= low - .02) && (!head || head.clone().project(c).y < topMax)) return { rad, lift: lo };
+        for (let rad = 9; rad < 70; rad += 1){
+          if (!tryRad(rad, head)) continue;
+          for (let r2 = Math.max(9, rad - .75); r2 < rad; r2 += .25){ const f = tryRad(r2, head); if (f) return f; }
+          return tryRad(rad, head);
         }
         return null;
       };
@@ -862,6 +877,8 @@ class Board3D {
       }
       this.fit = found || { rad: 30, lift: .2 };
       if (hp){ aim(this.fit.rad, this.fit.lift); this._headY = hp.localToWorld(new T.Vector3(0, .12, 0)).project(c).y; this._topMax = topMax; }
+      if (FITS.size > 60) FITS.clear();
+      FITS.set(fkey, { fit: this.fit, phi: v.phi, headY: this._headY, topMax: this._topMax });
     }
     aim(this.fit.rad * v.zoom, this.fit.lift);
     W.camParams = { rad: this.fit.rad * v.zoom, theta: v.theta, phi: v.phi, lift: this.fit.lift, fov: c.fov };
@@ -1070,7 +1087,7 @@ class Board3D {
     this.meshes = next;
     for (const [sq, g] of Object.entries(next)) g.userData.sq = sq;
     // marks
-    while (w.marks.children.length) w.marks.remove(w.marks.children[0]);
+    while (w.marks.children.length){ const o = w.marks.children[0]; w.marks.remove(o); o.traverse(x => { if (x.geometry) x.geometry.dispose(); }); }
     const sqPlane = (sq, mat, y=.006, s=1) => { const m = new T.Mesh(new T.PlaneGeometry(s, s), mat); const [x, z] = sqXZ(sq); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); w.marks.add(m); return m; };
     for (const [sq, k] of Object.entries(this.marks)){
       if (k === 'danger'){ const r = new T.Mesh(new T.RingGeometry(.36, .47, 40), mm.danger); const [x, z] = sqXZ(sq); r.rotation.x = -Math.PI / 2; r.position.set(x, .008, z); w.marks.add(r); }
@@ -1081,7 +1098,7 @@ class Board3D {
       sqPlane(this.sel, mm.mark.sel, .007);
       // in a lesson the squares you can go to light up green with a big dot, so they're easy to find on any board
       const big = !!this.o.faceClear;
-      for (const t of this.o.dests(this.sel)){ const [x, z] = sqXZ(t); let m; if (big) sqPlane(t, mm.mark.to, .0075);
+      for (const t of this.o.dests(this.sel)){ const [x, z] = sqXZ(t); let m; 
         if (this.pos[t]) m = new T.Mesh(new T.RingGeometry(.38, .48, 40), big ? mm.gdot : mm.ring); else m = new T.Mesh(new T.CircleGeometry(big ? .24 : .2, 28), big ? mm.gdot : mm.dot); m.rotation.x = -Math.PI / 2; m.position.set(x, .009, z); w.marks.add(m); }
     }
     while (w.arrows.children.length) w.arrows.remove(w.arrows.children[0]);
