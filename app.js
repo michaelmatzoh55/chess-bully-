@@ -1528,7 +1528,13 @@ function courseView(id, at, sc){
     COURSE_ACT = { step: st, i, next: () => $('#lsNext') && $('#lsNext').click() };
     // a tap that does nothing still gets an answer, so the board never feels stuck
     const onMiss = (sq, sel) => { const b = COURSE_ACT.board, p = sel && b && b.pos[sel]; if (!sq || !b || !b.o.movable()) return;
-      if (p) say(`The ${E.NAMES[p.type]} can't go to ${sq}.`, '', 'Tap one of the dots.'); else say('First, tap one of your pieces.', '', todoNow); };
+      COURSE_ACT.missed = true;
+      if (p) return say(`The ${E.NAMES[p.type]} can't go to ${sq}.`, 'Tap one of the dots. Or tap another of your pieces.', todoNow);
+      const side = b.o.movable(), mine = Object.keys(b.pos).filter(q => b.pos[q].color === side && b.o.dests(q).length);
+      const names = [...new Set(mine.map(q => E.NAMES[b.pos[q].type]))];
+      const list = names.length === 1 && mine.length > 1 ? `one of your ${names[0]}s` : 'your ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0] || 'piece');
+      const shown = COURSE_ACT.glowMine ? COURSE_ACT.glowMine(mine) : use3d() && !b.impl ? (b.glow = mine, true) : false;
+      say(`First, tap ${list}.`, `${shown ? (mine.length > 1 ? 'They light up. ' : 'It lights up. ') : ''}Then tap one of the dots to move.`, todoNow); };
     const mk = (o) => (COURSE_ACT.board = new Board($('#bw'), Object.assign({ coach: cid, faceClear: true, autoSel: true, orient: 'w', promo: true, movable: () => null, dests: () => [], onMove: () => {}, onMiss, labelHot: [] }, o)));
     const glowOf = (ch, list) => Array.isArray(st.glow) ? st.glow : st.glow ? (list || Object.keys(cBoard(ch)).filter(s => ch.get(s).color === 'w')) : [];
     const lit = (m, g) => { g.forEach(s => { if (!m[s]) m[s] = 'goal'; }); return m; };
@@ -1630,14 +1636,16 @@ function courseView(id, at, sc){
 
     if (st.k === 'game'){
       let ch = cChess(st.p), over = false, n = 0;
-      const status = () => { let bp = 0, wp = 0; for (const row of ch.board()) for (const x of row) if (x && x.type === 'p') x.color === 'b' ? bp++ : wp++; cnt(st.goal === 'eat' ? `Black pawns left: <b>${bp}</b> · Your moves ${n}` : `Your moves ${n}`); };
+      const status = () => { let bp = 0, wp = 0; for (const row of ch.board()) for (const x of row) if (x && x.type === 'p') x.color === 'b' ? bp++ : wp++; cnt(st.goal === 'eat' ? `Black pawns left: <b>${bp}</b> · Moves ${n}` : `Moves ${n}`); };
       const end = (win, why) => { over = true; status(); if (win){ won(3, why); } else { SND.bad ? SND.bad() : SND.move(); say(esc(pick(c.win || ['Got you.'])), esc(why), ''); btns(''); const b = document.createElement('button'); b.className = 'btn pink grow'; b.id = 'lsAgain'; b.textContent = 'Rematch'; b.onclick = () => show(); $('#lsBtns').appendChild(b); } };
       const check = (last) => {
         const sc = miniScore(ch, st.goal);
         if (sc <= -5000) return end(true, esc(st.why || 'You beat the coach at their own game.')), true;
         if (sc >= 5000) return end(false, st.goal === 'eat' ? `A pawn made it to row 1 and became a queen. Catch them earlier.` : `Their pawn got to the end first.`), true;
         void last; return false; };
-      const paint = (last) => board.set(cBoard(ch), { last, marks: last ? { [last.from]: 'last', [last.to]: 'last' } : {}, animate: !!last });
+      // your pieces light up until your first move, and again whenever a tap misses, so it's clear what to touch
+      const mine = () => Object.keys(cBoard(ch)).filter(q => ch.get(q).color === 'w' && cDests(ch, q).length);
+      const paint = (last, g) => board.set(cBoard(ch), { last, marks: last ? { [last.from]: 'last', [last.to]: 'last' } : {}, animate: !!last, glow: g || (n === 0 && !over ? mine() : []) });
       const black = () => {
         if (over) return; let t = ch; if (t.turn() !== 'b') t = cTurn(t, 'b');
         const m = miniMove(t, st.goal, st.depth || 3, st.slack == null ? 6 : st.slack);
@@ -1649,11 +1657,13 @@ function courseView(id, at, sc){
       const board = mk({ movable: () => !over && ch.turn() === 'w' ? 'w' : null, dests: (s) => cDests(ch, s), onMove: (f, t, pr) => {
         const m = ch.moves({ square: f, verbose: true }).find(x => x.to === t); if (!m || over) return paint();
         ch.move({ from: f, to: t, promotion: m.promotion ? (pr || 'q') : undefined }); n++; paint({ from: f, to: t }); m.captured ? SND.good() : SND.move(); status();
+        if (COURSE_ACT.missed){ COURSE_ACT.missed = false; say(esc(st.t), esc(st.s), esc(st.do)); }
         if (check()) return;
         ch = cTurn(ch, 'b'); setTimeout(black, 450);
       } });
       COURSE_ACT.move = (f, t, pr) => board.o.onMove(f, t, pr);
       COURSE_ACT.ch = () => ch;
+      COURSE_ACT.glowMine = (g) => { if (over || ch.turn() !== 'w') return false; paint(undefined, g); return true; };
       say(esc(st.t), esc(st.s), esc(st.do)); status(); paint(); restart(); return;
     }
   };

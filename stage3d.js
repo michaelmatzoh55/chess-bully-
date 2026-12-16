@@ -145,7 +145,9 @@ function mats(){
     ring: new T.MeshBasicMaterial({ color: 0x0a0806, transparent: true, opacity: .42, depthWrite: false, side: T.DoubleSide }),
   };
   // the board keeps its soft reflections but never mirrors the sun: a low sun behind the coach used to wash out whole files
-  for (const k of ['lt', 'dk', 'frame']) M[k].onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.directSpecular *= 0.1;'); };
+  // and a piece's shadow on the squares is a light shade, never a dark streak
+  const softSh = T.ShaderChunk.lights_fragment_begin.replace('? getShadow( directionalShadowMap', '? 0.45 + 0.55 * getShadow( directionalShadowMap');
+  for (const k of ['lt', 'dk', 'frame']) M[k].onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', softSh).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.directSpecular *= 0.1;'); };
   for (const s of ['w', 'b']){ const t = new T.CanvasTexture(glyphCanvas(s)); t.encoding = T.sRGBEncoding; t.anisotropy = 8; M.glyph[s] = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }); }
   M.mark = {};
   for (const [k, col, op] of [['last',0xf6d743,.36],['sel',0x5fe08a,.5],['chk',0xff2b2b,.55],['hint',0xb98cff,.55],['goal',0xffd23f,.55],['good',0x3fd06a,.5],['bad',0xff3b3b,.5]])
@@ -621,6 +623,14 @@ function world(){
   const sun = new T.DirectionalLight(0xffffff, 2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 80 }); sun.shadow.bias = -.0003; sun.shadow.normalBias = .02; sun.shadow.radius = 4;
   scene.add(sun, sun.target);
+  // a sunset sun lights the pieces from low down, but their shadows are cast from higher up, so they stay short
+  { const lp = new T.Vector3(), tg = new T.Vector3(), d = new T.Vector3(), pm = new T.Matrix4(), MINY = .64;
+    sun.shadow.updateMatrices = function(light){ const c = this.camera;
+      lp.setFromMatrixPosition(light.matrixWorld); tg.setFromMatrixPosition(light.target.matrixWorld); d.subVectors(lp, tg); const L = d.length(); d.normalize();
+      if (d.y < MINY){ const h = Math.hypot(d.x, d.z) || 1, k = Math.sqrt(1 - MINY * MINY) / h; d.set(d.x * k, MINY, d.z * k); }
+      c.position.copy(tg).addScaledVector(d, L); c.lookAt(tg); c.updateMatrixWorld();
+      pm.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); this._frustum.setFromProjectionMatrix(pm);
+      this.matrix.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); this.matrix.multiply(c.projectionMatrix); this.matrix.multiply(c.matrixWorldInverse); }; }
   const fill = new T.HemisphereLight(0xffffff, 0x302820, .08); scene.add(fill);
   // table
   const tableG = new T.Group(); scene.add(tableG);
