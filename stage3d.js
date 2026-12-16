@@ -885,8 +885,9 @@ class Board3D {
   }
   bindInput(cvs){
     const pts = new Map(); let start = null, pinch0 = 0, zoom0 = 1, moved = false, at = null;
-    // in a lesson the camera holds still: every touch is a tap, where the finger first landed
-    const lock = () => !!(this.o.faceClear || this.o.lockView);
+    // a view can hold the camera still: then every touch is a tap. In lessons you can drag and pinch the view too,
+    // and a touch that barely moves still counts as a tap where the finger first landed
+    const lock = () => !!this.o.lockView;
     const down = (e) => { if (!this.isActive()) return; cvs.setPointerCapture && cvs.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false;
       if (pts.size === 1) at = { clientX: e.clientX, clientY: e.clientY };
       if (lock()){ if (pts.size > 1) moved = true; return; }
@@ -896,13 +897,13 @@ class Board3D {
       if (lock()){ if (at && Math.hypot(e.clientX - at.clientX, e.clientY - at.clientY) > 60) moved = true; return; }
       if (pts.size === 2){ const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); W.view.zoom = Math.max(.75, Math.min(1.5, zoom0 * pinch0 / d)); this.placeCamera(); return; }
       if (!start) return; const dx = e.clientX - start.x, dy = e.clientY - start.y;
-      if (!moved && Math.hypot(dx, dy) < (this.o.onSquare || e.pointerType !== 'mouse' ? 26 : 9)) return; moved = true;
+      if (!moved && Math.hypot(dx, dy) < (this.o.faceClear ? 55 : this.o.onSquare || e.pointerType !== 'mouse' ? 26 : 9)) return; moved = true;
       const home = W.side;
       W.view.theta = Math.max(home - 1.2, Math.min(home + 1.2, start.th - dx * .006));
       W.view.phi = Math.max(.4, Math.min(1.25, start.ph - dy * .005)); this.placeCamera(); };
-    const up = (e) => { const had = pts.has(e.pointerId); pts.delete(e.pointerId); if (!had) return; if (!moved && pts.size === 0) this.tap(lock() && at ? at : e); if (pts.size === 0) start = null; };
+    const up = (e) => { const had = pts.has(e.pointerId); pts.delete(e.pointerId); if (!had) return; if (!moved && pts.size === 0) this.tap((lock() || this.o.faceClear) && at ? at : e); if (pts.size === 0) start = null; };
     const wheel = (e) => { e.preventDefault(); W.view.zoom = Math.max(.75, Math.min(1.5, W.view.zoom * (1 + Math.sign(e.deltaY) * .08))); this.placeCamera(); };
-    const dbl = () => { if (lock()) return; W.view.theta = W.side; W.view.phi = this.homePhi(); W.view.zoom = 1; this.placeCamera(); };
+    const dbl = () => { if (lock()) return; W.view.theta = W.side; W.view.zoom = 1; if (this.o.faceClear) this.fit = null; else W.view.phi = this.homePhi(); this.placeCamera(); };
     cvs.addEventListener('pointerdown', down); cvs.addEventListener('pointermove', move); cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up); cvs.addEventListener('wheel', wheel, { passive: false }); cvs.addEventListener('dblclick', dbl);
     this.unbind = () => { cvs.removeEventListener('pointerdown', down); cvs.removeEventListener('pointermove', move); cvs.removeEventListener('pointerup', up); cvs.removeEventListener('pointercancel', up); cvs.removeEventListener('wheel', wheel); cvs.removeEventListener('dblclick', dbl); };
   }
