@@ -144,6 +144,8 @@ function mats(){
     dot: new T.MeshBasicMaterial({ color: 0x0a0806, transparent: true, opacity: .38, depthWrite: false }),
     ring: new T.MeshBasicMaterial({ color: 0x0a0806, transparent: true, opacity: .42, depthWrite: false, side: T.DoubleSide }),
   };
+  // the board keeps its soft reflections but never mirrors the sun: a low sun behind the coach used to wash out whole files
+  for (const k of ['lt', 'dk', 'frame']) M[k].onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.directSpecular *= 0.1;'); };
   for (const s of ['w', 'b']){ const t = new T.CanvasTexture(glyphCanvas(s)); t.encoding = T.sRGBEncoding; t.anisotropy = 8; M.glyph[s] = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }); }
   M.mark = {};
   for (const [k, col, op] of [['last',0xf6d743,.36],['sel',0x5fe08a,.5],['chk',0xff2b2b,.55],['hint',0xb98cff,.55],['goal',0xffd23f,.55],['good',0x3fd06a,.5],['bad',0xff3b3b,.5]])
@@ -218,7 +220,7 @@ function setPieceFacing(g, color, side){ if (g.userData.type === 'n') g.rotation
 
 /* ---------------- props on the table, one per place ---------------- */
 function propFor(kind){
-  const g = new T.Group(); const add = (geo, mat, x=0, y=0, z=0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  const g = new T.Group(); const add = (geo, mat, x=0, y=0, z=0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = false; m.receiveShadow = true; g.add(m); return m; };
   const L = (pts, seg=64) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(r, y)), seg);
   const ceramic = new T.MeshPhysicalMaterial({ color: 0xf6f3ee, roughness: .25, clearcoat: 1, clearcoatRoughness: .05 });
   let steamAt = null, light = null;
@@ -544,7 +546,8 @@ function makeRival(id){
   parts.arms = [arm(-1), arm(1)]; body.add(...parts.arms);
   // a chair back behind them
   const chair = new T.Mesh(new T.BoxGeometry(.46, .55, .05, 2, 2, 1), new T.MeshStandardMaterial({ color: 0x3b2618, roughness: .6 })); chair.position.set(0, -.05, -.2); root.add(chair);
-  root.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; o.userData.nopick = true; } });
+  // the coach still catches the light but throws no shadow, so no dark band ever lands across the squares
+  root.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = true; o.userData.nopick = true; } });
   root.scale.setScalar(RIVAL_S * k);
   parts.base = { k, sleepy: !!L.sleepy, stern: !!L.stern };
   root.userData.rival = parts; parts.id = id;
