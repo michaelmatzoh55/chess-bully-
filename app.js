@@ -1544,8 +1544,9 @@ function courseView(id, at, sc){
     speak(c, st.t + '. ' + (st.s || ''));
     COURSE_ACT = { step: st, i, next: () => $('#lsNext') && $('#lsNext').click() };
     // a tap that does nothing still gets an answer, so the board never feels stuck
-    const onMiss = (sq, sel) => { const b = COURSE_ACT.board, p = sel && b && b.pos[sel]; if (!sq || !b || !b.o.movable()) return;
+    const onMiss = (sq, sel, why) => { const b = COURSE_ACT.board, p = sel && b && b.pos[sel]; if (!sq || !b || !b.o.movable()) return;
       COURSE_ACT.missed = true;
+      if (why === 'stuck' && b.pos[sq]) return say(`Your ${E.NAMES[b.pos[sq].type]} stays put this time.`, p ? `Move your ${E.NAMES[p.type]}: tap one of the dots.` : '', todoNow);
       if (p) return say(`The ${E.NAMES[p.type]} can't go to ${sq}.`, 'Tap one of the dots. Or tap another of your pieces.', todoNow);
       const side = b.o.movable(), mine = Object.keys(b.pos).filter(q => b.pos[q].color === side && b.o.dests(q).length);
       const names = [...new Set(mine.map(q => E.NAMES[b.pos[q].type]))];

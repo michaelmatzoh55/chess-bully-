@@ -181,7 +181,7 @@ function pieceGeos(){
   if (PG) return PG;
   PG = {
     p: [lathe([...BASE, [.2,.24],[.15,.3],[.115,.42],[.105,.47],[.19,.5],[.2,.53],[.11,.56], ...arc(0, .7, .155, -1.25, Math.PI / 2, 16)])],
-    r: [lathe([...BASE, [.25,.25],[.225,.32],[.2,.62],[.24,.68],[.285,.71],[.29,.92],[.235,.92],[.235,.86],[0,.86]])],
+    r: [lathe([...BASE, [.25,.25],[.225,.32],[.2,.62],[.24,.68],[.285,.71],[.29,.86],[.2,.86],[.2,.83],[0,.83]]), new T.BoxGeometry(.13, .1 * Y, .085)],
     b: [lathe([...BASE, [.2,.25],[.15,.32],[.11,.6],[.21,.64],[.215,.67],[.1,.7], ...arc(0, .86, .165, -1.32, 1.28, 18), [.035,1.05],[0,1.06]]), new T.SphereGeometry(.05, 20, 14)],
     q: [lathe([...BASE, [.22,.25],[.16,.33],[.12,.72],[.25,.76],[.255,.79],[.13,.83],[.165,.9],[.255,1.08],[.235,1.1],[.15,1.05],[0,1.06]]), new T.SphereGeometry(.042, 14, 10), new T.SphereGeometry(.07, 20, 14)],
     k: [lathe([...BASE, [.23,.25],[.17,.33],[.13,.8],[.265,.84],[.27,.87],[.14,.91],[.2,.98],[.24,1.12],[.18,1.15],[0,1.16]]), null, null],
@@ -209,7 +209,7 @@ function makePiece(type, color){
   const g = pieceGeos()[type], m = mats()[color], grp = new T.Group(), mm = mats();
   const add = (geo, x=0, y=0, z=0, mat=m) => { const me = new T.Mesh(geo, mat); me.position.set(x, y, z); me.castShadow = true; me.receiveShadow = true; grp.add(me); return me; };
   add(g[0]); const fe = add(pieceGeos().felt, 0, .006, 0, mm.felt); fe.castShadow = false;
-  if (type === 'r'){ const cut = new T.BoxGeometry(.06, .08, .62); for (let i = 0; i < 3; i++){ const c = add(cut, 0, .9 * Y, 0, mm[color === 'w' ? 'b' : 'w']); c.rotation.y = i * Math.PI / 3; c.scale.set(.6, 1, 1); c.castShadow = false; } }
+  if (type === 'r'){ for (let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2 + Math.PI / 6, c = add(g[1], Math.sin(a) * .245, .86 * Y + .05 * Y, Math.cos(a) * .245); c.rotation.y = a; } } // six battlements round the rim
   if (type === 'b'){ add(g[1], 0, 1.06 * Y + .035).userData.nopick = true; const cut = add(new T.BoxGeometry(.024, .15, .36), .04, .9 * Y, 0, mm[color === 'w' ? 'b' : 'w']); cut.rotation.z = .55; cut.castShadow = false; }
   if (type === 'q'){ for (let i = 0; i < 9; i++){ const a = i / 9 * Math.PI * 2; add(g[1], Math.cos(a) * .235, 1.1 * Y, Math.sin(a) * .235); } add(g[2], 0, 1.06 * Y + .07).userData.nopick = true; }
   if (type === 'k'){ add(g[1], 0, 1.16 * Y - .01).userData.nopick = true; } // thin tops don't steal taps meant for the piece behind
@@ -834,7 +834,7 @@ class Board3D {
       const Hpx = this.host.getBoundingClientRect().height || 600, ins = Object.assign({ top: 0, bottom: 0 }, this.insets);
       const fkey = [Math.round(Hpx), Math.round(this.host.getBoundingClientRect().width || 0), Math.round(ins.top), Math.round(ins.bottom), W.side.toFixed(3), c.fov, !!this.o.captures, !!this.o.preview, !!this.o.backdrop, !!this.o.faceClear, imm, w.rival ? w.rival.uuid : '', !!self.CB3D_PHI && self.CB3D_PHI, (imm && w.rival && ins.top > 0 && this.o.faceClear && !self.CB3D_PHI) ? 'h' : v.phi.toFixed(4)].join(',');
       const hit = FITS.get(fkey);
-      if (hit){ v.phi = hit.phi; this.fit = hit.fit; this._headY = hit.headY; this._topMax = hit.topMax; }
+      if (hit){ v.phi = hit.phi; this.fit = hit.fit; this._headY = hit.headY; this._topMax = hit.topMax; this._fitPhi = hit.phi; }
     }
     if (!this.fit){
       const Hpx = this.host.getBoundingClientRect().height || 600, ins = Object.assign({ top: 0, bottom: 0 }, this.insets);
@@ -878,7 +878,7 @@ class Board3D {
       this.fit = found || { rad: 30, lift: .2 };
       if (hp){ aim(this.fit.rad, this.fit.lift); this._headY = hp.localToWorld(new T.Vector3(0, .12, 0)).project(c).y; this._topMax = topMax; }
       if (FITS.size > 60) FITS.clear();
-      FITS.set(fkey, { fit: this.fit, phi: v.phi, headY: this._headY, topMax: this._topMax });
+      FITS.set(fkey, { fit: this.fit, phi: v.phi, headY: this._headY, topMax: this._topMax }); this._fitPhi = v.phi;
     }
     aim(this.fit.rad * v.zoom, this.fit.lift);
     W.camParams = { rad: this.fit.rad * v.zoom, theta: v.theta, phi: v.phi, lift: this.fit.lift, fov: c.fov };
@@ -888,20 +888,23 @@ class Board3D {
     // a view can hold the camera still: then every touch is a tap. In lessons you can drag and pinch the view too,
     // and a touch that barely moves still counts as a tap where the finger first landed
     const lock = () => !!this.o.lockView;
-    const down = (e) => { if (!this.isActive()) return; cvs.setPointerCapture && cvs.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false;
+    const down = (e) => { if (!this.isActive()) return; W.tweens = W.tweens.filter(t => !t.spring); cvs.setPointerCapture && cvs.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false;
       if (pts.size === 1) at = { clientX: e.clientX, clientY: e.clientY };
       if (lock()){ if (pts.size > 1) moved = true; return; }
       if (pts.size === 1) start = { x: e.clientX, y: e.clientY, th: W.view.theta, ph: W.view.phi };
       if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); zoom0 = W.view.zoom; moved = true; } };
     const move = (e) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (lock()){ if (at && Math.hypot(e.clientX - at.clientX, e.clientY - at.clientY) > 60) moved = true; return; }
-      if (pts.size === 2){ const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); W.view.zoom = Math.max(.75, Math.min(1.5, zoom0 * pinch0 / d)); this.placeCamera(); return; }
+      if (pts.size === 2){ const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); W.view.zoom = Math.max(.75, Math.min(this.o.faceClear ? 1 : 1.5, zoom0 * pinch0 / d)); this.placeCamera(); return; }
       if (!start) return; const dx = e.clientX - start.x, dy = e.clientY - start.y;
       if (!moved && Math.hypot(dx, dy) < (this.o.faceClear ? 55 : this.o.onSquare || e.pointerType !== 'mouse' ? 26 : 9)) return; moved = true;
       const home = W.side;
       W.view.theta = Math.max(home - 1.2, Math.min(home + 1.2, start.th - dx * .006));
       W.view.phi = Math.max(.4, Math.min(1.25, start.ph - dy * .005)); this.placeCamera(); };
-    const up = (e) => { const had = pts.has(e.pointerId); pts.delete(e.pointerId); if (!had) return; if (!moved && pts.size === 0) this.tap((lock() || this.o.faceClear) && at ? at : e); if (pts.size === 0) start = null; };
+    const up = (e) => { const had = pts.has(e.pointerId); pts.delete(e.pointerId); if (!had) return; if (!moved && pts.size === 0) this.tap((lock() || this.o.faceClear) && at ? at : e);
+      if (moved && pts.size === 0 && this.o.faceClear && start && this._fitPhi != null){ const v = W.view, th0 = v.theta, ph0 = v.phi, fp = this._fitPhi;
+        W.tweens.push({ spring: true, t0: performance.now() + 700, dur: 650, step: (e, k) => { if (k < 0 || !this.isActive()) return; v.theta = th0 + (W.side - th0) * e; v.phi = ph0 + (fp - ph0) * e; this.placeCamera(); } }); }
+      if (pts.size === 0) start = null; };
     const wheel = (e) => { e.preventDefault(); W.view.zoom = Math.max(.75, Math.min(1.5, W.view.zoom * (1 + Math.sign(e.deltaY) * .08))); this.placeCamera(); };
     const dbl = () => { if (lock()) return; W.view.theta = W.side; W.view.zoom = 1; if (this.o.faceClear) this.fit = null; else W.view.phi = this.homePhi(); this.placeCamera(); };
     cvs.addEventListener('pointerdown', down); cvs.addEventListener('pointermove', move); cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up); cvs.addEventListener('wheel', wheel, { passive: false }); cvs.addEventListener('dblclick', dbl);
@@ -961,11 +964,12 @@ class Board3D {
     // a tall piece in front can cover the square you meant: when both are yours, the square under your finger wins
     // if a piece stands on it and can move, else the piece you touched
     const live = (sq) => own(sq) && this.o.dests(sq).length;
-    const pick = own(h.piece) && own(h.plane) && h.piece !== h.plane ? (live(h.piece) || !live(h.plane) ? h.piece : h.plane) : own(h.piece) ? h.piece : own(h.plane) ? h.plane : null;
+    let pick = own(h.piece) && own(h.plane) && h.piece !== h.plane ? (live(h.piece) || !live(h.plane) ? h.piece : h.plane) : own(h.piece) ? h.piece : own(h.plane) ? h.plane : null;
+    if (pick && this.o.autoSel && this.autoPick() && !live(pick)){ this.o.onMiss && this.o.onMiss(pick, this.sel, 'stuck'); return; }
     if (pick){ this.sel = this.sel === pick && !this.o.autoSel ? null : pick; this.render3d(false); this.o.onSelect && this.o.onSelect(this.sel); return; }
     const miss = h.plane || h.ground || h.piece, had = this.sel;
     if (this.sel && this.o.autoSel && this.sel === this.autoPick()){ this.o.onMiss && this.o.onMiss(miss, had); return; }
-    if (this.sel){ this.sel = null; this.render3d(false); this.o.onSelect && this.o.onSelect(null); }
+    if (this.sel){ this.sel = this.autoPick(); this.render3d(false); this.o.onSelect && this.o.onSelect(this.sel); }
     else if (h.piece || h.plane) this.o.onSelect && this.o.onSelect(null, 'notYours');
     this.o.onMiss && this.o.onMiss(miss, had);
   }
@@ -1007,7 +1011,7 @@ class Board3D {
   frame(t){
     for (const [sq, g] of Object.entries(this.meshes)){ if (!g.userData.moving){ const want = sq === this.sel ? .3 : this.glow && this.glow.includes(sq) ? .17 + Math.sin(t / 220) * .11 : 0; g.position.y += (want - g.position.y) * .25; } }
     mats().mark.goal.opacity = .5 + Math.sin(t / 200) * .3; // the square to go to next breathes, so it's easy to spot
-    W.extras.children.forEach((s, i) => { if (s.userData.star){ s.rotation.y = t / 600 + i; s.position.y = .4 + Math.sin(t / 400 + i) * .05; } if (s.userData.pulse) s.material.opacity = .4 + Math.sin(t / 180) * .25; });
+    W.extras.children.forEach((s, i) => { if (s.userData.star){ s.quaternion.copy(W.cam.quaternion); s.rotateZ(Math.sin(t / 500 + i) * .18); s.position.y = .62 + Math.sin(t / 400 + i) * .05; } if (s.userData.pulse) s.material.opacity = .4 + Math.sin(t / 180) * .25; });
     // a living camera: you breathe, so the view does too
     const v = W.view, tt = t / 1000;
     if (this.flying){
@@ -1124,9 +1128,9 @@ class Board3D {
       }
     }
     if (this.stars.length){
-      const ss = new T.Shape(); for (let i = 0; i < 10; i++){ const r = i % 2 ? .13 : .3, a = i / 10 * Math.PI * 2 + Math.PI / 2; i ? ss.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ss.moveTo(Math.cos(a) * r, Math.sin(a) * r); } ss.closePath();
+      const ss = new T.Shape(); for (let i = 0; i < 10; i++){ const r = i % 2 ? .17 : .4, a = i / 10 * Math.PI * 2 + Math.PI / 2; i ? ss.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ss.moveTo(Math.cos(a) * r, Math.sin(a) * r); } ss.closePath();
       const sg = new T.ExtrudeGeometry(ss, { depth: .08, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2 }); sg.center();
-      for (const sq of this.stars){ const m = new T.Mesh(sg, mm.gold); const [x, z] = sqXZ(sq); m.position.set(x, .4, z); m.castShadow = true; m.userData.star = true; m.userData.sq = sq; w.extras.add(m);
+      for (const sq of this.stars){ const m = new T.Mesh(sg, mm.gold); const [x, z] = sqXZ(sq); m.position.set(x, .62, z); m.castShadow = true; m.userData.star = true; m.userData.sq = sq; w.extras.add(m);
         const g = new T.Mesh(new T.CircleGeometry(.4, 32), new T.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: .45, depthWrite: false })); g.rotation.x = -Math.PI / 2; g.position.set(x, .007, z); g.userData.pulse = true; w.extras.add(g); }
     }
   }
