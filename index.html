@@ -753,6 +753,22 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .bubble .fact{font-size:15px}
 body.world .banner,.banner{background:rgba(18,14,24,.94);color:#fff;border:1px solid rgba(255,255,255,.14)}
 .lbhead{display:flex;justify-content:space-between;font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;margin:12px 6px 0;padding:4px 10px;border-radius:8px;background:rgba(18,14,24,.82);color:#f5c84c}
 .navpad{height:calc(110px + var(--bar-b, 0px))}
+
+/* v89 places scroll again, bigger tiles; bigger streak flame */
+.intro #plStrip.pscroll{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;margin:0 -10px 10px;padding:0 10px 2px;scroll-padding:10px;scrollbar-width:none}
+.intro #plStrip.pscroll::-webkit-scrollbar{display:none}
+.intro #plStrip.pscroll .plc{flex:0 0 calc((100% - 30px) / 2.8);width:auto;min-width:0;height:80px;border-radius:14px;transform:none;scroll-snap-align:start}
+.intro #plStrip.pscroll .plc img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+.intro #plStrip.pscroll .plc span{position:absolute;left:0;right:0;bottom:0;padding:18px 6px 6px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.85));font:800 13px/1.12 Rubik,sans-serif;color:#fff;text-shadow:0 1px 3px #000;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:0;text-align:center}
+.intro #plStrip.pscroll .plc .badge{top:5px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;padding:2px 7px;z-index:1}
+.intro #plStrip.pscroll .plc[aria-pressed=true]{transform:none;border-color:var(--pink);box-shadow:0 0 0 1px var(--pink),0 4px 12px rgba(200,16,46,.35)}
+.intro #plStrip.pscroll .plc.more{border-color:rgba(255,214,120,.45);background:#1a1520}
+.intro #plStrip.pscroll .plc.more .mosaic{position:absolute;left:0;top:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;opacity:.7}
+.intro #plStrip.pscroll .plc.more .mosaic img{position:static;width:100%;height:100%;object-fit:cover}
+.intro #plStrip.pscroll .plc[hidden]{display:none}
+.intro .introBar .streakbtn{gap:0}
+.intro .introBar .streakbtn .ic{width:26px;height:26px;margin-top:-1px}
+.intro .introBar .streakbtn b{font-size:12px}
 </style>
 </head>
 <body class="intro">

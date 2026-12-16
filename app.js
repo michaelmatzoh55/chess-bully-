@@ -636,7 +636,7 @@ VIEWS.home = () => {
   const startCards = D.LEAGUES.map((l, i) => `<button class="cc lvl lgpick" data-start="${l.id}" aria-pressed="false" style="--lc:${l.color}"><b>${esc(l.short)}</b><span class="lv">${esc(LEAGUE_SUB[i])}</span></button>`).join('');
   const levelCards = LEVELS.map(([k, t, sub]) => `<button class="cc lvl" data-l="${k}" aria-pressed="false"><b>${esc(t)}</b><span class="lv">${esc(sub)}</span></button>`).join('');
   const placeCards = `<button class="plc" data-p="auto" aria-pressed="${!pickedPlace()}"><img id="autoImg" alt="" src="places/${place()}.jpg"><i class="badge">Coach's spot</i><span id="autoName">${esc(P[CB_3D.COACH_PLACE[coach]] ? (P[CB_3D.COACH_PLACE[coach]].short || P[CB_3D.COACH_PLACE[coach]].label) : 'Their own place')}</span></button>` +
-    `<button class="plc" id="plMid" data-p="${order[0]}" aria-pressed="false"><img alt="" src="places/${order[0]}.jpg"><span>${esc(P[order[0]].short || P[order[0]].label)}</span></button>` +
+    order.map(id => `<button class="plc" data-p="${id}" aria-pressed="${pickedPlace() === id}"><img alt="" src="places/${id}.jpg" loading="lazy"><span title="${esc(P[id].label)}">${esc(P[id].short || P[id].label)}</span></button>`).join('') +
     `<button class="plc more" id="plMore" data-go="places" aria-label="See all ${order.length} places"><i class="mosaic">${['tokyo', 'aurora', 'paris', 'vegas'].map(id => `<img alt="" src="places/${id}.jpg" loading="lazy">`).join('')}</i><span>All ${order.length} places</span></button>`;
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
@@ -648,7 +648,7 @@ VIEWS.home = () => {
       ${isNew ? `<div class="step"><span class="num">1</span>How good are you?</div>` : needsStart ? `<div class="step"><span class="num">1</span>Pick your league</div>` : `<div class="step lgstep"><span class="num">1</span><div class="lgseg" id="lgSeg">${lgTabs()}</div></div>`}
       <div class="strip${isNew || needsStart ? ' grid6' : ' grid5'}" id="lvlStrip">${isNew ? levelCards : needsStart ? startCards : rungCards(lg)}</div>
       <div class="step"><span class="num">2</span>Pick where you wanna be</div>
-      <div class="strip pgrid" id="plStrip">${placeCards}</div>
+      <div class="strip pscroll" id="plStrip">${placeCards}</div>
       <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
       
       ${isNew ? '' : `<div class="extras6 x4 big five"><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button><button class="xb" id="introFix" data-go="rehab" aria-label="Revenge: replay the moves that beat you">${A.icon('revenge')}<span>Revenge</span>${due ? `<em class="bdg">${due}</em>` : ''}</button><button class="xb" id="homeResp" aria-label="Respect points and scoreboard">${A.icon('fistbump')}<span><b>${compactNum(S.respect)}</b> pts</span></button></div>`}
@@ -658,10 +658,8 @@ VIEWS.home = () => {
     $('#hereTag').textContent = P[place()].label;
     if (!needsStart) $$('#lvlStrip .cc').forEach(b => b.setAttribute('aria-pressed', isNew ? b.dataset.l === level : b.dataset.c === coach));
     const own = CB_3D.COACH_PLACE[coach] || 'park', pk = pickedPlace() === own ? 'auto' : (pickedPlace() || 'auto');
-    // three tiles: the coach's own spot, your pick (or another place to try), and the full list
-    const mid = pickedPlace() && pickedPlace() !== own ? pickedPlace() : order.find(id => id !== own), mb = $('#plMid');
-    mb.dataset.p = mid; $('img', mb).src = `places/${mid}.jpg`; $('span', mb).textContent = P[mid].short || P[mid].label;
-    $$('#plStrip .plc[data-p]').forEach(b => b.setAttribute('aria-pressed', pk === b.dataset.p));
+    // a row you can swipe: the coach's own spot first, then every other place, then the full list
+    $$('#plStrip .plc[data-p]').forEach(b => { if (b.dataset.p !== 'auto') b.hidden = b.dataset.p === own; b.setAttribute('aria-pressed', pk === b.dataset.p); });
     $('#autoImg').src = `places/${own}.jpg`; $('#autoName').textContent = P[own].short || P[own].label;
     if (needsStart){ $$('#lvlStrip [data-start]').forEach(b => b.setAttribute('aria-pressed', b.dataset.start === startPick)); $('#sitBtn').textContent = startPick ? `Start in the ${LEAGUE[startPick].name}` : 'Pick a league'; $('#sitBtn').disabled = !startPick; }
     else if (!isNew){ $("#quote").textContent = COACH[coach].tag || pick(COACH[coach].intro); $('#sitBtn').textContent = COACH[coach].lesson ? `Start lesson ${COACH[coach].rung}` : `Play ${COACH[coach].name}`; if ($('#colSeg')) $('#colSeg').hidden = !!COACH[coach].lesson; }
