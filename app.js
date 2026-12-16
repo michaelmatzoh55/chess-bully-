@@ -1589,7 +1589,7 @@ function courseView(id, at, sc){
       const board = mk({ tapPieces: ans.every(s => ch.get(s)), squareOk: (sq) => ans.includes(sq) && !found.has(sq), onSquare: (sq) => {
         if (found.size >= ans.length || sq === st.from) return;
         if (ans.includes(sq)){ if (found.has(sq)) return; found.add(sq); marks[sq] = 'good'; SND.good(); }
-        else { miss++; if (miss >= 2) hinted = true; marks[sq] = 'bad'; SND.bad ? SND.bad() : SND.move(); say(esc(pick(CMSG.bad)), esc(st.no || st.s), hinted ? 'Tap a lit square.' : esc(st.do)); setTimeout(() => { if (marks[sq] === 'bad'){ delete marks[sq]; paint(); } }, 700); }
+        else { miss++; if (miss >= (st.check ? 2 : 1)) hinted = true; marks[sq] = 'bad'; SND.bad ? SND.bad() : SND.move(); say(esc(pick(CMSG.bad)), esc(st.no || st.s), hinted ? 'Tap a lit square.' : esc(st.do)); setTimeout(() => { if (marks[sq] === 'bad'){ delete marks[sq]; paint(); } }, 700); }
         paint(); cnt(ans.length > 1 ? `Found ${found.size} of ${ans.length}` : '');
         if (found.size >= ans.length) won(miss === 0 ? 3 : miss <= 2 ? 2 : 1, esc(st.why || ''));
       } });
@@ -1603,7 +1603,8 @@ function courseView(id, at, sc){
       const rounds = st.rounds || [st]; let r = 0, miss = 0, ch, hintA = null;
       const R = () => Object.assign({}, st, rounds[r]);
       const load = () => { ch = new Chess(R().fen, { skipValidation: true }); hintA = null; const bm = rounds[r].bm; paint(bm ? { from: bm.slice(0, 2), to: bm.slice(2, 4), bm: true } : undefined); say(esc(R().t || st.t), esc(R().s || st.s), esc(R().do || st.do)); cnt(rounds.length > 1 ? `Part ${r + 1} of ${rounds.length}` : ''); };
-      const paint = (last) => { const g = last && !last.bm ? [] : glowOf(ch, []); const m = lit({}, g); if (ch.inCheck()){ for (const row of ch.board()) for (const x of row) if (x && x.type === 'k' && x.color === ch.turn()) m[x.square] = 'bad'; } if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } if (hintA) m[hintA.to] = 'goal'; board.set(cBoard(ch), { marks: m, glow: g, last, animate: !!last && !last.bm, labels: R().labels || null, arrows: hintA ? [hintA] : [] }); };
+      const movers = () => Object.keys(cBoard(ch)).filter(q => ch.get(q).color === ch.turn() && cDests(ch, q).length);
+      const paint = (last) => { const g = last && !last.bm ? [] : st.glow != null || R().glow != null ? glowOf(ch, []) : movers(); const m = lit({}, g); if (ch.inCheck()){ for (const row of ch.board()) for (const x of row) if (x && x.type === 'k' && x.color === ch.turn()) m[x.square] = 'bad'; } if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } if (hintA) m[hintA.to] = 'goal'; board.set(cBoard(ch), { marks: m, glow: g, last, animate: !!last && !last.bm, labels: R().labels || null, arrows: hintA ? [hintA] : [] }); };
       const rightOne = () => ch.moves({ verbose: true }).find(m => { if (m.promotion && m.promotion !== 'q') return false; const a = new Chess(ch.fen(), { skipValidation: true }); a.move({ from: m.from, to: m.to, promotion: m.promotion ? 'q' : undefined }); return !judge(m, a); });
       const showHint = () => { const m = rightOne(); if (!m) return paint(); hintA = { from: m.from, to: m.to, kind: 'hint' }; paint(); say('Here\'s a hint.', '', `Follow the arrow: move the ${E.NAMES[m.piece]} to ${m.to}.`); };
       const judge = (m, after) => { const q = R(), w = q.want;

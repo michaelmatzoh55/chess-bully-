@@ -150,7 +150,7 @@ function mats(){
   for (const k of ['lt', 'dk', 'frame']) M[k].onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', softSh).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.directSpecular *= 0.1;'); };
   for (const s of ['w', 'b']){ const t = new T.CanvasTexture(glyphCanvas(s)); t.encoding = T.sRGBEncoding; t.anisotropy = 8; M.glyph[s] = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }); }
   M.mark = {};
-  for (const [k, col, op] of [['last',0xf6d743,.36],['sel',0x5fe08a,.5],['chk',0xff2b2b,.55],['hint',0xb98cff,.55],['goal',0xffd23f,.55],['good',0x3fd06a,.5],['bad',0xff3b3b,.5]])
+  for (const [k, col, op] of [['last',0xf6d743,.36],['sel',0x5fe08a,.5],['chk',0xff2b2b,.55],['hint',0xb98cff,.55],['goal',0xffd23f,.55],['good',0x3fd06a,.5],['bad',0xff3b3b,.5],['to',0x5fe08a,.3]])
     M.mark[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false });
   M.gdot = new T.MeshBasicMaterial({ color: 0x2fbf62, transparent: true, opacity: .85, depthWrite: false });
   M.danger = new T.MeshBasicMaterial({ color: 0xff2b2b, transparent: true, opacity: .85, depthWrite: false, side: T.DoubleSide });
@@ -845,11 +845,18 @@ class Board3D {
         }
         return null;
       };
-      let found = search(null);
-      // in a lesson the coach across the table keeps their face clear of the note at the top: the whole head if the
-      // board only shrinks a little for it, else at least the eyes
       const hp = w.rival && w.rival.userData.rival && w.rival.userData.rival.head;
-      if (found && imm && hp && ins.top > 0 && this.o.faceClear){
+      // in a lesson the camera looks down as steeply as it can while the coach's whole face stays clear of the note,
+      // so the board and its squares come out as big as the screen allows
+      if (imm && hp && ins.top > 0 && this.o.faceClear && !self.CB3D_PHI){
+        w.rival.updateMatrixWorld(true); const head = hp.localToWorld(new T.Vector3(0, .06, 0));
+        for (const ph of [.72, .76, .8, .84, .88, .9, .92, .94, .96]){ v.phi = ph; const a = search(null), f = a && search(head); if (f && f.rad <= a.rad * 1.02){ this.fit = f; break; } }
+        if (!this.fit) v.phi = this.homePhi();
+      }
+      let found = this.fit || search(null);
+      // otherwise the coach across the table keeps their face clear of the note at the top: the whole head if the
+      // board only shrinks a little for it, else at least the eyes
+      if (!this.fit && found && imm && hp && ins.top > 0 && this.o.faceClear){
         w.rival.updateMatrixWorld(true);
         for (const y of [.12, .045]){ const f = search(hp.localToWorld(new T.Vector3(0, y, 0))); if (f && f.rad <= found.rad * 1.13){ found = f; break; } }
       }
@@ -1015,6 +1022,8 @@ class Board3D {
     for (const [sq, g] of Object.entries(this.meshes)){ const p = this.pos[sq]; if (p && p.type === g.userData.type && p.color === g.userData.color) keep[sq] = g; else removed.push([sq, g]); }
     for (const [sq, p] of Object.entries(this.pos)) if (!keep[sq]) added.push([sq, p]);
     const next = Object.assign({}, keep), now = performance.now();
+    // in a lesson the pieces stand a little bigger, so they're easy to see and to tap
+    const PS = this.o.faceClear ? 1.15 : 1; for (const g of Object.values(keep)) g.scale.setScalar(PS);
     for (const [sq, p] of added){
       let i = removed.findIndex(([s, g]) => g.userData.type === p.type && g.userData.color === p.color && last && s === last.from);
       if (i < 0) i = removed.findIndex(([s, g]) => g.userData.type === p.type && g.userData.color === p.color);
@@ -1026,10 +1035,11 @@ class Board3D {
         w.tweens.push({ t0: now, dur: 380, done: () => { g.userData.moving = false; }, step: (e, k) => { g.position.x = fx + (tx - fx) * e; g.position.z = fz + (tz - fz) * e; g.position.y = Math.sin(Math.PI * k) * hop; } });
       } else {
         if (i >= 0){ const [, mg] = removed.splice(i, 1)[0]; g = mg; }
-        else { g = makePiece(p.type, p.color); setPieceFacing(g, p.color); w.pieces.add(g); if (animate){ g.scale.setScalar(.01); w.tweens.push({ t0: now, dur: 380, step: (e) => g.scale.setScalar(Math.max(.01, e)) }); } }
+        else { g = makePiece(p.type, p.color); setPieceFacing(g, p.color); w.pieces.add(g); if (animate){ g.scale.setScalar(.01); w.tweens.push({ t0: now, dur: 380, step: (e) => g.scale.setScalar(Math.max(.01, e) * PS) }); g.userData.grow = true; } }
         const [x, z] = sqXZ(sq); g.position.set(x, 0, z);
       }
       g.userData.sq = sq; next[sq] = g;
+      if (!g.userData.grow) g.scale.setScalar(PS); g.userData.grow = false;
     }
     // captured pieces: real sets don't vanish, they go to the side of the table
     const wantCaps = {};
@@ -1069,7 +1079,10 @@ class Board3D {
     }
     if (this.sel){
       sqPlane(this.sel, mm.mark.sel, .007);
-      for (const t of this.o.dests(this.sel)){ const [x, z] = sqXZ(t); let m; if (this.pos[t]) m = new T.Mesh(new T.RingGeometry(.38, .48, 40), mm.ring); else m = new T.Mesh(new T.CircleGeometry(.2, 28), mm.dot); m.rotation.x = -Math.PI / 2; m.position.set(x, .009, z); w.marks.add(m); }
+      // in a lesson the squares you can go to light up green with a big dot, so they're easy to find on any board
+      const big = !!this.o.faceClear;
+      for (const t of this.o.dests(this.sel)){ const [x, z] = sqXZ(t); let m; if (big) sqPlane(t, mm.mark.to, .0075);
+        if (this.pos[t]) m = new T.Mesh(new T.RingGeometry(.38, .48, 40), big ? mm.gdot : mm.ring); else m = new T.Mesh(new T.CircleGeometry(big ? .24 : .2, 28), big ? mm.gdot : mm.dot); m.rotation.x = -Math.PI / 2; m.position.set(x, .009, z); w.marks.add(m); }
     }
     while (w.arrows.children.length) w.arrows.remove(w.arrows.children[0]);
     for (const a of this.arrowList){
