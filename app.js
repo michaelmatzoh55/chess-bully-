@@ -517,6 +517,8 @@ $('#gearBtn').innerHTML = A.icon('gearbold'); $('#gearBtn').onclick = () => sett
 $('#streakChip').onclick = () => { SND.tap && SND.tap(); todaySheet(); };
 $('#respChip').onclick = () => { SND.tap && SND.tap(); route('board'); };
 
+const topSolid = () => document.body.classList.toggle('scrolled', (window.scrollY || document.documentElement.scrollTop || 0) > 4);
+if (typeof window !== 'undefined') window.addEventListener('scroll', topSolid, { passive: true });
 function route(tab, ...args){
   if (cur.cleanup){ try { cur.cleanup(); } catch(e){} cur.cleanup = null; }
   document.body.classList.remove('imm', 'leaving', 'intro');
@@ -524,7 +526,7 @@ function route(tab, ...args){
   if (tab === 'coaches' && use3d()) tab = 'home';
   if (TABS.some(t => t[0] === tab)) cur.tab = tab;
   paintTabs();
-  window.scrollTo(0, 0);
+  window.scrollTo(0, 0); topSolid();
   (VIEWS[tab] || VIEWS.home)(...args);
 }
 
@@ -1152,26 +1154,40 @@ VIEWS.train = () => {
   const t = trapToday(); const due = dueBlunders().length;
   const lessonsDone = D.LESSONS.filter(l => S.lessons[l.id]).length;
   const L = D.SCHOOL, sDone = L.filter(l => sRec(l.id).done).length, sNx = schoolNext();
-  main.innerHTML = `<h1 style="margin:8px 0 4px">Learn</h1><p class="mute">From your first move to the big tables.</p>
-  <div class="card schcard"><p class="small mute">Chess school · ${sDone} of ${L.length} lessons</p><h2>${sNx ? `Lesson ${sNx.n}: ${esc(sNx.t)}` : 'Every lesson done'}</h2><p class="small">${sNx ? esc(sNx.sub) : 'Replay any lesson to sharpen up.'}</p><div class="schbar"><i style="width:${Math.round(100 * sDone / L.length)}%"></i></div><div class="row" style="margin-top:10px"><button class="btn pink grow" id="tSchool">${sNx ? (sDone || sRec(sNx.id).at ? 'Continue' : 'Start learning') : 'Replay'}</button><button class="btn ghost" id="tSchoolAll">All lessons</button></div></div>
-  <div class="card pink"><p class="small">Trap of the day</p><h2>${esc(t.name)}</h2><p class="small" style="margin:6px 0 12px">${S.traps[dayKey()] ? 'Cracked today. Replay it any time.' : 'Watch it, then spring it yourself. +25 respect.'}</p><button class="btn yel" data-go="trap">Learn the trap</button></div>
-  <h3 style="margin:18px 0 4px">Practice</h3>
+  const pct = Math.round(100 * sDone / L.length), k = sNx ? L.indexOf(sNx) : L.length - 1;
+  const near = L.slice(Math.max(0, Math.min(k - 1, L.length - 3)), Math.max(0, Math.min(k - 1, L.length - 3)) + 3);
+  const bar = (a, b) => `<span class="lbar"><i style="width:${b ? Math.round(100 * a / b) : 0}%"></i></span>`;
+  const tick = '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const step = (l) => { const r = sRec(l.id), now = l === sNx; return `<button class="lstep${r.done ? ' done' : ''}${now ? ' now' : ''}" data-sl="${l.n}"><span class="schn">${r.done ? tick : l.n}</span><span class="grow schtx"><b>${esc(l.t)}</b><small>${now ? (r.at ? `You're on step ${r.at + 1}` : 'Up next') : r.done ? 'Done' : esc(l.sub)}</small></span></button>`; };
+  const tile = (id, ic, t, sub, a, b) => `<button class="tile ltile" id="${id}"><span class="lico">${ic}</span><span class="big">${t}</span><span class="small">${sub}</span>${b != null ? `<span class="lcnt"><b>${a}</b> of ${b}</span>${bar(a, b)}` : ''}</button>`;
+  const pc = (t, c) => A.piece(t, c || 'w');
+  main.innerHTML = `<div class="lhead"><h1>Learn</h1><p>Your chess course, step by step.</p></div>
+  <div class="card schcard lcourse"><div class="lctop">${av('bully', 'talk', 'sm')}<div class="grow"><p class="lkick">Chess school</p><p class="lmeta">${sDone} of ${L.length} lessons done</p></div><b class="lpct">${pct}%</b></div>${bar(sDone, L.length)}
+    <h2>${sNx ? `Lesson ${sNx.n}: ${esc(sNx.t)}` : 'Every lesson done'}</h2><p class="lsub">${sNx ? esc(sNx.sub) : 'Replay any lesson to sharpen up.'}</p>
+    <button class="btn pink full" id="tSchool">${sNx ? (sDone || sRec(sNx.id).at ? `Continue lesson ${sNx.n}` : 'Start lesson 1') : 'Replay'}</button>
+    <div class="lpath">${near.map(step).join('')}</div>
+    <button class="btn ghost full" id="tSchoolAll">See all ${L.length} lessons</button></div>
+  <h3 class="lsec">Today</h3>
+  <div class="card ltoday"><div class="ltrow"><span class="lico">${A.icon('trophy')}</span><div class="grow"><p class="lkick">Trap of the day</p><h3>${esc(t.name)}</h3><p class="small">${S.traps[dayKey()] ? 'Cracked today. Replay it any time.' : 'Watch it, then spring it yourself. +25 respect.'}</p></div></div>
+  <button class="btn yel full" data-go="trap">${S.traps[dayKey()] ? 'Replay the trap' : 'Learn the trap'}</button></div>
+  <h3 class="lsec">Practice</h3>
   <div class="grid2">
-    <button class="tile" id="tRules"><span class="small mute">Every rule, with pictures</span><span class="big">How chess works</span><span class="small">The board, pieces, special moves</span></button>
-    <button class="tile" id="tFacts"><span class="small mute">${Object.keys(S.facts || {}).length}/${D.FACTS.length} read</span><span class="big">Fun facts & stories</span><span class="small">Legends of the game</span></button>
-    <button class="tile" id="tLessons"><span class="small mute">${lessonsDone}/${D.LESSONS.length} done</span><span class="big">How the pieces move</span><span class="small">Collect the stars</span></button>
-    <button class="tile" id="tMate1"><span class="small mute">${S.puzzles.m1.length}/${D.MATE1.length} solved</span><span class="big">Mate in one</span><span class="small">Finish the king off</span></button>
+    ${tile('tRules', A.icon('board'), 'How chess works', 'The board, the pieces, special moves')}
+    ${tile('tLessons', pc('n'), 'How the pieces move', 'Collect the stars', lessonsDone, D.LESSONS.length)}
+    ${tile('tMate1', pc('k'), 'Mate in one', 'Finish the king off', S.puzzles.m1.length, D.MATE1.length)}
+    ${tile('tFacts', A.icon('book'), 'Fun facts & stories', 'Legends of the game', Object.keys(S.facts || {}).length, D.FACTS.length)}
   </div>
-  <h3 style="margin:18px 0 4px">Getting good</h3>
+  <h3 class="lsec">Getting good</h3>
   <div class="grid2">
-    <button class="tile" data-go="rehab">${av('ex','smug','sm')}<span class="big">Revenge</span><span class="small">${due ? `${due} due` : `${S.blunders.length} on file`}</span></button>
-    <button class="tile" id="tTac"><span class="small mute">${S.puzzles.tac.length}/${D.TACTICS.length} solved</span><span class="big">Tactics</span><span class="small">Forks, pins, skewers</span></button>
+    <button class="tile ltile" data-go="rehab"><span class="lico">${A.icon('revenge')}</span><span class="big">Revenge</span><span class="small">Fix your own mistakes</span><span class="lcnt"><b>${due ? `${due} due` : `${S.blunders.length} on file`}</b></span></button>
+    ${tile('tTac', A.icon('swordsbold'), 'Tactics', 'Forks, pins, skewers', S.puzzles.tac.length, D.TACTICS.length)}
   </div>
-  <h3 style="margin:18px 0 4px">Advanced</h3>
+  <h3 class="lsec">Advanced</h3>
   <div class="grid2">
-    <button class="tile" id="tOpen"><span class="small mute">${Object.keys(S.openings).length}/${D.OPENINGS.length} learned</span><span class="big">Opening school</span><span class="small">Play the book moves</span></button>
-    <button class="tile" id="tEnd">${av('madame','idle','sm')}<span class="big">Endgame gym</span><span class="small">${Object.keys(S.endgames).length}/${D.ENDGAMES.length} cleared</span></button>
+    ${tile('tOpen', pc('p'), 'Opening school', 'Play the book moves', Object.keys(S.openings).length, D.OPENINGS.length)}
+    ${tile('tEnd', pc('r'), 'Endgame gym', 'Win the won games', Object.keys(S.endgames).length, D.ENDGAMES.length)}
   </div>`;
+  $$('#main .lstep').forEach(b => b.onclick = () => schoolLesson(+b.dataset.sl));
   bindGo();
   $('#tSchool').onclick = () => schoolLesson(sNx ? sNx.n : 1); $('#tSchoolAll').onclick = () => route('school');
   $('#tRules').onclick = rulebookView; $('#tFacts').onclick = () => factsView();
@@ -1251,11 +1267,12 @@ function miniBoard(d){
   const dots = set('dots'), hl = set('hl'), x = set('x');
   let h = '';
   for (let r = 8; r >= 1; r--) for (let f = 0; f < 8; f++){
-    const sq = FILES[f] + r, pc = at[sq], light = (f + r) % 2 === 1;
+    const sq = FILES[f] + r, pc = at[sq], light = (f + r) % 2 === 0;
     h += `<i class="${light ? 'l' : 'd'}${hl.has(sq) ? ' hl' : ''}${x.has(sq) ? ' x' : ''}">${pc ? A.piece(pc[1], pc[0]) : ''}${dots.has(sq) ? '<b class="dt"></b>' : ''}` +
-      (f === 0 ? `<em class="rk">${r}</em>` : '') + (r === 1 ? `<em class="fl">${FILES[f]}</em>` : '') + (d.coords && !pc && !hl.has(sq) ? `<em class="nm sm">${sq}</em>` : '') + (d.coords && hl.has(sq) ? `<em class="nm">${sq}</em>` : '') + `</i>`;
+      (d.coords && hl.has(sq) && !pc ? `<em class="nm">${sq}</em>` : '') + `</i>`;
   }
-  return `<div class="mb">${h}</div>`;
+  const rk = [8, 7, 6, 5, 4, 3, 2, 1].map(r => `<span>${r}</span>`).join(''), fl = [...FILES].map(f => `<span>${f}</span>`).join('');
+  return `<div class="mbf"><div class="mbr">${rk}</div><div class="mb">${h}</div><span></span><div class="mbfl">${fl}</div></div>`;
 }
 // the same lesson picture, shown on the real 3D table in the place you picked
 let SLIDE_BOARD = null; // lets the test page see the lesson board
@@ -1723,9 +1740,9 @@ function courseDone(id){
 /* ---------------- the rule book and fun facts ---------------- */
 function rulebookView(){
   const tutors = D.COACHES.filter(c => c.lesson);
-  main.innerHTML = backHead('How chess works') + `<p class="mute">Every rule of the game, from the Beginner League tutors.</p>` +
-    tutors.map(c => `<h2 class="lghead" style="--lc:${c.color}">${esc(c.skill)}<small>${esc(c.name)}</small></h2>` +
-      c.lesson.slides.map(sl => `<div class="card rule"><h3>${esc(sl.t)}</h3><p class="small">${esc(sl.s)}</p>${sl.d ? miniBoard(sl.d) : ''}</div>`).join('')).join('');
+  main.innerHTML = backHead('How chess works') + `<p class="lintro">Every rule of the game, one card at a time.</p>` +
+    tutors.map((c, ci) => `<h3 class="lsec">${ci + 1}. ${esc(c.skill)}</h3>` +
+      c.lesson.slides.map((sl, k) => `<div class="card rule"><p class="lkick">${ci + 1}.${k + 1}</p><h3>${esc(sl.t)}</h3><p>${esc(sl.s)}</p>${sl.d ? miniBoard(sl.d) : ''}</div>`).join('')).join('');
   bindBack();
 }
 function readFact(fid){ S.facts = S.facts || {}; if (S.facts[fid]) return false; S.facts[fid] = 1; save(); return true; }

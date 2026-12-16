@@ -773,6 +773,59 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3){padding-bottom:calc(6px + var(--s
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3)>.cprog{margin-left:14px;margin-right:14px;margin-bottom:2px}
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3)>.lscnt{margin-bottom:2px}
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3)>.lsfoot{padding:2px}
+
+/* Learn: a real course page */
+body.world.scrolled header.top{background:rgba(12,10,16,.96);box-shadow:0 1px 0 rgba(255,255,255,.1),0 6px 18px rgba(0,0,0,.35)}
+.lhead h1{margin:8px 2px 2px;font:800 30px/1.1 Rubik,sans-serif}
+.lhead p{margin:0 2px 12px;font-size:15px;line-height:1.35;color:var(--mute)}
+.lkick{margin:0;font:800 12px/1.2 Rubik,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#f5c84c}
+.card.lcourse{padding:16px;border:1px solid rgba(245,200,76,.6);background:linear-gradient(165deg,rgba(64,44,8,.82),rgba(18,15,24,.86))}
+.lctop{display:flex;align-items:center;gap:10px}
+.lctop .avw{flex:none}
+.lmeta{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.lpct{font:800 20px/1 Rubik,sans-serif;color:#f5c84c;flex:none}
+.lbar{display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;margin:12px 0}
+.lbar i{display:block;height:100%;min-width:0;background:#f5c84c;border-radius:99px}
+.lcourse h2{margin:2px 0 4px;font-size:22px;line-height:1.2}
+.lsub{margin:0 0 14px;font-size:15px;line-height:1.35}
+.lpath{margin:14px 0 10px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
+.lstep{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 0;background:none;border:0;border-radius:0;box-shadow:none;text-align:left;color:inherit}
+.lstep:not(:last-child)::after{content:"";position:absolute;left:16px;top:44px;bottom:-8px;width:2px;background:rgba(255,255,255,.2)}
+.lstep .schn{width:34px;height:34px;font-size:15px;position:relative;z-index:1}
+.lstep .schn .ic{width:18px;height:18px}
+.lstep.done .schn{background:#5fd3c4;color:#10201e}
+.lstep.now .schn{background:#f5c84c;color:#2a1d00;box-shadow:0 0 0 4px rgba(245,200,76,.25)}
+.lstep .schtx b{display:block;font-size:16px;line-height:1.25}
+.lstep .schtx small{display:block;margin-top:2px;font-size:13px;line-height:1.3;color:var(--mute)}
+.lstep.now .schtx small{color:#f5c84c;font-weight:700}
+.lsec{margin:22px 2px 8px;font:800 13px/1.2 Rubik,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#f5c84c}
+.card.ltoday{padding:14px}
+.ltrow{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
+.card.ltoday h3{margin:3px 0 4px;font-size:18px;line-height:1.2}
+.card.ltoday .small{margin:0;line-height:1.35}
+.lico{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(245,200,76,.15);border:1px solid rgba(245,200,76,.4);color:#f5c84c}
+.lico .ic{width:22px;height:22px}
+.lico svg:not(.ic){width:32px;height:32px}
+.tile.ltile{min-height:150px;gap:4px;padding:13px}
+.tile.ltile .lico{margin-bottom:6px}
+.tile.ltile .big{font-size:16px;line-height:1.2;font-weight:800}
+.tile.ltile .small{font-size:13px;line-height:1.3;color:var(--mute)}
+.tile.ltile .lcnt{margin-top:auto;padding-top:6px;font-size:12.5px;color:var(--mute)}
+.tile.ltile .lcnt b{color:#fff}
+.tile.ltile .lbar{height:6px;margin:5px 0 0}
+.lintro{margin:2px 2px 4px;font-size:15px;color:var(--mute)}
+.card.rule{padding:14px 16px}
+.card.rule h3{margin:3px 0 4px;font-size:18px}
+.card.rule>p:not(.lkick){margin:0;font-size:15px;line-height:1.4}
+/* lesson pictures: wooden frame, labels outside the squares */
+.mbf{display:grid;grid-template-columns:16px minmax(0,1fr);grid-template-rows:auto 16px;width:min(100%,320px);margin:12px auto 2px;padding:6px 8px 4px 4px;border-radius:12px;background:#3b2616;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.card.rule .mbf{width:min(100%,260px)}
+.mbf .mb{width:100%;margin:0;border:0;border-radius:4px;box-shadow:none}
+.mbr{display:grid;grid-template-rows:repeat(8,1fr)}
+.mbfl{display:grid;grid-template-columns:repeat(8,1fr)}
+.mbr span,.mbfl span{display:grid;place-items:center;font:800 11px/1 Rubik,sans-serif;color:#f1e3c6}
+.mb i.l{background:#ecdcbc}
+.mb i.d{background:#a47a52}
 </style>
 </head>
 <body class="intro">
