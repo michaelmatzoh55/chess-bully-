@@ -253,16 +253,20 @@ function pieceGeos(){
   const cs = new T.Shape(); const a = .035, b = .11;
   cs.moveTo(-a, 0); cs.lineTo(a, 0); cs.lineTo(a, b); cs.lineTo(a + .075, b); cs.lineTo(a + .075, b + .07); cs.lineTo(a, b + .07); cs.lineTo(a, b + .17); cs.lineTo(-a, b + .17); cs.lineTo(-a, b + .07); cs.lineTo(-a - .075, b + .07); cs.lineTo(-a - .075, b); cs.lineTo(-a, b); cs.closePath();
   const cg = new T.ExtrudeGeometry(cs, { depth: .05, bevelEnabled: true, bevelThickness: .015, bevelSize: .012, bevelSegments: 3 }); cg.translate(0, 0, -.025); PG.k[1] = cg;
-  // the knight's head
-  const sh = new T.Shape();
-  sh.moveTo(-.24, .27); sh.lineTo(.24, .27);
-  sh.splineThru([new T.Vector2(.2, .4), new T.Vector2(.12, .5), new T.Vector2(.2, .57), new T.Vector2(.33, .66), new T.Vector2(.36, .73), new T.Vector2(.31, .79), new T.Vector2(.18, .85), new T.Vector2(.12, .97)]);
-  sh.lineTo(.07, 1.0); sh.lineTo(.03, .94); sh.lineTo(-.02, 1.0);
-  sh.splineThru([new T.Vector2(-.1, .93), new T.Vector2(-.2, .8), new T.Vector2(-.26, .6), new T.Vector2(-.27, .42), new T.Vector2(-.24, .27)]);
-  const hg = new T.ExtrudeGeometry(sh, { depth: .14, bevelEnabled: true, bevelThickness: .07, bevelSize: .06, bevelSegments: 8, curveSegments: 28 });
-  hg.translate(0, 0, -.07); hg.scale(1, Y, 1); hg.computeVertexNormals();
-  const mane = new T.Shape(); mane.moveTo(-.27, .45); mane.splineThru([new T.Vector2(-.25, .65), new T.Vector2(-.17, .84), new T.Vector2(-.08, .93)]); mane.lineTo(-.03, .9); mane.splineThru([new T.Vector2(-.13, .8), new T.Vector2(-.2, .62), new T.Vector2(-.21, .45)]); mane.closePath();
-  const mg = new T.ExtrudeGeometry(mane, { depth: .02, bevelEnabled: true, bevelThickness: .03, bevelSize: .025, bevelSegments: 4, curveSegments: 20 }); mg.translate(0, 0, -.01); mg.scale(1, Y, 1);
+  // the knight's head: a carved horse profile with an arched neck, two ears, a muzzle and an open mouth
+  const V = (x, y) => new T.Vector2(x, y), sh = new T.Shape();
+  sh.moveTo(-.25, .27); sh.lineTo(.23, .27);
+  sh.splineThru([V(.25, .36), V(.21, .45), V(.17, .51), V(.2, .565), V(.3, .595), V(.4, .615), V(.455, .645)]); // chest, throat, under the jaw
+  sh.lineTo(.47, .675); sh.lineTo(.405, .695); sh.lineTo(.475, .72); // the open mouth
+  sh.splineThru([V(.465, .77), V(.43, .805), V(.36, .85), V(.28, .91), V(.215, .96)]); // nose bridge and forehead
+  sh.lineTo(.185, 1.09); sh.lineTo(.125, .995); // front ear
+  sh.lineTo(.085, 1.075); sh.lineTo(.03, .975); // back ear
+  sh.splineThru([V(-.07, .93), V(-.17, .84), V(-.245, .71), V(-.285, .56), V(-.29, .42), V(-.25, .27)]); // the arched back of the neck
+  const hg = new T.ExtrudeGeometry(sh, { depth: .16, bevelEnabled: true, bevelThickness: .065, bevelSize: .045, bevelSegments: 8, curveSegments: 24 });
+  hg.translate(0, 0, -.08); hg.scale(1, Y, 1); hg.computeVertexNormals();
+  // the mane: a raised ridge of hair along the back of the neck
+  const mane = new T.Shape(); mane.moveTo(-.3, .44); mane.splineThru([V(-.295, .58), V(-.25, .73), V(-.17, .86), V(-.06, .95), V(.0, .985)]); mane.lineTo(.02, .93); mane.splineThru([V(-.07, .88), V(-.16, .79), V(-.22, .67), V(-.25, .55), V(-.25, .44)]); mane.closePath();
+  const mg = new T.ExtrudeGeometry(mane, { depth: .06, bevelEnabled: true, bevelThickness: .035, bevelSize: .02, bevelSegments: 4, curveSegments: 20 }); mg.translate(0, 0, -.03); mg.scale(1, Y, 1);
   PG.n.push(hg, mg, new T.SphereGeometry(.028, 12, 8));
   return PG;
 }
@@ -274,8 +278,8 @@ function makePiece(type, color){
   if (type === 'b'){ add(g[1], 0, 1.06 * Y + .035).userData.nopick = true; const cut = add(new T.BoxGeometry(.045, .2, .4), .045, .9 * Y, 0, mm[color === 'w' ? 'b' : 'w']); cut.rotation.z = .55; cut.castShadow = false; }
   if (type === 'q'){ for (let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2, c = add(g[1], Math.cos(a) * .225, 1.07 * Y + .08, Math.sin(a) * .225); c.rotation.set(Math.sin(a) * .35, 0, -Math.cos(a) * .35); c.userData.nopick = true; add(g[3], Math.cos(a) * .25, 1.07 * Y + .19, Math.sin(a) * .25).userData.nopick = true; } add(g[2], 0, 1.05 * Y + .2).userData.nopick = true; } // a pointed crown with a big ball on top
   if (type === 'k'){ add(g[1], 0, 1.16 * Y - .01).userData.nopick = true; } // thin tops don't steal taps meant for the piece behind
-  if (type === 'n'){ const h = add(g[1]); h.rotation.y = Math.PI / 2; const mn = add(g[2]); mn.rotation.y = Math.PI / 2; mn.position.x = 0;
-    const eye = mm[color === 'w' ? 'b' : 'w']; for (const s of [-1, 1]){ const e = add(g[3], s * .115, .82 * Y, -.17, eye); e.castShadow = false; } }
+  if (type === 'n'){ const KN = self.CB3D_KN != null ? self.CB3D_KN : 3.6; const h = add(g[1]); h.rotation.y = KN; const mn = add(g[2]); mn.rotation.y = KN; mn.position.x = 0; // the head turned to show its profile: seen from the front a flat horse head reads as a plain post
+    const eye = mm[color === 'w' ? 'b' : 'w']; for (const s of [-1, 1]){ const lx = .255, lz = s * .135; const e = add(g[3], lx * Math.cos(KN) + lz * Math.sin(KN), .855 * Y, -lx * Math.sin(KN) + lz * Math.cos(KN), eye); e.castShadow = false; const n = add(g[3], .43 * Math.cos(KN) + s * .07 * Math.sin(KN), .775 * Y, -.43 * Math.sin(KN) + s * .07 * Math.cos(KN), eye); n.scale.setScalar(.7); n.castShadow = false; } }
   grp.userData = { type, color };
   return grp;
 }
