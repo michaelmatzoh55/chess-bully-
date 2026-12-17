@@ -1006,6 +1006,25 @@ class Board3D {
     W.tweens.push({ t0: performance.now(), dur: 700, step: (e) => { W.view.theta = from + (to - from) * e; applySide(from + (to - from) * e); this.placeCamera(); }, done: () => { W.side = to; this.render3d(false); } });
   }
   draw(){ if (this.impl) return this.impl.draw(null); this.render3d(false); }
+  // shows a move before you make it: a see-through copy of the piece slides from one square to the other, then fades
+  demo(from, to){
+    if (this.impl || !this.isActive() || !this.pos[from]) return;
+    const w = W, p = this.pos[from];
+    if (this._ghost){ w.board.remove(this._ghost); this._ghost = null; }
+    const g = makePiece(p.type, p.color), owned = [];
+    g.traverse(o => { if (o.isMesh){ o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0; o.material.depthWrite = false; o.castShadow = false; o.userData.nopick = true; owned.push(o.material); } });
+    setPieceFacing(g, p.color); const src = this.meshes[from]; g.scale.setScalar(src ? src.scale.x : 1);
+    const [fx, fz] = sqXZ(from), [tx, tz] = sqXZ(to), hop = p.type === 'n' ? 1.1 : .25, now = performance.now();
+    g.position.set(fx, .02, fz); w.board.add(g); this._ghost = g;
+    const op = (v) => owned.forEach(m => { m.opacity = v; });
+    const gone = () => { if (this._ghost === g){ w.board.remove(g); this._ghost = null; } owned.forEach(m => m.dispose()); };
+    w.tweens.push({ t0: now, dur: 1900, step: (e, k) => {
+      if (k < 0 || this._ghost !== g) return;
+      const a = Math.min(1, Math.max(0, (k - .12) / .55)), ea = a < .5 ? 2 * a * a : 1 - Math.pow(-2 * a + 2, 2) / 2;
+      g.position.set(fx + (tx - fx) * ea, .02 + Math.sin(Math.PI * a) * hop, fz + (tz - fz) * ea);
+      op(k < .12 ? k / .12 * .6 : k > .82 ? Math.max(0, (1 - k) / .18) * .6 : .6);
+    }, done: gone });
+  }
   // the rival across the table pulls a face to match what they say
   mood(m, ms){ const r = this.isActive() && W.rival && W.rival.userData.rival; if (!r) return; setRivalMood(r, m || 'idle'); r.until = m && m !== 'idle' ? performance.now() + (ms || 1500) : 0; }
   frame(t){

@@ -1546,13 +1546,13 @@ function courseView(id, at, sc){
     // a tap that does nothing still gets an answer, so the board never feels stuck
     const onMiss = (sq, sel, why) => { const b = COURSE_ACT.board, p = sel && b && b.pos[sel]; if (!sq || !b || !b.o.movable()) return;
       COURSE_ACT.missed = true;
-      if (why === 'stuck' && b.pos[sq]) return say(`Your ${E.NAMES[b.pos[sq].type]} stays put this time.`, p ? `Move your ${E.NAMES[p.type]}: tap one of the dots.` : '', todoNow);
-      if (p) return say(`The ${E.NAMES[p.type]} can't go to ${sq}.`, 'Tap one of the dots. Or tap another of your pieces.', todoNow);
+      if (why === 'stuck' && b.pos[sq]) return say(`Your ${E.NAMES[b.pos[sq].type]} stays put.`, '', todoNow || (p ? `Move your ${E.NAMES[p.type]}.` : ''));
+      if (p) return say(`The ${E.NAMES[p.type]} can't go to ${sq}.`, '', todoNow || 'Tap a green dot.');
       const side = b.o.movable(), mine = Object.keys(b.pos).filter(q => b.pos[q].color === side && b.o.dests(q).length);
       const names = [...new Set(mine.map(q => E.NAMES[b.pos[q].type]))];
       const list = names.length === 1 && mine.length > 1 ? `one of your ${names[0]}s` : 'your ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0] || 'piece');
       const shown = COURSE_ACT.glowMine ? COURSE_ACT.glowMine(mine) : use3d() && !b.impl ? (b.glow = mine, true) : false;
-      say(`First, tap ${list}.`, `${shown ? (mine.length > 1 ? 'They light up. ' : 'It lights up. ') : ''}Then tap one of the dots to move.`, todoNow); };
+      say(`First, tap ${list}.`, '', todoNow || 'Then tap a green dot.'); };
     const mk = (o) => (COURSE_ACT.board = new Board($('#bw'), Object.assign({ coach: cid, faceClear: true, autoSel: true, orient: 'w', promo: true, movable: () => null, dests: () => [], onMove: () => {}, onMiss, labelHot: [] }, o)));
     const glowOf = (ch, list) => Array.isArray(st.glow) ? st.glow : st.glow ? (list || Object.keys(cBoard(ch)).filter(s => ch.get(s).color === 'w')) : [];
     const lit = (m, g) => { g.forEach(s => { if (!m[s]) m[s] = 'goal'; }); return m; };
@@ -1570,33 +1570,34 @@ function courseView(id, at, sc){
     }
 
     if (st.k === 'stars'){
-      let ch = cChess(st.p), left = [...st.stars], moves = 0; const start = cRoute(ch, left, st.safe, st.mover), par = st.par || start.d;
+      // show, then do: one star at a time, always on a square the piece can reach with this move. A see-through copy
+      // of the piece slides there first, an arrow stays on the board, and the note names the square in one line.
+      let ch = cChess(st.p), left = [...st.stars], moves = 0, prev = null, nxt = null, need = 0; const start = cRoute(ch, left, st.safe, st.mover), par = st.par || start.d;
       const guard = st.safe ? cGuarded(ch) : [];
       const can = (s) => { const x = ch.get(s); return !st.mover || (x && st.mover.includes(x.type)); };
       const marks = (last) => { const m = {}; guard.forEach(s => { if (!(ch.get(s) && ch.get(s).color === 'w')) m[s] = 'bad'; }); if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } return m; };
-      // wander off the short way and the next square to go to lights up, so nobody gets lost
-      let guide = null, need = start.d;
-      const paint = (last) => { const g = guide ? [guide.from] : moves ? [] : glowOf(ch); const m = lit(marks(last), g); if (guide) m[guide.to] = 'goal'; board.set(cBoard(ch), { stars: left.filter(s => !(ch.get(s) && ch.get(s).color === 'b')), labels: left, marks: m, glow: g, last, animate: !!last, arrows: guide ? [{ from: guide.from, to: guide.to, kind: 'hint' }] : [] }); };
-      const status = () => cnt(left.length ? `Stars left: <b>${left.join(', ')}</b> · Moves ${moves}` : `Moves ${moves}`);
-      const where = () => left.length === 1 ? `Now go get the star on ${left[0]}.` : `Now go get the stars on ${left.join(' and ')}.`;
+      const plan = () => { const r = left.length ? cGuide(ch, left, st.safe, st.mover, prev) : { d: 0, first: null }; nxt = r.first; need = r.d < 99 ? r.d : 0; };
+      const act = () => { if (!nxt) return ''; const x = ch.get(nxt.from), y = ch.get(nxt.to); if (!x) return '';
+        return y && y.color === 'b' ? `Take the ${E.NAMES[y.type]} on ${nxt.to}.` : `${{ p: 'Push', n: 'Jump', k: 'Step' }[x.type] || 'Slide'} your ${E.NAMES[x.type]} to ${nxt.to}.`; };
+      const enemyOn = (q) => ch.get(q) && ch.get(q).color === 'b';
+      const paint = (last) => { const m = marks(last); if (nxt) m[nxt.to] = 'goal';
+        board.set(cBoard(ch), { stars: nxt && !enemyOn(nxt.to) ? [nxt.to] : [], labels: nxt ? [nxt.to] : [], marks: m, glow: nxt ? [nxt.from] : [], last, animate: !!last, arrows: nxt ? [{ from: nxt.from, to: nxt.to, kind: 'hint' }] : [] }); };
+      const show = () => { const want = nxt; if (want && board.demo) setTimeout(() => { if (COURSE_ACT && COURSE_ACT.board === board && nxt === want) board.demo(want.from, want.to); }, 450); };
+      const status = () => cnt(left.length ? `Move ${moves + 1} of ${moves + need}` : `Moves ${moves}`);
       const board = mk({ movable: () => left.length ? 'w' : null, dests: (s) => can(s) ? cDests(ch, s) : [], onMove: (f, t, pr) => {
         const m = ch.moves({ square: f, verbose: true }).find(x => x.to === t); if (!m || !can(f)) return paint();
-        if (st.safe && m.piece !== 'k'){ const tst = cChess(ch.fen()); tst.move({ from: f, to: t, promotion: pr || 'q' }); if (tst.isAttacked(t, 'b')){ SND.bad ? SND.bad() : SND.move(); say('That square is guarded.', `A black piece could take you on ${t}. Pick a square with no red.`, esc(st.do)); return paint(); } }
-        ch.move({ from: f, to: t, promotion: pr || 'q' }); ch = cTurn(ch, 'w'); moves++;
+        if (st.safe && m.piece !== 'k'){ const tst = cChess(ch.fen()); tst.move({ from: f, to: t, promotion: pr || 'q' }); if (tst.isAttacked(t, 'b')){ SND.bad ? SND.bad() : SND.move(); say(`Black can take you on ${t}.`, '', act()); show(); return paint(); } }
+        const onPath = nxt && nxt.from === f && nxt.to === t;
+        ch.move({ from: f, to: t, promotion: pr || 'q' }); ch = cTurn(ch, 'w'); moves++; prev = f;
         const hit = left.includes(t) || !!m.captured; left = left.filter(s => s !== t);
         hit ? SND.good() : SND.move();
-        const r = left.length ? cGuide(ch, left, st.safe, st.mover, f) : { d: 0, first: null };
-        const off = left.length && !hit && r.d >= need;
-        guide = left.length && (off || guide) ? r.first : null; need = r.d;
-        // one plain line after every move: what happened, and the one thing to do next
-        if (off) say('Hmm, that doesn\'t get you any closer.', '', `Follow my arrow to ${guide.to}.`);
-        else if (guide) say(pick(['That\'s it.', 'There you go.', 'Good.']), '', `Now follow the arrow to ${guide.to}.`);
-        else if (left.length) say(hit ? (m.captured && st.taunt ? esc(pick(st.taunt)) : pick(['Got it!', 'Yes!', 'Nice!'])) : 'Good move.', '', where());
-        status(); paint({ from: f, to: t });
+        const was = need; plan(); const closer = onPath || hit || need < was;
+        if (left.length) say(closer ? (m.captured && st.taunt ? esc(pick(st.taunt)) : pick(['Good.', 'Nice.', 'Yes!', "That's it."])) : 'Not that way.', '', act());
+        status(); paint({ from: f, to: t }); show();
         if (!left.length){ const got = moves <= par ? 3 : moves <= par + 2 ? 2 : 1; won(got, got < 3 ? `${moves} moves. ${par} is perfect.` : esc(st.why || '')); }
       } });
       COURSE_ACT.move = (f, t, pr) => board.o.onMove(f, t, pr);
-      say(esc(st.t), esc(st.s), esc(st.do)); status(); paint(); restart(); return;
+      plan(); say(esc(st.t), '', act()); status(); paint(); show(); restart(); return;
     }
 
     if (st.k === 'tap'){
