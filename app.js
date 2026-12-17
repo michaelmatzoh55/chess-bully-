@@ -68,12 +68,23 @@ function rungBeaten(id){
 }
 function title(r=S.respect){ let t = D.TITLES[0]; for (const x of D.TITLES) if (r >= x[0]) t = x; return t[1]; }
 function nextTitle(r=S.respect){ return D.TITLES.find(x => x[0] > r); }
-function rollWeek(){ const wk = weekKey(); if (S.weekKey !== wk){ S.weekKey = wk; S.weekRespect = 0; } }
+function rollWeek(){ const wk = weekKey(); ledger(); if (S.weekKey !== wk){ S.weekKey = wk; S.weekRespect = 0; S.pl.wk = {}; S.pl.wkStart = 0; S.pl.wkKey = wk; } }
+// where your points came from: kept per kind, all time and this week. Points from before this list started are counted once, as "Earlier".
+function ledger(){ if (!S.pl || typeof S.pl !== 'object') S.pl = { all: {}, wk: {}, allStart: S.respect | 0, wkStart: S.weekRespect | 0, wkKey: S.weekKey }; return S.pl; }
+function ptsKind(why, n){ const w = String(why || '').toLowerCase();
+  if (n < 0) return 'cost';
+  if (/streak/.test(w)) return 'streak'; if (/daily sweep/.test(w)) return 'daily';
+  if (/puzzle|tactic|trap|blunder/.test(w)) return 'puzzles';
+  if (/lesson|step|quiz|warm-up|square|fact|opening|endgame/.test(w)) return 'lessons';
+  return 'games'; }
+const PTS_KINDS = [['lessons', 'Lessons'], ['games', 'Games'], ['puzzles', 'Puzzles and traps'], ['streak', 'Daily streak bonus'], ['daily', 'Daily goals'], ['cost', 'Hints and take-backs (cost points)']];
 function addRespect(n, why){
   n = Math.round(n); if (!n) return;
   rollWeek();
   const before = title();
-  S.respect = Math.max(0, S.respect + n); S.weekRespect = Math.max(0, S.weekRespect + n);
+  const L = ledger(), k = ptsKind(why, n), r0 = S.respect, w0 = S.weekRespect;
+  S.respect = Math.max(0, S.respect + n); S.weekRespect = Math.max(0, Math.min(S.respect, S.weekRespect + n));
+  L.all[k] = (L.all[k] || 0) + (S.respect - r0); L.wk[k] = (L.wk[k] || 0) + (S.weekRespect - w0);
   save(); paintTop();
   if (n > 0) toast(`+${n} respect${why ? ' · ' + why : ''}`, 'resp');
   const after = title();
@@ -188,6 +199,7 @@ async function sbReport(){
     }
     const { error } = await SB.c.rpc('cb_report', Object.assign({ p_id: SB.me.id, p_secret: SB.me.s }, stats));
     if (error && /unknown player/i.test(error.message || '')){ SB.me = null; try { localStorage.removeItem(SB_KEY); } catch(e){} }
+    else if (!error && SB.me && avArt(S.avatar) && SB.me.av !== S.avatar){ const r2 = await SB.c.rpc('cb_avatar', { p_id: SB.me.id, p_secret: SB.me.s, p_avatar: S.avatar }); if (!r2.error){ SB.me.av = S.avatar; try { localStorage.setItem(SB_KEY, JSON.stringify(SB.me)); } catch(e){} } }
   } catch(e){}
   sbBusy = false;
   sbBoardLoad(true);
@@ -197,13 +209,13 @@ async function sbBoardLoad(force){
   if (!force && Date.now() - SB.loadedAt < 4000) return;
   SB.loadedAt = Date.now();
   try {
-    const cols = 'id,nick,week,week_respect,total,streak,wins';
+    const cols = 'id,nick,week,week_respect,total,streak,wins,avatar';
     const [a, b] = await Promise.all([
       SB.c.from('cb_players').select(cols).order('total', { ascending: false }).limit(100),
       SB.c.from('cb_players').select(cols).eq('week', weekKey()).order('week_respect', { ascending: false }).limit(100)
     ]);
     const map = new Map();
-    for (const r of [...(a.data || []), ...(b.data || [])]) map.set(r.id, { id: r.id, nick: r.nick, week: r.week, weekRespect: r.week_respect, total: r.total, streak: r.streak, wins: r.wins });
+    for (const r of [...(a.data || []), ...(b.data || [])]) map.set(r.id, { id: r.id, nick: r.nick, week: r.week, weekRespect: r.week_respect, total: r.total, streak: r.streak, wins: r.wins, av: r.avatar });
     const rows = [...map.values()];
     const changed = JSON.stringify(rows) !== JSON.stringify(BOARD_ROWS);
     BOARD_ROWS = rows;
@@ -1989,7 +2001,8 @@ function humanGame(opts){
     <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="resign">Resign</button></div><p class="small mute" id="netNote"></p>`;
   $('#backBtn').onclick = async () => { if (over || await confirmSheet('Leave this game?', 'Leave', 'Stay')){ over = true; opts.onLeave && opts.onLeave(); route('versus'); } };
   const orient = () => opts.local ? (S.settings.flip ? ch.turn() : 'w') : mySide;
-  const pl = (side) => `<div class="row" style="gap:8px;padding:4px 0">${A.player(side === 'w' ? '#fbf6ea' : '#2a2632').replace('class="av"', 'class="av" style="width:36px;height:36px;border:2px solid var(--line);border-radius:50%"')}<b class="grow">${esc(opts.names[side === 'w' ? 0 : 1])}</b>${ch.turn() === side && !over ? '<span class="tag">to move</span>' : ''}<span class="small mute" id="bub-${side}"></span></div>`;
+  const face = (side) => !opts.local && side === opts.mySide ? meAv() : (avArt(opts.avs && opts.avs[side]) || A.player(side === 'w' ? '#fbf6ea' : '#2a2632'));
+  const pl = (side) => `<div class="row" style="gap:8px;padding:4px 0"><span class="avw" style="width:36px;height:36px;border:2px solid var(--line)">${face(side)}</span><b class="grow">${esc(opts.names[side === 'w' ? 0 : 1])}</b>${ch.turn() === side && !over ? '<span class="tag">to move</span>' : ''}<span class="small mute" id="bub-${side}"></span></div>`;
   const board = new Board($('#bw'), { venue: pickedPlace() || 'night', captures: true, immersive: true, hud: hudOf('#topP', '#botP'), orient: orient(), movable: () => over ? null : opts.local ? ch.turn() : (ch.turn() === mySide ? mySide : null), dests: destsFn(() => ch), onMove: (f, t, p) => {
     let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
     after(mv, true);
@@ -2054,8 +2067,35 @@ function humanGame(opts){
 /* live play through the room capability */
 function needNick(then){
   if (S.nick) return then();
-  sheet(`<h3>What do they call you on the block?</h3><input id="nk" maxlength="16" placeholder="Street name" autocomplete="off"><button class="btn pink full" style="margin-top:12px" id="ok">Save</button>`, (el, close) => {
-    $('#ok', el).onclick = () => { const v = cleanNick($('#nk', el).value); if (!v) return; S.nick = v; save(); close(); then(); };
+  profileSheet(then);
+}
+/* your picture: one of the drawn ones (that's what other players see) and, if you like, a photo that stays on this phone */
+const AVS = [['k', '#c8102e'], ['q', '#7a3cff'], ['n', '#1f6fd1'], ['r', '#1f8a5b'], ['b', '#ff8a00'], ['p', '#e0456f'], ['n', '#c99a06'], ['k', '#3a3442']];
+function avArt(id){ const m = /^a(\d{1,2})$/.exec(String(id || '')), a = m && AVS[+m[1]]; if (!a) return '';
+  return `<svg viewBox="0 0 100 100" class="av" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="${a[1]}"/>${A.piece(a[0], 'w').replace('<svg viewBox="0 0 100 100" class="pc', '<svg x="17" y="12" width="66" height="66" viewBox="0 0 100 100" class="pc')}</svg>`; }
+function okPhoto(u){ return typeof u === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u) ? u : ''; }
+function meAv(){ const ph = okPhoto(S.photo); return ph ? `<img class="av avph" src="${ph}" alt="">` : (avArt(S.avatar) || A.player('#c8102e')); }
+function profileSheet(then){
+  let pick = avArt(S.avatar) ? S.avatar : 'a0', photo = okPhoto(S.photo);
+  sheet(`<h2>Your name and picture</h2><div class="pfnow" id="pfNow"></div>
+    <label class="small mute" for="pfN" style="display:block;margin-top:10px">Street name</label><input id="pfN" maxlength="16" placeholder="Street name" autocomplete="off" value="${esc(S.nick)}">
+    <p class="setlbl">Pick your picture</p><div class="avgrid">${AVS.map((_, i) => `<button data-av="a${i}" aria-label="Picture ${i + 1}">${avArt('a' + i)}</button>`).join('')}</div>
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost grow" id="pfPh">Use a photo</button><button class="btn ghost" id="pfNo">No photo</button></div><input type="file" accept="image/*" id="pfFile" hidden>
+    <p class="small mute" style="margin-top:8px">Other players see the picture you pick. Your photo stays on this phone.</p>
+    <button class="btn pink full" id="pfOk" style="margin-top:12px">Save</button>`, (el, close) => {
+    const paint = () => { $('#pfNow', el).innerHTML = `<div class="avw lg">${photo ? `<img class="av avph" src="${photo}" alt="">` : avArt(pick)}</div>`; $$('[data-av]', el).forEach(b => b.setAttribute('aria-pressed', b.dataset.av === pick)); $('#pfNo', el).hidden = !photo; };
+    paint();
+    $$('[data-av]', el).forEach(b => b.onclick = () => { pick = b.dataset.av; paint(); });
+    const f = $('#pfFile', el);
+    $('#pfPh', el).onclick = () => f.click();
+    $('#pfNo', el).onclick = () => { photo = ''; paint(); };
+    f.onchange = () => { const file = f.files && f.files[0]; if (!file) return; const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => { const z = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 160;
+        c.getContext('2d').drawImage(img, (img.naturalWidth - z) / 2, (img.naturalHeight - z) / 2, z, z, 0, 0, 160, 160); photo = okPhoto(c.toDataURL('image/jpeg', .82)); URL.revokeObjectURL(url); paint(); };
+      img.onerror = () => { URL.revokeObjectURL(url); toast('That picture would not open. Try another.'); };
+      img.src = url; };
+    $('#pfOk', el).onclick = () => { const v = cleanNick($('#pfN', el).value); if (!v){ $('#pfN', el).focus(); toast('Add a street name first.'); return; }
+      S.nick = v; S.avatar = pick; S.photo = photo; save(); boardSync(); close(); then ? then() : route(cur.tab); };
   });
 }
 function noRoom(){
@@ -2087,7 +2127,7 @@ async function liveGame(code, host, quick){
     if (started) return; started = true; colors = cols;
     const mySide = cols.w === myPeer() ? 'w' : 'b';
     const nk = (side) => cleanNick(String((cols.nicks || {})[side] || '')) || (side === 'w' ? 'White' : 'Black');
-    humanGame({ names:[nk('w'), nk('b')], mySide, net, title: quick ? 'Quick match' : 'Live game ' + code, onLeave: leave,
+    humanGame({ names:[nk('w'), nk('b')], avs: { w: String((cols.avs || {}).w || ''), b: String((cols.avs || {}).b || '') }, mySide, net, title: quick ? 'Quick match' : 'Live game ' + code, onLeave: leave,
       done: () => { leave(); route('versus'); } });
     cur.cleanup = leave;
     if (!host) net.send({ moves: [] });
@@ -2108,6 +2148,7 @@ async function liveGame(code, host, quick){
         const hostWhite = Math.random() < .5;
         const cols = { w: hostWhite ? me : opp.peer, b: hostWhite ? opp.peer : me, nicks: {} };
         cols.nicks[hostWhite ? 'w' : 'b'] = S.nick; cols.nicks[hostWhite ? 'b' : 'w'] = cleanNick(String(opp.presence.nick || '')) || 'Friend';
+        cols.avs = {}; cols.avs[hostWhite ? 'w' : 'b'] = avArt(S.avatar) ? S.avatar : ''; cols.avs[hostWhite ? 'b' : 'w'] = avArt(opp.presence.av) ? opp.presence.av : '';
         begin(cols);
         net.send({ moves: [] });
         resend = setInterval(() => { if (heard) clearInterval(resend); else net.send(lastSt); }, 2000);
@@ -2119,7 +2160,7 @@ async function liveGame(code, host, quick){
       if (ch.joined.some(p => p.peer === oppPeer)) net.onBack && net.onBack();
     }
   }, () => { toast('Lost the connection to the game.'); }));
-  rm.presence({ nick: S.nick, ready: true }).catch(()=>{});
+  rm.presence({ nick: S.nick, ready: true, av: avArt(S.avatar) ? S.avatar : '' }).catch(()=>{});
 }
 async function quickMatch(){
   if (!CAP.room) return noRoom();
@@ -2192,46 +2233,57 @@ function bracketHtml(T){
 
 /* ---------------- scoreboard ---------------- */
 let boardTab = 'week';
+// Mon, Dec 14 style date from a day key
+function niceDay(k){ const [y, m, d] = String(k).split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
 VIEWS.board = () => {
   rollWeek(); sbBoardLoad();
-  const wk = weekKey();
-  const players = BOARD_ROWS.filter(r => r && typeof r.nick === 'string');
-  let rows = [];
-  if (boardTab === 'week'){
-    rows = leagueOf(nextCoach().id).ids.map(id => ({ name: COACH[id].name, coach: id, pts: D.RIVALS[id] })); // your league's five rivals
-    const meIn = players.find(p => p.id === CAP.uid);
-    for (const p of players) if (p.week === wk && p.id !== CAP.uid) rows.push({ name: cleanNick(p.nick) || 'Player', pts: +p.weekRespect || 0, streak: +p.streak || 0 });
-    rows.push({ name: S.nick || 'You', pts: S.weekRespect, me: true, streak: S.streak });
-    void meIn;
-  } else if (boardTab === 'all'){
-    for (const p of players) if (p.id !== CAP.uid) rows.push({ name: cleanNick(p.nick) || 'Player', pts: +p.total || 0, streak: +p.streak || 0 });
-    rows.push({ name: S.nick || 'You', pts: S.respect, me: true, streak: S.streak });
+  const wk = weekKey(), week = boardTab === 'week';
+  const mine = (r) => r.id && (r.id === CAP.uid || (SB.me && r.id === SB.me.id));
+  // only real players are ranked: everyone on the shared board, plus you. Coaches are not players, so they stay off it.
+  const rows = [];
+  for (const p of BOARD_ROWS) if (p && typeof p.nick === 'string' && !mine(p)){
+    const pts = week ? (p.week === wk ? +p.weekRespect || 0 : 0) : +p.total || 0;
+    if (pts > 0) rows.push({ name: cleanNick(p.nick) || 'Player', av: p.av, pts, streak: +p.streak || 0 });
   }
-  rows.sort((a,b) => b.pts - a.pts);
-  const myRank = rows.findIndex(r => r.me);
-  const ahead = myRank > 0 ? rows[myRank-1] : null;
-  const top3 = rows.slice(0,3);
-  const face = (r) => r.coach ? av(r.coach, 'smug', '') : `<div class="avw">${A.player(r.me ? '#c8102e' : '#3fb6ff')}</div>`;
+  rows.push({ name: S.nick || 'You', pts: week ? S.weekRespect : S.respect, me: true, streak: S.streak });
+  rows.sort((x, y) => y.pts - x.pts || (x.me ? -1 : y.me ? 1 : 0));
+  const myRank = rows.findIndex(r => r.me), alone = rows.length === 1;
+  const ahead = myRank > 0 ? rows[myRank - 1] : null;
+  const face = (r, sz) => `<div class="avw${sz ? ' ' + sz : ''}">${r.me ? meAv() : (avArt(r.av) || A.player('#3fb6ff'))}</div>`;
+  const nm = (r) => r.me ? (S.nick ? `${esc(S.nick)} <span class="youtag">You</span>` : 'You') : esc(r.name);
   const tabs = `<div class="seg" id="bSeg">${[['week','This week'],['all','All time'],['me','My stats']].map(([k,l]) => `<button data-b="${k}" aria-pressed="${boardTab===k}">${l}</button>`).join('')}</div>`;
+  const joinCard = S.nick ? '' : `<button class="card joincard" id="bJoin"><div class="avw">${meAv()}</div><span class="grow"><b>Add your name and picture</b><br><span class="small">Then other players can see you here.</span></span><span class="go">›</span></button>`;
   if (boardTab === 'me'){
-    const games = S.games; const last = games.slice(-12);
+    const L = ledger(), games = S.games; const last = games.slice(-12);
     const accs = last.map(g => g.acc);
     const W = 300, H = 60;
     const pts = accs.map((a, i) => `${(i/(Math.max(1, accs.length-1)))*W},${H - a/100*H}`).join(' ');
     const themes = Object.entries(S.themes).sort((a,b) => b[1]-a[1]);
-    main.innerHTML = `<h1 style="margin:8px 0 4px">Scoreboard</h1>${tabs}
+    const brk = (part, start, total) => { const lines = PTS_KINDS.map(([k, l]) => [l, part[k] || 0]).filter(x => x[1]);
+      const earlier = total - lines.reduce((t, x) => t + x[1], 0);
+      if (earlier) lines.push([lines.length ? 'Earlier, before this list started' : 'Earlier', earlier]);
+      return lines.map(([l, n]) => `<div class="quest"><span class="grow">${l}</span><b>${n.toLocaleString()}</b></div>`).join('') + `<div class="quest ptot"><span class="grow">Total</span><b>${(+total).toLocaleString()}</b></div>` + (lines.length < 2 && earlier ? '<p class="small" style="margin-top:8px">From now on, each point you earn is listed here by kind: lessons, games, puzzles and your streak bonus.</p>' : ''); };
+    main.innerHTML = `<h1 style="margin:8px 0 4px">Scoreboard</h1>${tabs}${joinCard}
+      <div class="row statrow"><div class="stat"><b>${(+S.weekRespect).toLocaleString()}</b><span>This week</span></div><div class="stat"><b>${(+S.respect).toLocaleString()}</b><span>All time</span></div><div class="stat"><b>${S.streak}</b><span>Day streak</span></div></div>
+      <div class="card"><h3>Where your points came from</h3><p class="small mute">All time. This is the same number as the fist at the top.</p>${brk(L.all, L.allStart, S.respect)}</div>
+      <div class="card"><h3>This week</h3><p class="small mute">Since ${niceDay(wk)}. Every week starts Monday at midnight.</p>${brk(L.wk, L.wkKey === wk ? L.wkStart : 0, S.weekRespect)}</div>
       <div class="row statrow"><div class="stat"><b>${S.wins}</b><span>Coach wins</span></div><div class="stat"><b>${S.bestStreak}</b><span>Best streak</span></div><div class="stat"><b>${S.fixed}</b><span>Blunders fixed</span></div></div>
       <div class="card"><h3>Accuracy, last ${last.length} games</h3>${accs.length > 1 ? `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--pink)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><p class="small mute">Latest ${accs[accs.length-1]}%</p>` : '<p class="small mute">Play two coach games to see your trend.</p>'}</div>
       <div class="card"><h3 class="cardh">${A.icon('trophy')}Trophy shelf</h3><div class="trophies" style="margin-top:12px">${D.COACHES.map(c => `<div class="${coachRec(c.id).w ? 'yes' : 'no'}" style="--lc:${LEAGUE[c.league].color}">${av(c.id, coachRec(c.id).w ? 'mad' : 'idle')}${esc(c.name)}<span class="tn">${coachRec(c.id).w ? '\u2713 Beaten' : esc(LEAGUE[c.league].short)}</span></div>`).join('')}</div></div>
-      <div class="card"><h3>What the coaches remember</h3>${themes.length ? themes.map(([t,n]) => `<div class="quest"><span class="grow">${esc(E.THEME_NAMES[t] || t)}</span><b>${n}</b></div>`).join('') : '<p class="small mute">Nothing yet. Enjoy it while it lasts.</p>'}</div>`;
+      <div class="card"><h3>What the coaches remember</h3>${themes.length ? themes.map(([t,n]) => `<div class="quest"><span class="grow">${esc(E.THEME_NAMES[t] || t)}</span><b>${n}</b></div>`).join('') : '<p class="small mute">Nothing yet. Enjoy it while it lasts.</p>'}</div><div class="navpad"></div>`;
   } else {
-    main.innerHTML = `<h1 style="margin:8px 0 4px">Scoreboard</h1>${tabs}
-      <div class="podium">${[1,0,2].map(i => top3[i] ? `<div>${face(top3[i])}${esc(top3[i].me ? 'You' : top3[i].name)}<i style="height:${[90,64,48][i]}px">${i+1}</i></div>` : '').join('')}</div>
-      ${ahead ? `<div class="banner"><b>${(ahead.pts - rows[myRank].pts + 1).toLocaleString()} respect</b> to pass ${esc(ahead.name)}${boardTab === 'week' ? ' this week' : ''}.</div>` : myRank === 0 ? '<div class="banner"><b>You run this board.</b> For now.</div>' : ''}
-      <p class="lbhead"><span>Player</span><span>${boardTab === 'week' ? 'Points this week' : 'All-time points'}</span></p><ol class="lb">${rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="rk">${i+1}</span>${r.coach ? av(r.coach, 'idle', 'sm') : `<div class="avw sm">${A.player(r.me ? '#c8102e' : '#3fb6ff')}</div>`}<span class="grow"><b>${esc(r.me ? 'You' : r.name)}</b>${r.coach ? '<br><span class="small mute">Coach</span>' : r.me && boardTab === 'week' ? `<br><span class="small mute">${(+S.respect).toLocaleString()} all time${r.streak ? ` · ${r.streak}-day streak` : ''}</span>` : r.streak ? `<br><span class="small mute">${r.streak}-day streak</span>` : ''}</span><span class="pts">${(+r.pts).toLocaleString()}</span></li>`).join('')}</ol>
-      <p class="small mute">${CAP.db || SB.c ? 'Players who open Chess Bully show up here as they earn respect.' : 'Other players show up here when you are online.'} Week resets Monday.</p><div class="navpad"></div>`;
+    const n = rows.length, sub = week ? `Week of ${niceDay(wk)} · starts over Monday` : 'Every point you have ever earned';
+    const banner = alone ? `<div class="banner"><b>Only you so far.</b> Ranks start when another player joins.</div>`
+      : ahead ? `<div class="banner"><b>${(ahead.pts - rows[myRank].pts + 1).toLocaleString()} points</b> to pass ${esc(ahead.name)}${week ? ' this week' : ''}.</div>`
+      : `<div class="banner"><b>You're #1 of ${n} players${week ? ' this week' : ''}.</b> For now.</div>`;
+    main.innerHTML = `<h1 style="margin:8px 0 4px">Scoreboard</h1>${tabs}<p class="small bsub">${sub}</p>${joinCard}
+      ${alone ? '' : `<div class="podium">${[1,0,2].map(i => rows[i] ? `<div>${face(rows[i])}<span class="pn">${rows[i].me ? 'You' : esc(rows[i].name)}</span><i style="height:${[90,64,48][i]}px">${i+1}</i></div>` : '').join('')}</div>`}
+      ${banner}
+      <p class="lbhead"><span>${alone ? 'Player' : `Players (${n})`}</span><span>${week ? 'Points this week' : 'All-time points'}</span></p><ol class="lb">${rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="rk">${alone ? '' : i+1}</span>${face(r, 'sm')}<span class="grow"><b>${nm(r)}</b>${r.me && week ? `<br><span class="small">${(+S.respect).toLocaleString()} all time${r.streak ? ` · ${r.streak}-day streak` : ''}</span>` : r.streak ? `<br><span class="small">${r.streak}-day streak</span>` : ''}</span><span class="pts">${(+r.pts).toLocaleString()}</span></li>`).join('')}</ol>
+      <p class="small bsub">${SB.c || CAP.db ? 'Everyone who plays Chess Bully shows up here once they earn points.' : 'Other players show up here when you are online.'} Coaches are not on this list.</p><div class="navpad"></div>`;
   }
   $$('#bSeg button').forEach(b => b.onclick = () => { boardTab = b.dataset.b; VIEWS.board(); });
+  if ($('#bJoin')) $('#bJoin').onclick = () => profileSheet(() => VIEWS.board());
 };
 
 /* ---------------- settings, reminder, onboarding ---------------- */
@@ -2242,7 +2294,7 @@ function settingsSheet(){
   const has3d = !!(self.CB_3D && CB_3D.ok());
   const helpMore = S.settings.radar !== false || S.settings.pause !== false;
   sheet(`<h2>Settings</h2>
-    <label class="small mute" for="nk2" style="display:block;margin-top:12px">Street name</label><input id="nk2" maxlength="16" value="${esc(S.nick)}">
+    <button class="setrow pfrow" id="pfRow"><span class="avw sm">${meAv()}</span><b class="grow">${S.nick ? esc(S.nick) : 'Add your name and picture'}</b><span>Edit ›</span></button>
     ${sw('sound','Sounds','Moves, wins and the sounds of each place')}
     ${has3d ? sw('three','3D table','Turn it off if an older phone runs slow') : ''}
     <p class="setlbl">Coach help</p><div class="seg" id="helpSeg"><button data-h="more" aria-pressed="${helpMore}">More</button><button data-h="less" aria-pressed="${!helpMore}">Less</button></div>
@@ -2256,8 +2308,9 @@ function settingsSheet(){
       $$('#helpSeg button', el).forEach(b => b.onclick = () => { const on = b.dataset.h === 'more'; S.settings.radar = on; S.settings.pause = on; save(); $$('#helpSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $$('#skinSeg button', el).forEach(b => b.onclick = () => { S.settings.skin = b.dataset.k; applySettings(); save(); $$('#skinSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $('#rem', el).onclick = () => { close(); remindSheet(); };
+      $('#pfRow', el).onclick = () => { close(); profileSheet(); };
       $('#rst', el).onclick = async () => { close(); if (await confirmSheet('Erase all your progress on this device?', 'Erase', 'Keep it')){ S = fresh(); save(); applySettings(); paintTop(); route('home'); if (!use3d()) onboarding(); } };
-      $('#ok', el).onclick = () => { const v = cleanNick($('#nk2', el).value); if (v) S.nick = v; save(); boardSync(); close(); route(cur.tab); };
+      $('#ok', el).onclick = () => { save(); close(); route(cur.tab); };
     });
 }
 // our own hour / minute / AM-PM picker: fits any phone, any minute of the day
@@ -2314,5 +2367,5 @@ applySettings(); paintTop(); rollWeek();
 if (!S.nick && !S.level) { route('home'); if (!use3d()) onboarding(); } else { markActive(); route('home'); }
 capsInit();
 setTimeout(() => engine(), 1500);
-self.__CB = { schoolLesson, get S(){ return S; }, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourney, CAP };
+self.__CB = { schoolLesson, get S(){ return S; }, set S(v){ S = v; }, addRespect, ledger, setBoardRows: (r) => { BOARD_ROWS = r; SB.loadedAt = Date.now() + 1e9; }, weekKey, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourney, CAP };
 }
