@@ -156,6 +156,14 @@ function softDot(inner='rgba(255,255,255,1)', outer='rgba(255,255,255,0)'){ cons
 
 /* ---------------- materials ---------------- */
 let M = null;
+const GHOST = new Map();
+function ghostPiece(g, on){
+  g.userData.ghost = on;
+  g.traverse((m) => { if (!m.isMesh) return;
+    if (on){ if (!m.userData.mat0) m.userData.mat0 = m.material; const k = m.userData.mat0; let gm = GHOST.get(k);
+      if (!gm){ gm = k.clone(); gm.transparent = true; gm.opacity = .45; gm.depthWrite = false; gm.userData.ghost = 1; GHOST.set(k, gm); } m.material = gm; m.castShadow = false; }
+    else if (m.userData.mat0){ m.material = m.userData.mat0; } });
+}
 function mats(){
   if (M) return M;
   const box = texPair('box', 512, 0xb88a52, 0xf0d6a8, woodFn(11, 18, 1.4));
@@ -172,7 +180,7 @@ function mats(){
     dk: new T.MeshPhysicalMaterial({ color: 0xffffff, map: walnut.map, roughnessMap: walnut.rough, roughness: .8, clearcoat: .35, clearcoatRoughness: .3 }),
     frame: new T.MeshPhysicalMaterial({ color: 0xffffff, map: frame.map, roughnessMap: frame.rough, roughness: .8, clearcoat: .5, clearcoatRoughness: .2 }),
     gold: new T.MeshStandardMaterial({ color: 0xe8c27a, roughness: .28, metalness: 1 }),
-    star: new T.MeshStandardMaterial({ color: 0xffcf3f, emissive: 0xffa400, emissiveIntensity: .7, roughness: .35, metalness: .2 }),
+    star: new T.MeshStandardMaterial({ color: 0xffcf3f, emissive: 0xffa400, emissiveIntensity: .7, roughness: .35, metalness: .2, depthTest: false }),
     brass: new T.MeshStandardMaterial({ color: 0xc9a04e, roughness: .35, metalness: 1 }),
     glyph: {},
     dot: new T.MeshBasicMaterial({ color: 0x0a0806, transparent: true, opacity: .38, depthWrite: false }),
@@ -1113,7 +1121,7 @@ class Board3D {
     for (const [sq, g] of Object.entries(this.meshes)){ if (!g.userData.moving){ const want = sq === this.sel ? .3 : this.glow && this.glow.includes(sq) ? .17 + Math.sin(t / 220) * .11 : 0; g.position.y += (want - g.position.y) * .25; } }
     mats().mark.goal.opacity = .5 + Math.sin(t / 200) * .3; // the square to go to next breathes, so it's easy to spot
     mats().edge.goal.opacity = .72 + Math.sin(t / 200) * .26;
-    W.extras.children.forEach((s, i) => { if (s.userData.star){ s.quaternion.copy(W.cam.quaternion); s.rotateZ(Math.sin(t / 500 + i) * .18); s.position.y = .62 + Math.sin(t / 400 + i) * .05; } if (s.userData.pulse) s.material.opacity = .4 + Math.sin(t / 180) * .25; });
+    W.extras.children.forEach((s, i) => { if (s.userData.star){ s.quaternion.copy(W.cam.quaternion); s.rotateZ(Math.sin(t / 500 + i) * .18); s.position.y = 1.4 + Math.sin(t / 400 + i) * .05; } if (s.userData.pulse) s.material.opacity = .4 + Math.sin(t / 180) * .25; });
     // a living camera: you breathe, so the view does too
     const v = W.view, tt = t / 1000;
     if (this.flying){
@@ -1165,6 +1173,12 @@ class Board3D {
       g.userData.sq = sq; next[sq] = g;
       if (!g.userData.grow) g.scale.setScalar(PS); g.userData.grow = false;
     }
+    // in a lesson, a piece standing just in front of an enemy piece (as you look at the board) turns see-through,
+    // so the piece behind it still shows: two kings on one column, or a pawn blocked by a pawn
+    { const fwd = (this.o.orient || 'w') === 'w' ? 1 : -1;
+      for (const [sq, g] of Object.entries(next)){ let hide = false;
+        if (this.o.faceClear && Object.keys(next).length <= 10){ const r = +sq[1]; for (const d of [1, 2]){ const b = next[sq[0] + (r + fwd * d)]; if (b){ hide = true; break; } } }
+        if (!!g.userData.ghost !== hide) ghostPiece(g, hide); } }
     // captured pieces: real sets don't vanish, they go to the side of the table
     const wantCaps = {};
     if (this.o.captures){
@@ -1235,7 +1249,7 @@ class Board3D {
     if (this.stars.length){
       const ss = new T.Shape(); for (let i = 0; i < 10; i++){ const r = i % 2 ? .17 : .4, a = i / 10 * Math.PI * 2 + Math.PI / 2; i ? ss.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ss.moveTo(Math.cos(a) * r, Math.sin(a) * r); } ss.closePath();
       const sg = new T.ExtrudeGeometry(ss, { depth: .08, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2 }); sg.center();
-      for (const sq of this.stars){ const m = new T.Mesh(sg, mm.star); const [x, z] = sqXZ(sq); m.position.set(x, .62, z); m.castShadow = true; m.userData.star = true; m.userData.sq = sq; w.extras.add(m);
+      for (const sq of this.stars){ const m = new T.Mesh(sg, mm.star); const [x, z] = sqXZ(sq); m.position.set(x, 1.4, z); m.renderOrder = 6; m.castShadow = true; m.userData.star = true; m.userData.sq = sq; w.extras.add(m);
         const g = new T.Mesh(new T.CircleGeometry(.4, 32), new T.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: .45, depthWrite: false })); g.rotation.x = -Math.PI / 2; g.position.set(x, .007, z); g.userData.pulse = true; w.extras.add(g); }
     }
   }
