@@ -125,7 +125,8 @@ body.imm:has(#main>.boardwrap.w3) .ov .sheet{-webkit-backdrop-filter:blur(18px);
 .sq.chk::after{background:radial-gradient(circle,rgba(255,40,60,.9) 0,rgba(255,40,60,.4) 45%,transparent 72%)}
 .sq.danger::after{box-shadow:inset 0 0 0 4px #ff2a4a;animation:pulse 1.2s infinite}
 .sq.goal::after{background:radial-gradient(circle,rgba(255,210,63,.95) 0 18%,transparent 20%)}
-.sq.good::after{background:rgba(79,208,138,.55)}.sq.bad::after{background:rgba(255,60,80,.5)}
+.sq.good::after{background:rgba(79,208,138,.14);box-shadow:inset 0 0 0 4px rgba(63,208,106,.95)}.sq.bad::after{background:rgba(255,60,80,.14);box-shadow:inset 0 0 0 4px rgba(255,59,59,.95)}
+.sq.reach::after{content:"";position:absolute;inset:32%;border-radius:50%;background:#ffc21a;box-shadow:0 0 0 2px rgba(29,27,38,.8)}
 @keyframes pulse{50%{box-shadow:inset 0 0 0 4px transparent}}
 .dot{position:absolute;left:50%;top:50%;width:28%;height:28%;margin:-14% 0 0 -14%;border-radius:50%;background:rgba(29,27,38,.28);pointer-events:none}
 .dot.cap{width:86%;height:86%;margin:-43% 0 0 -43%;background:none;border:5px solid rgba(29,27,38,.3)}
@@ -385,12 +386,12 @@ body.arriving .taphint{opacity:0}
 .plc span{font-size:13.5px;font-weight:800;padding:5px 9px 6px;color:#fff}
 .plc .badge{font-size:11px}
 @media (max-height:700px){.plc{width:136px}.plc img{height:66px}}
-/* the row of quick links on the start screen: one colour each, bigger names */
+/* the row of quick links on the start screen: one color each, bigger names */
 .extras6{gap:6px}
 .xb{--c:#c8102e;padding:8px 2px 7px;gap:4px;font-size:11.5px;font-weight:800;color:#fff;border:0;border-radius:14px;background:linear-gradient(170deg,color-mix(in srgb,var(--c) 42%,#1a1622),color-mix(in srgb,var(--c) 18%,#120f19));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent),0 3px 10px rgba(0,0,0,.35)}
 .xb .ic{width:22px;height:22px;color:var(--c);filter:drop-shadow(0 1px 0 rgba(0,0,0,.4))}
 .xb:nth-child(1){--c:#ff8a1f}.xb:nth-child(2){--c:#3ed6c5}.xb:nth-child(3){--c:#c8102e}.xb:nth-child(4){--c:#ffd23f}.xb:nth-child(5){--c:#b98cff}.xb:nth-child(6){--c:#7ee06b}
-/* bottom bar: dark, colourful, the open tab sits in a lit pill */
+/* bottom bar: dark, colorful, the open tab sits in a lit pill */
 nav.tabs,body.world nav.tabs{background:linear-gradient(180deg,#1f1a2a,#110e18);border-top:0;box-shadow:0 -1px 0 rgba(200,16,46,.55),0 -10px 28px rgba(0,0,0,.35)}
 nav.tabs div{gap:4px;padding:6px 6px 4px}
 nav.tabs button{--c:#c8102e;gap:3px;padding:6px 0 5px;min-height:56px;border-radius:16px;font:800 12.5px Rubik,sans-serif;letter-spacing:.1px;color:#cfc8da;transition:background .15s,color .15s}
@@ -427,7 +428,7 @@ h1{font:800 30px/1.08 Rubik,sans-serif;letter-spacing:-.4px}h2{font:800 23px/1.1
 .step,.intro .step{font:800 15px/1.15 Rubik,sans-serif;letter-spacing:.6px;text-transform:uppercase}
 .lghead{font:800 17px/1 Rubik,sans-serif;letter-spacing:.6px;text-transform:uppercase}
 .stat b{font:800 24px Rubik,sans-serif}.lb .rk,.lb .pts{font:800 18px Rubik,sans-serif}.podium i{font:800 20px Rubik,sans-serif}.clock{font:800 20px Rubik,sans-serif;font-variant-numeric:tabular-nums}
-/* bottom bar and quick links: one accent colour instead of a rainbow */
+/* bottom bar and quick links: one accent color instead of a rainbow */
 nav.tabs button,nav.tabs button:nth-child(n){--c:#ff3d4f}
 nav.tabs button .ic{color:#bdb5c8}
 nav.tabs button[aria-current=page] .ic{color:#ff3d4f}
@@ -488,7 +489,7 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{d
 .xb .bdg{position:absolute;top:3px;right:3px;font:800 9.5px/1 Rubik,sans-serif;font-style:normal;padding:3px 5px;border-radius:99px;background:var(--pink,#c8102e);color:#fff}
 .xb .bdg.ok{background:#2e8b57}
 .xb span.two{font-size:10px;letter-spacing:-.2px}
-/* v51 home: slimmer top chips, compact rival cards, league boxes with a colour edge and who each league is for */
+/* v51 home: slimmer top chips, compact rival cards, league boxes with a color edge and who each league is for */
 .intro .introBar{margin:0 0 -2px -4px;gap:5px}
 .intro .introBar .chip{padding:3px 9px 3px 7px;font-size:12.5px;gap:3px;border-width:1px;min-height:0}
 .intro .introBar .chip .ic{width:13px;height:13px}
@@ -592,7 +593,7 @@ header.top #topFix .cbdg{background:#c8102e;color:#fff}
 #bg3{bottom:auto;height:100vh;height:100lvh;transform:translateZ(0)}
 body.world:not(.intro){--card:rgba(20,17,27,.76)}
 body.world:not(.intro) .card,body.world:not(.intro) .tile,body.world:not(.intro) .stat,body.world:not(.intro) .seg,body.world nav.tabs,body.world header.top{-webkit-backdrop-filter:none;backdrop-filter:none}
-/* v69: roomier top bar (Revenge lives on Home and Learn), colour in the tab bar and on the Scoreboard */
+/* v69: roomier top bar (Revenge lives on Home and Learn), color in the tab bar and on the Scoreboard */
 header.top{gap:9px}
 header.top .circ{width:42px;height:42px}
 nav.tabs button{color:#e6dff0}
@@ -920,6 +921,19 @@ body.world.scrolled header.top{background:rgba(12,10,16,.96);box-shadow:0 1px 0 
 .psplace .plc img{height:44px}.psplace .plc span{min-height:0;padding:3px 7px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .psbs .bsw{height:34px}
 .pslbl{margin:10px 0 6px}
+/* lesson demos: the line under the board that says what the pieces are doing */
+.dmcap{color:#fff8ec;font-weight:700}
+
+/* v105: the coach sits at the table in 3D, so the game bubble drops the little face and stays short, keeping the whole head in view */
+body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .avw{display:none}
+body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble{padding:8px 12px;min-height:0}
+body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble .fact,body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble .tipline{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble .tipline{margin-top:5px;padding:5px 9px}
+.tipbar{display:block;margin:6px 0 0;padding:7px 12px;border-radius:14px;background:rgba(250,246,238,.97);border:1px solid rgba(31,122,92,.3);color:#1b2a24;font:600 15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:calc(2.7em + 16px);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.tipbar i{font-style:normal;font-weight:800;color:#1f7a5c;margin-right:7px;text-transform:uppercase;font-size:12px;letter-spacing:.7px}
+.tipbar span{display:inline}
+body.imm #main:has(>.boardwrap.w3)>.tipbar{margin-top:auto;padding:6px 11px;font-size:14.5px;line-height:1.3;min-height:0;height:calc(2.6em + 14px);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;position:relative;z-index:2}
+body.imm #main:has(>.boardwrap.w3)>.tipbar+.movelist{display:none}
 </style>
 </head>
 <body class="intro">

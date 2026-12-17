@@ -331,7 +331,7 @@ function paintTop(){
     $('#flatNext').textContent = nt ? `${(nt[0] - S.respect).toLocaleString()} respect to ${nt[1]}` : 'Top title. The whole block knows you.';
   }
 }
-// the four board looks in Settings; colours here only draw the little sample square
+// the four board looks in Settings; colors here only draw the little sample square
 const BSTYLES = [
   ['kid', 'Kid friendly', 'Bright and shiny', '#fff0b0', '#3f9d3a', '#d9363e', '#fff6ea', '#1b2a6b'],
   ['cocky', 'Cocky', 'Marble and gold', '#f4f2ee', '#151515', '#e2b54c', '#f0c75a', '#141418'],
@@ -864,22 +864,22 @@ let END_GAME = null; // lets the test page end a coach game
 /* teach-as-you-play: a short tip before each of your moves, fitted to the league */
 function teachTip(ch, user, c){
   const opp = user === 'w' ? 'b' : 'w', W = user === 'w', ply = ch.history().length, N = E.NAMES;
-  if (ch.inCheck()) return "You're in check. Move your king, block the check, or take the piece giving it.";
+  if (ch.inCheck()) return "You're in check. Move the king, block, or take the attacker.";
   const mine = new Set(ch.moves({ verbose: true }).filter(m => m.captured).map(m => m.to));
   const free = E.hanging(ch, opp).find(h => mine.has(h.square));
-  if (free) return `Their ${N[free.type]} on ${free.square} isn't safe. Can you take it?`;
+  if (free) return `Their ${N[free.type]} on ${free.square} is free. Take it?`;
   const risk = E.hanging(ch, user)[0];
-  if (risk) return `Careful: your ${N[risk.type]} on ${risk.square} can be taken. Move it or guard it.`;
+  if (risk) return `Your ${N[risk.type]} on ${risk.square} can be taken. Move or guard it.`;
   if (c.league !== 'beginner') return '';
   const hist = ch.history({ verbose: true }).filter(m => m.color === user), moved = (sq) => hist.some(m => m.from === sq);
   const center = W ? ['e4', 'd4'] : ['e5', 'd5'], kn = W ? ['g1', 'b1'] : ['g8', 'b8'], bi = W ? ['f1', 'c1'] : ['f8', 'c8'];
   if (ply < 16){
-    if (!hist.some(m => m.piece === 'p' && center.includes(m.to))) return `Start in the middle: tap the pawn in front of your king, then the dot 2 squares ahead (that's ${center[0]}).`;
-    if (kn.some(sq => !moved(sq) && ch.get(sq) && ch.get(sq).type === 'n')) return `Next, bring a knight (the horse) out toward the middle, like ${W ? 'f3 or c3' : 'f6 or c6'}.`;
-    if (bi.some(sq => !moved(sq) && ch.get(sq) && ch.get(sq).type === 'b')) return 'Get your bishops out next. Pieces at home do nothing.';
-    if (!hist.some(m => m.flags.includes('k') || m.flags.includes('q'))) return 'Castle soon: it tucks your king away safely.';
+    if (!hist.some(m => m.piece === 'p' && center.includes(m.to))) return `Tap the pawn in front of your king, then the dot on ${center[0]}.`;
+    if (kn.some(sq => !moved(sq) && ch.get(sq) && ch.get(sq).type === 'n')) return `Bring a knight (the horse) out, to ${W ? 'f3 or c3' : 'f6 or c6'}.`;
+    if (bi.some(sq => !moved(sq) && ch.get(sq) && ch.get(sq).type === 'b')) return 'Get your bishops out. Pieces at home do nothing.';
+    if (!hist.some(m => m.flags.includes('k') || m.flags.includes('q'))) return 'Castle soon to tuck your king away.';
   }
-  return pick(["Before you move, look at what their last move attacks.", "Look for checks, captures and threats, in that order.", "Every piece should have a job. Find one that doesn't.", "Trade pieces when you're ahead. Keep them when you're behind."]);
+  return pick(["Check what their last move attacks.", "Look for checks, captures, then threats.", "Find a piece with no job and use it.", "Ahead? Trade pieces. Behind? Keep them."]);
 }
 function coachGame(id, userColor, opt = {}){
   if (COACH[id] && COACH[id].lesson && !opt.practice) return lessonRung(id);
@@ -892,14 +892,15 @@ function coachGame(id, userColor, opt = {}){
     ${S.settings.eval ? '<div class="evalbar"><i id="evi" style="width:50%"></i></div>' : ''}
     <div class="boardwrap" id="bw"></div>
     ${(S.tapHints || 0) < 3 ? `<div class="taphint" id="tapHint">${A.icon('play')}<span>Tap one of your pieces, then tap where it goes</span></div>` : ''}
+    ${G.teach ? '<div class="tipbar" id="tipbar"><i>Tip</i><span>Your move. Tap a piece, then a dot.</span></div>' : ''}
     <div class="movelist imm-bottom" id="ml"></div>
     <div class="gbar" id="gbar"><button class="btn ghost" id="hintBtn">Hint</button><button class="btn ghost" id="tbBtn">Take back</button>${G.teach ? '' : `<button class="btn ghost" id="radBtn">Radar ${S.settings.radar ? 'on' : 'off'}</button>`}<button class="btn ghost" id="resBtn">Resign</button></div>
     <div id="pauseBar"></div>`;
-  const board = new Board($('#bw'), { coach: id, venue: pickedPlace(), captures: true, immersive: true, hud: hudOf(S.settings.eval ? '.evalbar' : '#cbar', '#ml'), orient: userColor, movable: () => (!G.busy && !G.over && !G.pausing && G.ch.turn() === G.user) ? G.user : null, dests: destsFn(() => G.ch), onMove: (f, t, p) => userMove(f, t, p),
-    onSelect: (sq, why) => { const h = $('#tapHint span'); if (!h) return;
-      // on the 3D table the pill would sit on the board, so the same words go into the coach's tip instead
-      if (document.body.classList.contains('imm') && $('#bub')){ const b = $('#bub'), tl = b.querySelector('.tipline'); const txt = sq ? 'Now tap a glowing dot to move it there.' : why === 'notYours' ? `Those are ${c.name.split(' ').pop()}'s. Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces.` : ''; if (txt){ if (tl) tl.innerHTML = `<i>Tip</i>${esc(txt)}`; else b.insertAdjacentHTML('beforeend', `<span class="tipline"><i>Tip</i>${esc(txt)}</span>`); } }
-      h.textContent = sq ? 'Now tap a glowing dot to move it there' : why === 'notYours' ? `Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces first` : 'Tap one of your pieces, then tap where it goes'; } });
+  const board = new Board($('#bw'), { coach: id, venue: pickedPlace(), captures: true, immersive: true, hud: hudOf(S.settings.eval ? '.evalbar' : '#cbar', '#tipbar, #ml'), orient: userColor, movable: () => (!G.busy && !G.over && !G.pausing && G.ch.turn() === G.user) ? G.user : null, dests: destsFn(() => G.ch), onMove: (f, t, p) => userMove(f, t, p),
+    onSelect: (sq, why) => { const h = $('#tapHint span');
+      // on the 3D table the pill would sit on the board, so the same words go into the tip bar under it
+      if (document.body.classList.contains('imm') && $('#tipbar span')){ const txt = sq ? 'Now tap a glowing dot to move it there.' : why === 'notYours' ? `Those are ${c.name.split(' ').pop()}'s. Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces.` : ''; if (txt) $('#tipbar span').textContent = txt; }
+      if (!h) return; h.textContent = sq ? 'Now tap a glowing dot to move it there' : why === 'notYours' ? `Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces first` : 'Tap one of your pieces, then tap where it goes'; } });
   G.board = board;
   const say = (mood, line, fact, cls) => {
     $('#cbar').innerHTML = av(id, mood) + `<div class="bubble" id="bub">${cls ? `<span class="cls ${cls}">${clsName(cls)}</span>` : ''}<b>${esc(line)}</b>${fact ? `<span class="fact">${esc(fact)}</span>` : ''}</div>`;
@@ -950,7 +951,7 @@ function coachGame(id, userColor, opt = {}){
   function userTurn(){
     if (G.over) return;
     paint({ animate: false });
-    if (G.teach){ const t = teachTip(G.ch, G.user, c), b = $('#bub'); if (t && b){ const old = b.querySelector('.tipline'); if (old) old.remove(); b.insertAdjacentHTML('beforeend', `<span class="tipline"><i>Tip</i>${esc(t)}</span>`); } }
+    if (G.teach && $('#tipbar span')){ const t = teachTip(G.ch, G.user, c); $('#tipbar span').textContent = t || 'Your move. Tap a piece, then a dot.'; }
     G.s1fen = G.ch.fen();
     G.s1p = ENG.analyse(G.s1fen, { depth: 12, multipv: 2, movetime: 2500 });
     G.s1p.then(r => { if (S.settings.eval && $('#evi') && r.lines[0]) $('#evi').style.width = E.wp(r.lines[0].cp) + '%'; });
@@ -1406,6 +1407,41 @@ function cPos(p){ // 'Ke1 pd5' -> chess.js position with White to move and no ru
   const rows = grid.map(row => { let s = '', n = 0; for (const x of row){ if (!x){ n++; continue; } if (n){ s += n; n = 0; } s += x; } return s + (n || ''); });
   return rows.join('/');
 }
+/* a step that explains something acts it out too: the pieces move, squares light up and a short line under the board
+   says what you're seeing. It plays over and over while the step is open, and stops the moment you leave it. */
+function playDemo(board, st, host, cnt){
+  const base = () => ({ pos: cBoard(cChess(st.fen || st.p)), marks: Object.assign({}, st.marks || {}), arrows: st.arrows || [] });
+  let k = 0, cur = base(), timer = 0;
+  const alive = () => COURSE_ACT && COURSE_ACT.board === board && COURSE_ACT.step === st && host && host.isConnected;
+  const later = (fn, ms) => { clearTimeout(timer); timer = setTimeout(() => { if (!alive()) return; if (document.hidden) return later(fn, 600); fn(); }, ms); };
+  const show = (f, last, anim) => { board.set(Object.assign({}, cur.pos), { marks: cur.marks, arrows: cur.arrows, glow: (f && f.gl) || [], labels: (f && f.lb) || st.labels || null, last, animate: anim != null ? anim : !!last }); };
+  const frame = (f) => {
+    if (f.reset) cur = base();
+    if (f.fen || f.p) cur.pos = cBoard(cChess(f.fen || f.p));
+    let last = null;
+    for (const t of (f.m || '').split(' ').filter(Boolean)){
+      let m;
+      if ((m = /^x([a-h][1-8])$/.exec(t))){ delete cur.pos[m[1]]; continue; }
+      if ((m = /^([a-h][1-8])=([qrbn])$/.exec(t))){ const p = cur.pos[m[1]]; if (p) cur.pos[m[1]] = { type: m[2], color: p.color }; continue; }
+      if (!(m = /^([a-h][1-8])-([a-h][1-8])$/.exec(t)) || !cur.pos[m[1]]) continue;
+      cur.pos[m[2]] = cur.pos[m[1]]; delete cur.pos[m[1]]; if (!last) last = { from: m[1], to: m[2] };
+    }
+    cur.marks = f.mk !== undefined ? Object.assign({}, f.mk) : Object.assign({}, st.marks || {});
+    cur.arrows = f.ar || [];
+    show(f, last);
+    if (f.g && board.demo){ const [a, b] = f.g.split('-'); board.demo(a, b); }
+    cnt(f.c ? `<span class="dmcap">${esc(f.c)}</span>` : '');
+  };
+  const step = () => {
+    if (k >= st.demo.length){
+      // back to the start: pieces slide home, then it plays again
+      k = 0; cur = base(); show(null, null, true); cnt('');
+      return later(step, 1500);
+    }
+    const f = st.demo[k++]; frame(f); later(step, f.ms || 1400);
+  };
+  later(step, 1300);
+}
 function cChess(fenOrP, turn = 'w'){
   const full = /\//.test(fenOrP || '') ? fenOrP : cPos(fenOrP) + ` ${turn} - - 0 1`;
   return new Chess(full, { skipValidation: true });
@@ -1586,7 +1622,9 @@ function courseView(id, at, sc){
     if (st.k === 'show'){
       say(esc(st.t), esc(st.s), '');
       const board = mk({}); board.set(cBoard(cChess(st.fen || st.p)), { marks: Object.assign({}, st.marks || {}), arrows: st.arrows || [], labels: st.labels || null, animate: false });
-      cnt(''); nextBtn('Got it'); const b = $('#lsNext'), go1 = b.onclick; b.onclick = () => { award(1, i, 'step learned'); go1(); }; return;
+      cnt(''); nextBtn('Got it'); const b = $('#lsNext'), go1 = b.onclick; b.onclick = () => { award(1, i, 'step learned'); go1(); };
+      if (st.demo) playDemo(board, st, $('#bw'), cnt);
+      return;
     }
 
     if (st.k === 'stars'){
@@ -2323,7 +2361,7 @@ function tourney(T){
   main.innerHTML = backHead('Tournament night', 'versus') + bracketHtml(T) + `<div class="card" style="text-align:center"><p class="small mute">Next match</p><h2>${esc(a)} vs ${esc(b)}</h2><p class="small mute">${esc(a)} plays White.</p><button class="btn pink full" id="play" style="margin-top:10px">Play it</button></div>`;
   bindBack('versus');
   $('#play').onclick = () => humanGame({ names:[a, b], local:true, tourney:true, title:`${a} vs ${b}`, done: (w) => {
-    if (w === 'd'){ toast('A draw! Play it again with colours swapped.'); rnd[mi*2] = b; rnd[mi*2+1] = a; tourney(T); return; }
+    if (w === 'd'){ toast('A draw! Play it again with colors swapped.'); rnd[mi*2] = b; rnd[mi*2+1] = a; tourney(T); return; }
     res.push(w === 'w' ? a : b); tourney(T);
   }});
 }

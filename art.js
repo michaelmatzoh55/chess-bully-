@@ -143,7 +143,7 @@ function avatar(id, mood='idle', bg){
   const c = (self.CB_DATA.COACHES.find(x=>x.id===id)||{}).color || bg || '#888';
   return `<svg viewBox="0 0 100 100" class="av" aria-hidden="true"><defs><clipPath id="cl-${id}-${mood}"><circle cx="50" cy="50" r="49"/></clipPath></defs><g clip-path="url(#cl-${id}-${mood})"><rect width="100" height="100" fill="${c}"/><circle cx="78" cy="20" r="26" fill="#fff" opacity=".12"/>${FACES[id](mood)}</g></svg>`;
 }
-/* Player pictures: eight characters, each on its own colour with a gold ring and a chess piece behind them. */
+/* Player pictures: eight characters, each on its own color with a gold ring and a chess piece behind them. */
 const PLAYERS = [
   { name:'Hustler', bg:'#c8102e', pc:'n', f: face({ skin:'#8d5a3b', shirt:'#1d1b26', hair:'capback', hc:'#d62828', acc:[['shades'],['chain','#ffd23f']], mood:'smug' }) },
   { name:'Queen', bg:'#7a3cff', pc:'q', f: face({ skin:'#f2c6a0', shirt:'#4a148c', hair:'long', hc:'#2b1b12', acc:[['goldcrown'],['earrings','#ffd23f']], mood:'smug' }) },

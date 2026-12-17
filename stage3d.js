@@ -63,7 +63,7 @@ function vnoise(x, y, s){ const xi = Math.floor(x), yi = Math.floor(y), xf = x -
 function fbm(x, y, s, oct=4){ let t = 0, a = .5, f = 1; for (let i = 0; i < oct; i++){ t += a * vnoise(x * f, y * f, s + i * 17); f *= 2; a *= .5; } return t; }
 function cv(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
 function hexRGB(h){ return [(h >> 16) & 255, (h >> 8) & 255, h & 255]; }
-// paints colour and a matching roughness map; fn(u, v) gives [t (0..1 dark->light), rough]
+// paints color and a matching roughness map; fn(u, v) gives [t (0..1 dark->light), rough]
 function paint(size, a, b, fn){
   const [c, x] = cv(size, size), [r, rx] = cv(size, size);
   const id = x.createImageData(size, size), rd = rx.createImageData(size, size), A = hexRGB(a), B = hexRGB(b);
@@ -186,6 +186,14 @@ function mats(){
   M.mark = {};
   for (const [k, col, op] of [['last',0xf6d743,.36],['sel',0x5fe08a,.5],['chk',0xff2b2b,.55],['hint',0xb98cff,.55],['goal',0xffd23f,.55],['good',0x3fd06a,.5],['bad',0xff3b3b,.5],['to',0x5fe08a,.3]])
     M.mark[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false });
+  // goal, good and bad squares get a bright frame, not a fill, so you can still see whether the square is light or dark
+  M.edge = {};
+  for (const [k, col] of [['goal',0xffd23f],['good',0x3fd06a],['bad',0xff3b3b]]) M.edge[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .95, depthWrite: false });
+  M.tint = {};
+  for (const [k, col] of [['goal',0xffd23f],['good',0x3fd06a],['bad',0xff3b3b]]) M.tint[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .14, depthWrite: false });
+  // a square a piece can get to in a lesson demo: a gold dot with a dark rim, easy to see on light and dark squares
+  M.reach = new T.MeshBasicMaterial({ color: 0xffc21a, transparent: true, opacity: .97, depthWrite: false });
+  M.reachRim = new T.MeshBasicMaterial({ color: 0x1d1b26, transparent: true, opacity: .8, depthWrite: false });
   M.gdot = new T.MeshBasicMaterial({ color: 0x2fbf62, transparent: true, opacity: .85, depthWrite: false });
   M.danger = new T.MeshBasicMaterial({ color: 0xff2b2b, transparent: true, opacity: .85, depthWrite: false, side: T.DoubleSide });
   if (self.CB3D_STYLE) STYLE = BOARD_STYLES[self.CB3D_STYLE] ? self.CB3D_STYLE : 'pro';
@@ -193,6 +201,18 @@ function mats(){
   for (const [k, col] of [['best',0x1fb45a],['hint',0xb98cff],['bad',0xe02a3a],['you',0x3fb6ff]]) M.arrow[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .8, depthWrite: false, side: T.DoubleSide });
   applyStyle(STYLE);
   return M;
+}
+// the coach's whole head, hat and hair included, as the corners of its box: all of them must stay clear of the note
+function headBox(hp){
+  const b = new T.Box3().setFromObject(hp), pts = [];
+  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) pts.push(new T.Vector3(x, y + (y === b.max.y ? .03 : 0), z));
+  return pts;
+}
+// a square outline: the edge lights up and the middle shows the square's own color
+function frameGeo(){
+  const o = .47, i = .33, s = new T.Shape(); s.moveTo(-o, -o); s.lineTo(o, -o); s.lineTo(o, o); s.lineTo(-o, o); s.closePath();
+  const h = new T.Path(); h.moveTo(-i, -i); h.lineTo(-i, i); h.lineTo(i, i); h.lineTo(i, -i); h.closePath(); s.holes.push(h);
+  return new T.ShapeGeometry(s);
 }
 function tableMat(kind){
   const key = 'table-' + kind;
@@ -392,7 +412,7 @@ const Sound = {
 if (typeof document !== 'undefined'){ const u = () => Sound.unlock(); document.addEventListener('pointerdown', u, true); document.addEventListener('touchend', u, true); document.addEventListener('visibilitychange', () => { if (Sound.ctx) document.hidden ? Sound.ctx.suspend() : Sound.ctx.resume(); }); }
 
 /* ---------------- the rival across the table ----------------
-   Each coach sits in the chair opposite you: a sculpted figure in their colours, hat and glasses,
+   Each coach sits in the chair opposite you: a sculpted figure in their colors, hat and glasses,
    resting their arms on the table. They breathe, look at the board, and pull faces when they talk. */
 const LOOK = {
   carla:    { skin: '#c98d6b', shirt: '#ff9f1c', hair: 'cap', hc: '#ff7b00', short: 1, acc: [['vest', '#d8ff3f'], ['whistle', '#c0c0c0']] },
@@ -426,7 +446,7 @@ const LOOK = {
   blitz:    { skin: '#b97a56', shirt: '#1d3557', hair: 'tricorn', hc: '#1d1b26', acc: [['eyepatch']] },
   kingmaker:{ skin: '#8d5a3b', shirt: '#16141c', hair: 'side', hc: '#1d1b26', acc: [['cape', '#3a0ca3'], ['beard', '#1d1b26'], ['goldcrown']], big: 1.06 },
 };
-const RIVAL_S = 12;          // metres to board units (a square is about 7.4 cm here)
+const RIVAL_S = 12;          // meters to board units (a square is about 7.4 cm here)
 const RIVAL_Z = 13.4;          // how far back the chair is from the middle of the board
 const RIVAL_Y = .36;           // lifts them so their forearms rest on the table top
 function rivalMats(L){
@@ -890,7 +910,7 @@ class Board3D {
         aim(rad, lo);
         const ps = corners.map(p => p.clone().project(c));
         const sx = imm ? [[-4, 0, 4], [4, 0, 4]].map(p => new T.Vector3(...p).project(c)).every(q => Math.abs(q.x) < .985) && ps.every(q => Math.abs(q.x) < 1.12) : ps.every(q => Math.abs(q.x) < .97);
-        return sx && ps.every(q => q.y < topMax && q.y >= low - .02) && (!head || head.clone().project(c).y < topMax) ? { rad, lift: lo } : null;
+        return sx && ps.every(q => q.y < topMax && q.y >= low - .02) && (!head || [].concat(head).every(h => h.clone().project(c).y < topMax)) ? { rad, lift: lo } : null;
       };
       // a coarse pass first, then a fine one just before the first distance that fits: a quarter of the work on a phone
       const search = (head) => {
@@ -905,16 +925,23 @@ class Board3D {
       // in a lesson the camera looks down as steeply as it can while the coach's whole face stays clear of the note,
       // so the board and its squares come out as big as the screen allows
       if (imm && hp && ins.top > 0 && this.o.faceClear && !self.CB3D_PHI){
-        w.rival.updateMatrixWorld(true); const head = hp.localToWorld(new T.Vector3(0, .06, 0));
+        w.rival.updateMatrixWorld(true); const head = headBox(hp);
         for (const ph of [.72, .76, .8, .84, .88, .9, .92, .94, .96]){ v.phi = ph; const a = search(null), f = a && search(head); if (f && f.rad <= a.rad * 1.02){ this.fit = f; break; } }
         if (!this.fit) v.phi = this.homePhi();
       }
       let found = this.fit || search(null);
       // otherwise the coach across the table keeps their face clear of the note at the top: the whole head if the
       // board only shrinks a little for it, else at least the eyes
-      if (!this.fit && found && imm && hp && ins.top > 0 && this.o.faceClear){
-        w.rival.updateMatrixWorld(true);
-        for (const y of [.12, .045]){ const f = search(hp.localToWorld(new T.Vector3(0, y, 0))); if (f && f.rad <= found.rad * 1.13){ found = f; break; } }
+      if (!this.fit && found && imm && hp && ins.top > 0 && !self.CB3D_PHI){
+        w.rival.updateMatrixWorld(true); const head = headBox(hp), ph0 = v.phi;
+        // first try the usual view; if the board would shrink much for the head, look a little more or less steeply
+        // and keep whichever view gives the biggest board with the whole head showing
+        let best = search(head), bestPh = ph0;
+        if (!best || best.rad > found.rad * 1.06){
+          for (const ph of [.84, .9, .96, 1.02, 1.08]){ if (Math.abs(ph - ph0) < .005) continue; v.phi = ph; const f = search(head); if (f && (!best || f.rad < best.rad)){ best = f; bestPh = ph; } }
+        }
+        v.phi = bestPh;
+        if (best) found = best;
       }
       this.fit = found || { rad: 30, lift: .2 };
       if (hp){ aim(this.fit.rad, this.fit.lift); this._headY = hp.localToWorld(new T.Vector3(0, .12, 0)).project(c).y; this._topMax = topMax; }
@@ -1071,8 +1098,17 @@ class Board3D {
   // the rival across the table pulls a face to match what they say
   mood(m, ms){ const r = this.isActive() && W.rival && W.rival.userData.rival; if (!r) return; setRivalMood(r, m || 'idle'); r.until = m && m !== 'idle' ? performance.now() + (ms || 1500) : 0; }
   frame(t){
+    if (this.o.hud && this.fit && !this.flying && W.rival && t - (this._hudT || 0) > 250){
+      this._hudT = t; const was = this.insets ? this.insets.top : 0, wasB = this.insets ? this.insets.bottom : 0; this.readHud(); const now = this.insets.top, nowB = this.insets.bottom;
+      if (now > was + 3 || now < was - 48 || nowB > wasB + 3 || nowB < wasB - 48){
+        const a = { rad: this.fit.rad, lift: this.fit.lift, phi: W.view.phi }; this.fit = null; this.placeCamera();
+        const b = { rad: this.fit.rad, lift: this.fit.lift, phi: W.view.phi }, keep = this.fit;
+        if (Math.abs(a.rad - b.rad) + Math.abs(a.phi - b.phi) > .01) W.tweens.push({ t0: t, dur: 420, step: (e) => { if (this.fit !== keep && !this._easing) return; this._easing = true; this.fit = { rad: a.rad + (b.rad - a.rad) * e, lift: a.lift + (b.lift - a.lift) * e }; W.view.phi = a.phi + (b.phi - a.phi) * e; this.placeCamera(); }, done: () => { if (this._easing){ this.fit = keep; W.view.phi = b.phi; this._easing = false; this.placeCamera(); } } });
+      } else if (this.insets.top !== was || this.insets.bottom !== wasB) this.insets = Object.assign({}, this.insets, { top: was, bottom: wasB });
+    }
     for (const [sq, g] of Object.entries(this.meshes)){ if (!g.userData.moving){ const want = sq === this.sel ? .3 : this.glow && this.glow.includes(sq) ? .17 + Math.sin(t / 220) * .11 : 0; g.position.y += (want - g.position.y) * .25; } }
     mats().mark.goal.opacity = .5 + Math.sin(t / 200) * .3; // the square to go to next breathes, so it's easy to spot
+    mats().edge.goal.opacity = .72 + Math.sin(t / 200) * .26;
     W.extras.children.forEach((s, i) => { if (s.userData.star){ s.quaternion.copy(W.cam.quaternion); s.rotateZ(Math.sin(t / 500 + i) * .18); s.position.y = .62 + Math.sin(t / 400 + i) * .05; } if (s.userData.pulse) s.material.opacity = .4 + Math.sin(t / 180) * .25; });
     // a living camera: you breathe, so the view does too
     const v = W.view, tt = t / 1000;
@@ -1159,6 +1195,9 @@ class Board3D {
     for (const [sq, k] of Object.entries(this.marks)){
       if (k === 'danger'){ const r = new T.Mesh(new T.RingGeometry(.36, .47, 40), mm.danger); const [x, z] = sqXZ(sq); r.rotation.x = -Math.PI / 2; r.position.set(x, .008, z); w.marks.add(r); }
       else if (k === 'dot'){ const d = new T.Mesh(new T.CircleGeometry(.17, 28), mm.gdot); const [x, z] = sqXZ(sq); d.rotation.x = -Math.PI / 2; d.position.set(x, .009, z); w.marks.add(d); }
+      else if (k === 'reach'){ const [x, z] = sqXZ(sq); const r = new T.Mesh(new T.CircleGeometry(.2, 28), mm.reachRim); r.rotation.x = -Math.PI / 2; r.position.set(x, .008, z); w.marks.add(r);
+        const d = new T.Mesh(new T.CircleGeometry(.155, 28), mm.reach); d.rotation.x = -Math.PI / 2; d.position.set(x, .009, z); w.marks.add(d); }
+      else if (mm.edge[k]){ sqPlane(sq, mm.tint[k]); const f = new T.Mesh(frameGeo(), mm.edge[k]); const [x, z] = sqXZ(sq); f.rotation.x = -Math.PI / 2; f.position.set(x, .007, z); w.marks.add(f); }
       else if (mm.mark[k]) sqPlane(sq, mm.mark[k]);
     }
     if (this.sel){
