@@ -87,6 +87,39 @@ const steelFn = (seed) => (u, v) => { const n = vnoise(u * 2, v * 900, seed) * .
 const laminateFn = (seed) => (u, v) => { const n = fbm(u * 40, v * 40, seed, 3); return [.5 + (n - .5) * .12, .5 + (n - .5) * .08]; };
 const feltFn = (seed) => (u, v) => { const n = fbm(u * 120, v * 120, seed, 3); return [.5 + (n - .5) * .5, 1]; };
 let TEXC = {};
+/* ---------------- board styles: squares, frame and pieces ----------------
+   Each style can also use picture files: set art to a folder name under boards/ holding
+   light.jpg, dark.jpg and frame.jpg (512 x 512, tiling) and pieces-w.jpg / pieces-b.jpg (512 x 512). */
+const BOARD_STYLES = {
+  pro:    { label: 'Professional', sub: 'Maple and walnut wood, boxwood and ebony pieces' },
+  kid:    { label: 'Kid friendly', sub: 'Bright green and yellow, shiny toy pieces', art: null,
+            lt: [0xfff0b0, 0xfff7d6, 'lam', .55, 0, .6], dk: [0x3f9d3a, 0x63c25a, 'lam', .55, 0, .6], fr: [0xc4262e, 0xe8444b, 'lam', .35, 0, 1],
+            pw: [0xfff6ea, 0xffffff, 'lam', .28, 0, 1], pb: [0x16245e, 0x26398c, 'lam', .28, 0, 1] },
+  cocky:  { label: 'Cocky', sub: 'Black and white marble, gold trim, gold pieces', art: null,
+            lt: [0xb9b4ac, 0xfbfaf7, 'marble', .25, 0, 1], dk: [0x050505, 0x3a3836, 'marble', .25, 0, 1], fr: [0xb8892e, 0xffd774, 'steel', .3, 1, 0],
+            pw: [0xc99a35, 0xffe08a, 'steel', .22, 1, 0], pb: [0x0b0b0d, 0x2c2c30, 'steel', .2, .9, .6] },
+  master: { label: 'Master tournament', sub: 'Green and cream match board, matte club pieces', art: null,
+            lt: [0xe9e3c8, 0xf4efda, 'lam', .85, 0, 0], dk: [0x2f6b3f, 0x3f7f50, 'lam', .85, 0, 0], fr: [0x121212, 0x262626, 'lam', .7, 0, .2],
+            pw: [0xe8e3d6, 0xf7f4ec, 'lam', .6, 0, .15], pb: [0x111111, 0x232323, 'lam', .6, 0, .15] },
+};
+let STYLE = 'pro', STYLE0 = null;
+const STYLE_FN = { lam: laminateFn(13), marble: marbleFn(7), steel: steelFn(9) };
+function styleMat(m, spec, key, rep){
+  const [a, b, kind, rough, metal, coat] = spec, t = texPair('st-' + key + kind + a, 256, a, b, STYLE_FN[kind], rep || 1);
+  m.map = t.map; m.roughnessMap = t.rough; m.color.setHex(0xffffff); m.roughness = Math.min(1, rough * 2); m.metalness = metal; m.clearcoat = coat; m.clearcoatRoughness = rough < .4 ? .08 : .3; m.needsUpdate = true;
+}
+function applyStyle(id){
+  if (!M) return;
+  const st = BOARD_STYLES[id] || BOARD_STYLES.pro, keys = ['lt', 'dk', 'frame', 'w', 'b'];
+  if (!STYLE0) STYLE0 = Object.fromEntries(keys.map(k => [k, { map: M[k].map, roughnessMap: M[k].roughnessMap, roughness: M[k].roughness, metalness: M[k].metalness, clearcoat: M[k].clearcoat, clearcoatRoughness: M[k].clearcoatRoughness }]));
+  for (const k of keys){ Object.assign(M[k], STYLE0[k]); M[k].color.setHex(0xffffff); M[k].needsUpdate = true; }
+  if (st.lt){ styleMat(M.lt, st.lt, 'lt'); styleMat(M.dk, st.dk, 'dk'); styleMat(M.frame, st.fr, 'fr'); styleMat(M.w, st.pw, 'pw'); styleMat(M.b, st.pb, 'pb'); }
+  if (st.art){
+    const L = new T.TextureLoader(), put = (k, f) => L.load('boards/' + st.art + '/' + f, t => { if (STYLE !== id) return; t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; M[k].map = t; M[k].needsUpdate = true; }, undefined, () => {});
+    put('lt', 'light.jpg'); put('dk', 'dark.jpg'); put('frame', 'frame.jpg'); put('w', 'pieces-w.jpg'); put('b', 'pieces-b.jpg');
+  }
+}
+function setStyle(id){ STYLE = BOARD_STYLES[id] ? id : 'pro'; applyStyle(STYLE); }
 function texPair(key, size, a, b, fn, rep=1){
   if (TEXC[key]) return TEXC[key];
   const [c, r] = paint(size, a, b, fn);
@@ -155,8 +188,10 @@ function mats(){
     M.mark[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false });
   M.gdot = new T.MeshBasicMaterial({ color: 0x2fbf62, transparent: true, opacity: .85, depthWrite: false });
   M.danger = new T.MeshBasicMaterial({ color: 0xff2b2b, transparent: true, opacity: .85, depthWrite: false, side: T.DoubleSide });
+  if (self.CB3D_STYLE) STYLE = BOARD_STYLES[self.CB3D_STYLE] ? self.CB3D_STYLE : 'pro';
   M.arrow = {};
   for (const [k, col] of [['best',0x1fb45a],['hint',0xb98cff],['bad',0xe02a3a],['you',0x3fb6ff]]) M.arrow[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .8, depthWrite: false, side: T.DoubleSide });
+  applyStyle(STYLE);
   return M;
 }
 function tableMat(kind){
@@ -182,13 +217,18 @@ function pieceGeos(){
   if (PG) return PG;
   PG = {
     p: [lathe([...BASE, [.2,.24],[.15,.3],[.115,.42],[.105,.47],[.19,.5],[.2,.53],[.11,.56], ...arc(0, .7, .155, -1.25, Math.PI / 2, 16)])],
-    r: [lathe([...BASE, [.25,.25],[.225,.32],[.2,.62],[.24,.68],[.285,.71],[.29,.86],[.2,.86],[.2,.83],[0,.83]]), new T.BoxGeometry(.13, .1 * Y, .085)],
+    r: [lathe([...BASE, [.26,.25],[.235,.32],[.215,.6],[.27,.66],[.315,.69],[.32,.8],[.17,.8],[.17,.77],[0,.77]]), null],
     b: [lathe([...BASE, [.2,.25],[.15,.32],[.11,.6],[.21,.64],[.215,.67],[.1,.7], ...arc(0, .86, .165, -1.32, 1.28, 18), [.035,1.05],[0,1.06]]), new T.SphereGeometry(.05, 20, 14)],
-    q: [lathe([...BASE, [.22,.25],[.16,.33],[.12,.72],[.25,.76],[.255,.79],[.13,.83],[.165,.9],[.255,1.08],[.235,1.1],[.15,1.05],[0,1.06]]), new T.SphereGeometry(.042, 14, 10), new T.SphereGeometry(.07, 20, 14)],
+    q: [lathe([...BASE, [.22,.25],[.16,.33],[.12,.72],[.25,.76],[.255,.79],[.13,.83],[.165,.9],[.26,1.06],[.24,1.08],[.15,1.04],[.06,1.1],[.05,1.17],[0,1.17]]), new T.ConeGeometry(.055, .2, 16), new T.SphereGeometry(.095, 24, 16), new T.SphereGeometry(.032, 12, 8)],
     k: [lathe([...BASE, [.23,.25],[.17,.33],[.13,.8],[.265,.84],[.27,.87],[.14,.91],[.2,.98],[.24,1.12],[.18,1.15],[0,1.16]]), null, null],
     n: [lathe([...BASE, [.25,.25],[.24,.29],[0,.29]])],
     felt: new T.CylinderGeometry(.345, .345, .012, 48),
   };
+  // the rook's four castle blocks with deep gaps, so it never reads as a crown
+  const ms = new T.Shape(), mi = .16, mo = .33, ma = .66;
+  ms.absarc(0, 0, mo, -ma / 2, ma / 2, false); ms.absarc(0, 0, mi, ma / 2, -ma / 2, true); ms.closePath();
+  const rg = new T.ExtrudeGeometry(ms, { depth: .2, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 2, curveSegments: 10 });
+  rg.rotateX(-Math.PI / 2); PG.r[1] = rg;
   // the king's cross, as a bevelled extrusion
   const cs = new T.Shape(); const a = .035, b = .11;
   cs.moveTo(-a, 0); cs.lineTo(a, 0); cs.lineTo(a, b); cs.lineTo(a + .075, b); cs.lineTo(a + .075, b + .07); cs.lineTo(a, b + .07); cs.lineTo(a, b + .17); cs.lineTo(-a, b + .17); cs.lineTo(-a, b + .07); cs.lineTo(-a - .075, b + .07); cs.lineTo(-a - .075, b); cs.lineTo(-a, b); cs.closePath();
@@ -210,9 +250,9 @@ function makePiece(type, color){
   const g = pieceGeos()[type], m = mats()[color], grp = new T.Group(), mm = mats();
   const add = (geo, x=0, y=0, z=0, mat=m) => { const me = new T.Mesh(geo, mat); me.position.set(x, y, z); me.castShadow = true; me.receiveShadow = true; grp.add(me); return me; };
   add(g[0]); const fe = add(pieceGeos().felt, 0, .006, 0, mm.felt); fe.castShadow = false;
-  if (type === 'r'){ for (let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2 + Math.PI / 6, c = add(g[1], Math.sin(a) * .245, .86 * Y + .05 * Y, Math.cos(a) * .245); c.rotation.y = a; } } // six battlements round the rim
-  if (type === 'b'){ add(g[1], 0, 1.06 * Y + .035).userData.nopick = true; const cut = add(new T.BoxGeometry(.024, .15, .36), .04, .9 * Y, 0, mm[color === 'w' ? 'b' : 'w']); cut.rotation.z = .55; cut.castShadow = false; }
-  if (type === 'q'){ for (let i = 0; i < 9; i++){ const a = i / 9 * Math.PI * 2; add(g[1], Math.cos(a) * .235, 1.1 * Y, Math.sin(a) * .235); } add(g[2], 0, 1.06 * Y + .07).userData.nopick = true; }
+  if (type === 'r'){ for (let i = 0; i < 4; i++){ const c = add(g[1], 0, .77 * Y, 0); c.rotation.y = i * Math.PI / 2 + Math.PI / 4; } } // four castle blocks round the rim
+  if (type === 'b'){ add(g[1], 0, 1.06 * Y + .035).userData.nopick = true; const cut = add(new T.BoxGeometry(.045, .2, .4), .045, .9 * Y, 0, mm[color === 'w' ? 'b' : 'w']); cut.rotation.z = .55; cut.castShadow = false; }
+  if (type === 'q'){ for (let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2, c = add(g[1], Math.cos(a) * .225, 1.07 * Y + .08, Math.sin(a) * .225); c.rotation.set(Math.sin(a) * .35, 0, -Math.cos(a) * .35); c.userData.nopick = true; add(g[3], Math.cos(a) * .25, 1.07 * Y + .19, Math.sin(a) * .25).userData.nopick = true; } add(g[2], 0, 1.05 * Y + .2).userData.nopick = true; } // a pointed crown with a big ball on top
   if (type === 'k'){ add(g[1], 0, 1.16 * Y - .01).userData.nopick = true; } // thin tops don't steal taps meant for the piece behind
   if (type === 'n'){ const h = add(g[1]); h.rotation.y = Math.PI / 2; const mn = add(g[2]); mn.rotation.y = Math.PI / 2; mn.position.x = 0;
     const eye = mm[color === 'w' ? 'b' : 'w']; for (const s of [-1, 1]){ const e = add(g[3], s * .115, .82 * Y, -.17, eye); e.castShadow = false; } }
@@ -966,6 +1006,8 @@ class Board3D {
     // if a piece stands on it and can move, else the piece you touched
     const live = (sq) => own(sq) && this.o.dests(sq).length;
     let pick = own(h.piece) && own(h.plane) && h.piece !== h.plane ? (live(h.piece) || !live(h.plane) ? h.piece : h.plane) : own(h.piece) ? h.piece : own(h.plane) ? h.plane : null;
+    // a bigger piece in front can hide a smaller one of yours: when the front one can't move, the one behind it that can wins
+    if (pick && !live(pick)){ const alt = (h.all || []).find(q => q !== pick && live(q)); if (alt) pick = alt; }
     if (pick && this.o.autoSel && this.autoPick() && !live(pick)){ this.o.onMiss && this.o.onMiss(pick, this.sel, 'stuck'); return; }
     if (pick){ this.sel = this.sel === pick && !this.o.autoSel ? null : pick; this.render3d(false); this.o.onSelect && this.o.onSelect(this.sel); return; }
     const miss = h.plane || h.ground || h.piece, had = this.sel;
@@ -1065,7 +1107,7 @@ class Board3D {
     for (const [sq, p] of Object.entries(this.pos)) if (!keep[sq]) added.push([sq, p]);
     const next = Object.assign({}, keep), now = performance.now();
     // in a lesson the pieces stand a little bigger, so they're easy to see and to tap
-    const PS = this.o.faceClear ? 1.15 : 1; for (const g of Object.values(keep)) g.scale.setScalar(PS);
+    const PS = this.o.faceClear ? 1.25 : 1.2; for (const g of Object.values(keep)) g.scale.setScalar(PS);
     for (const [sq, p] of added){
       let i = removed.findIndex(([s, g]) => g.userData.type === p.type && g.userData.color === p.color && last && s === last.from);
       if (i < 0) i = removed.findIndex(([s, g]) => g.userData.type === p.type && g.userData.color === p.color);
@@ -1156,5 +1198,5 @@ class Board3D {
   }
 }
 
-self.CB_3D = { _W: () => W, _M: () => M, Board3D, ok: () => !broken && webglOK(), load: loadThree, COACH_PLACE, PLACES, PLACE_ORDER, sound: (on) => Sound.setOn(on) };
+self.CB_3D = { _W: () => W, _M: () => M, Board3D, ok: () => !broken && webglOK(), load: loadThree, COACH_PLACE, PLACES, PLACE_ORDER, sound: (on) => Sound.setOn(on), setStyle, STYLES: BOARD_STYLES };
 })();

@@ -143,6 +143,36 @@ function avatar(id, mood='idle', bg){
   const c = (self.CB_DATA.COACHES.find(x=>x.id===id)||{}).color || bg || '#888';
   return `<svg viewBox="0 0 100 100" class="av" aria-hidden="true"><defs><clipPath id="cl-${id}-${mood}"><circle cx="50" cy="50" r="49"/></clipPath></defs><g clip-path="url(#cl-${id}-${mood})"><rect width="100" height="100" fill="${c}"/><circle cx="78" cy="20" r="26" fill="#fff" opacity=".12"/>${FACES[id](mood)}</g></svg>`;
 }
+/* Player pictures: eight characters, each on its own colour with a gold ring and a chess piece behind them. */
+const PLAYERS = [
+  { name:'Hustler', bg:'#c8102e', pc:'n', f: face({ skin:'#8d5a3b', shirt:'#1d1b26', hair:'capback', hc:'#d62828', acc:[['shades'],['chain','#ffd23f']], mood:'smug' }) },
+  { name:'Queen', bg:'#7a3cff', pc:'q', f: face({ skin:'#f2c6a0', shirt:'#4a148c', hair:'long', hc:'#2b1b12', acc:[['goldcrown'],['earrings','#ffd23f']], mood:'smug' }) },
+  { name:'Shark', bg:'#0f8b8d', pc:'r', f: face({ skin:'#d9a27a', shirt:'#16141c', hair:'slick', hc:'#1d1b26', acc:[['stubble'],['bowtie','#2ec4b6']], mood:'smug' }) },
+  { name:'Tank', bg:'#1f6fd1', pc:'r', f: face({ skin:'#5c3a28', shirt:'#ff8a00', hair:'beanie', hc:'#16141c', acc:[['beard','#16141c']], mood:'mad' }) },
+  { name:'Ninja', bg:'#ff7a00', pc:'b', f: face({ skin:'#f0d2b4', shirt:'#16141c', hair:'bun', hc:'#1d1b26', acc:[['headband','#d7263d']], mood:'idle' }) },
+  { name:'Rookie', bg:'#e0456f', pc:'p', f: face({ skin:'#c98d6b', shirt:'#3fb6ff', hair:'cap', hc:'#ffd23f', acc:[['blush']], mood:'happy' }) },
+  { name:'Professor', bg:'#1f8a5b', pc:'b', f: face({ skin:'#e9b48e', shirt:'#6b4f2a', hair:'bald', hc:'#e6e6ef', acc:[['glasses','#1d1b26'],['mustache','#f0f0f0'],['bowtie','#ffd23f']], mood:'idle' }) },
+  { name:'Boss', bg:'#2b2733', pc:'k', f: face({ skin:'#7b4b32', shirt:'#0d0c10', hair:'slick', hc:'#d8d8dc', acc:[['beard','#d8d8dc'],['shades'],['chain','#ffd23f']], mood:'smug' }) },
+];
+let PAN = 0;
+function shade(hex, k){ const n = parseInt(hex.slice(1), 16), f = (v) => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => f(v).toString(16).padStart(2, '0')).join(''); }
+function playerAv(i){
+  const P0 = PLAYERS[i]; if (!P0) return '';
+  const u = 'pa' + (++PAN), c = P0.bg;
+  return `<svg viewBox="0 0 100 100" class="av pav" aria-hidden="true"><defs>` +
+    `<radialGradient id="${u}b" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="${shade(c, .35)}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, -.55)}"/></radialGradient>` +
+    `<linearGradient id="${u}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c4"/><stop offset=".3" stop-color="#f2c94c"/><stop offset=".55" stop-color="#a8740f"/><stop offset=".8" stop-color="#ffe082"/><stop offset="1" stop-color="#8a5a00"/></linearGradient>` +
+    `<linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>` +
+    `<radialGradient id="${u}l" cx="30%" cy="25%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient><clipPath id="${u}c"><circle cx="50" cy="50" r="44"/></clipPath></defs>` +
+    `<circle cx="50" cy="50" r="49.5" fill="#1a1206"/>` +
+    `<g clip-path="url(#${u}c)"><rect width="100" height="100" fill="url(#${u}b)"/>` +
+    `<g fill="${shade(c, .45)}" opacity=".5" transform="translate(48 -2) scale(.66)">${P[P0.pc]}</g><g fill="${shade(c, -.5)}" opacity=".35" transform="translate(-14 -2) scale(.66)">${P[P0.pc]}</g>` +
+    `<g transform="translate(2 9) scale(.96)" stroke="#120c06" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke">${P0.f('idle')}</g><ellipse cx="50" cy="44" rx="30" ry="26" fill="url(#${u}l)"/>` +
+    `<rect width="100" height="100" fill="url(#${u}s)"/><ellipse cx="38" cy="16" rx="30" ry="12" fill="#fff" opacity=".14"/></g>` +
+    `<circle cx="50" cy="50" r="46.2" fill="none" stroke="url(#${u}r)" stroke-width="6"/>` +
+    `<circle cx="50" cy="50" r="43.3" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1"/>` +
+    `<path d="M14 34A38 38 0 0 1 40 9" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+}
 /* A plain silhouette for human players. */
 function player(color){
   return `<svg viewBox="0 0 100 100" class="av" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="${color||'#2a2632'}"/><circle cx="50" cy="40" r="17" fill="#fff" opacity=".9"/><path d="M18 92c4-20 18-28 32-28s28 8 32 28z" fill="#fff" opacity=".9"/></svg>`;
@@ -168,5 +198,5 @@ const ICONS = {
   back:'<path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.5"/>',
 };
 function icon(n){ return `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><g fill="currentColor">${ICONS[n]}</g></svg>`; }
-self.CB_ART = { piece, avatar, player, icon };
+self.CB_ART = { piece, avatar, player, icon, playerAv, PLAYERS };
 })();

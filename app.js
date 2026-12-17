@@ -331,8 +331,16 @@ function paintTop(){
     $('#flatNext').textContent = nt ? `${(nt[0] - S.respect).toLocaleString()} respect to ${nt[1]}` : 'Top title. The whole block knows you.';
   }
 }
+// the four board looks in Settings; colours here only draw the little sample square
+const BSTYLES = [
+  ['kid', 'Kid friendly', 'Bright and shiny', '#fff0b0', '#3f9d3a', '#d9363e', '#fff6ea', '#1b2a6b'],
+  ['cocky', 'Cocky', 'Marble and gold', '#f4f2ee', '#151515', '#e2b54c', '#f0c75a', '#141418'],
+  ['pro', 'Professional', 'Classic wood', '#e9cf9f', '#7a4a2a', '#3d2414', '#ecd3a5', '#2a1a12'],
+  ['master', 'Master tournament', 'Green match board', '#f1ecd6', '#3a774a', '#1a1a1a', '#f3f0e8', '#151515'],
+];
 function applySettings(){
   document.documentElement.dataset.skin = S.settings.skin;
+  self.CB3D_STYLE = S.settings.board || 'pro'; if (self.CB_3D && CB_3D.setStyle) CB_3D.setStyle(self.CB3D_STYLE);
   if (self.CB_3D && CB_3D.sound) CB_3D.sound(S.settings.sound !== false && S.settings.ambient !== false);
   const w3 = typeof use3d === 'function' && use3d();
   document.body.classList.toggle('world', !!w3);
@@ -1981,14 +1989,58 @@ function endgameView(Gm){
 /* ---------------- versus ---------------- */
 VIEWS.versus = () => {
   main.innerHTML = `<h1 style="margin:8px 0 4px">Versus</h1><p class="mute">Real people, no coaches. Bragging rights only.</p>
-  <div class="card"><button class="coachcard" id="vPass">${A.player('#c8102e').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Pass and play</h3><p class="small mute">Two players, one phone. The board flips each turn.</p></div></button></div>
-  <div class="card"><button class="coachcard" id="vLive">${A.player('#3fb6ff').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Play a friend live</h3><p class="small mute">Make a game code, your friend types it in on their phone.</p></div></button></div>
+  <div class="card"><button class="coachcard" id="vPass">${A.player('#c8102e').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Pass and play</h3><p class="small mute">Two players, one phone. Pick your names, faces and table.</p></div></button></div>
+  <div class="card"><button class="coachcard" id="vLive">${A.player('#3fb6ff').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Challenge a friend</h3><p class="small mute">Send a link by text. They tap it and you play.</p></div></button></div>
   <div class="card"><button class="coachcard" id="vQuick">${A.player('#7fbf3f').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Quick match</h3><p class="small mute">Get paired with whoever else is looking for a game right now.</p></div></button></div>
   <div class="card"><button class="coachcard" id="vTour">${A.player('#ffd23f').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Tournament night</h3><p class="small mute">Up to 8 players, knockout bracket, one champion.</p></div></button></div>
   <p class="small mute">Versus record: ${S.versus.won} wins from ${S.versus.played} games.</p>`;
-  $('#vPass').onclick = () => humanGame({ names:['White','Black'], local:true, done: () => route('versus') });
+  $('#vPass').onclick = passSetup;
   $('#vLive').onclick = liveMenu; $('#vQuick').onclick = quickMatch; $('#vTour').onclick = tourneySetup;
 };
+const WIN_CROWN = '<svg viewBox="0 0 100 60" aria-hidden="true"><defs><linearGradient id="wcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#b8860b"/></linearGradient></defs><path d="M10 52L4 14l24 18L50 4l22 28 24-18-6 38z" fill="url(#wcg)" stroke="#6b4a00" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="34" r="6" fill="#e63946" stroke="#6b4a00" stroke-width="2"/><circle cx="26" cy="40" r="4" fill="#3fb6ff" stroke="#6b4a00" stroke-width="2"/><circle cx="74" cy="40" r="4" fill="#3fb6ff" stroke="#6b4a00" stroke-width="2"/></svg>';
+/* both players face to face before the first move; tap to skip */
+function faceoff(w, b, tip){
+  const el = document.createElement('div'); el.className = 'faceoff';
+  el.innerHTML = `<div class="fo-side fo-w"><span class="fo-pic">${w.pic}</span><b>${esc(w.n)}</b><small>White</small></div><div class="fo-vs">VS</div><div class="fo-side fo-b"><span class="fo-pic">${b.pic}</span><b>${esc(b.n)}</b><small>Black</small></div><p class="fo-tip">${esc(tip || (w.n + ' moves first'))}</p>`;
+  document.body.appendChild(el);
+  let gone = false; const go = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 400); };
+  el.onclick = go; setTimeout(go, 2800);
+  try { tone(330, .12); setTimeout(() => tone(440, .12), 380); setTimeout(() => tone(660, .2), 760); } catch(e){}
+}
+/* pass and play: names, pictures, scene and board style, then the face-off */
+const PASS = { p: null, place: null };
+function passSetup(){
+  const has3 = use3d(), P = has3 ? CB_3D.PLACES : {}, order = has3 ? CB_3D.PLACE_ORDER : [];
+  if (!PASS.p) PASS.p = [{ n: S.nick || '', av: avArt(S.avatar) ? S.avatar : 'a0' }, { n: '', av: avArt(S.avatar) && S.avatar !== 'a0' ? 'a0' : 'a7' }];
+  let place = PASS.place || pickedPlace() || 'night'; if (has3 && !P[place]) place = order[0];
+  const card = (i) => `<div class="card pscard"><div class="row" style="gap:10px"><p class="pside">${i ? 'Black' : 'White<span>moves first</span>'}</p><input class="grow" id="psN${i}" maxlength="14" autocomplete="off" placeholder="Player ${i + 1}" value="${esc(PASS.p[i].n)}"></div>
+    <div class="psavs" data-i="${i}">${AVS.map(k => `<button data-av="a${k}" aria-label="${A.PLAYERS[k].name}">${avArt('a' + k)}</button>`).join('')}</div></div>`;
+  main.innerHTML = backHead('Pass and play', 'versus') + `${card(0)}${card(1)}` +
+    (has3 ? `<p class="pslbl">Where you play</p><div class="strip pscroll psplace" id="psPlace">${[place, ...order.filter(id => id !== place)].map(id => `<button class="plc" data-p="${id}" aria-pressed="${id === place}"><img alt="" src="places/${id}.jpg" loading="lazy"><span>${esc(P[id].short || P[id].label)}</span></button>`).join('')}</div>
+      <p class="pslbl">Board</p><div class="strip psbs" id="psBs">${BSTYLES.map(([k, l, d, a, b, f, pw, pb]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}"><i class="bsw" style="--a:${a};--b:${b};--f:${f}"><em style="background:${pw}"></em><em style="background:${pb}"></em></i><b>${esc(l)}</b></button>`).join('')}</div>` : '') +
+    `<button class="btn pink full psgo" id="psGo">Start the game</button>`;
+  bindBack('versus');
+  const paint = () => {
+    for (const i of [0, 1]){ $$(`.psavs[data-i="${i}"] [data-av]`).forEach(b => { b.setAttribute('aria-pressed', b.dataset.av === PASS.p[i].av); b.classList.toggle('taken', b.dataset.av === PASS.p[1 - i].av); }); }
+  };
+  paint();
+  $$('.psavs').forEach(row => row.onclick = (e) => { const b = e.target.closest('[data-av]'); if (!b) return; const i = +row.dataset.i;
+    if (PASS.p[1 - i].av === b.dataset.av) PASS.p[1 - i].av = PASS.p[i].av; PASS.p[i].av = b.dataset.av; SND.tap && SND.tap(); paint(); });
+  for (const i of [0, 1]) $('#psN' + i).oninput = (e) => { PASS.p[i].n = e.target.value; };
+  if (has3){
+    $$('#psPlace [data-p]').forEach(b => b.onclick = () => { place = PASS.place = b.dataset.p; $$('#psPlace [data-p]').forEach(x => x.setAttribute('aria-pressed', x === b)); SND.tap && SND.tap(); try { backdrop(place); } catch(e){} });
+    $$('#psBs [data-bs]').forEach(b => b.onclick = () => { S.settings.board = b.dataset.bs; applySettings(); save(); $$('#psBs [data-bs]').forEach(x => x.setAttribute('aria-pressed', x === b)); SND.tap && SND.tap(); });
+    try { backdrop(place); } catch(e){}
+  }
+  const start = () => {
+    const nm = (i) => cleanNick(PASS.p[i].n || '') || ('Player ' + (i + 1));
+    const w = { n: nm(0), av: PASS.p[0].av }, b = { n: nm(1), av: PASS.p[1].av };
+    humanGame({ names:[w.n, b.n], avs:{ w: w.av, b: b.av }, local:true, venue: has3 ? place : null,
+      rematch: () => { PASS.p.reverse(); start(); }, done: () => route('versus') });
+    faceoff({ n: w.n, pic: avArt(w.av) }, { n: b.n, pic: avArt(b.av) });
+  };
+  $('#psGo').onclick = start;
+}
 /* A human vs human game. opts: {names:[w,b], local, mySide, net, done(result)} */
 function humanGame(opts){
   const ch = new Chess(opts.fen || undefined);
@@ -1997,13 +2049,13 @@ function humanGame(opts){
   main.innerHTML = `${backHead(opts.title || 'Versus', 'versus')}
     <div class="row" id="topP"></div><div class="boardwrap" id="bw"></div><div class="row imm-bottom" id="botP"></div>
     <div class="movelist" id="ml"></div>
-    <div class="row wrap" id="taunts" style="gap:6px;margin-top:6px">${D.TAUNTS.map(t => `<button class="btn ghost sm" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <div class="row" id="taunts">${D.TAUNTS.map(t => `<button class="btn ghost sm" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="resign">Resign</button></div><p class="small mute" id="netNote"></p>`;
   $('#backBtn').onclick = async () => { if (over || await confirmSheet('Leave this game?', 'Leave', 'Stay')){ over = true; opts.onLeave && opts.onLeave(); route('versus'); } };
   const orient = () => opts.local ? (S.settings.flip ? ch.turn() : 'w') : mySide;
   const face = (side) => !opts.local && side === opts.mySide ? meAv() : (avArt(opts.avs && opts.avs[side]) || A.player(side === 'w' ? '#fbf6ea' : '#2a2632'));
   const pl = (side) => `<div class="row" style="gap:8px;padding:4px 0"><span class="avw" style="width:36px;height:36px;border:2px solid var(--line)">${face(side)}</span><b class="grow">${esc(opts.names[side === 'w' ? 0 : 1])}</b>${ch.turn() === side && !over ? '<span class="tag">to move</span>' : ''}<span class="small mute" id="bub-${side}"></span></div>`;
-  const board = new Board($('#bw'), { venue: pickedPlace() || 'night', captures: true, immersive: true, hud: hudOf('#topP', '#botP'), orient: orient(), movable: () => over ? null : opts.local ? ch.turn() : (ch.turn() === mySide ? mySide : null), dests: destsFn(() => ch), onMove: (f, t, p) => {
+  const board = new Board($('#bw'), { venue: opts.venue || pickedPlace() || 'night', captures: true, immersive: true, hud: hudOf('#topP', '#botP'), orient: orient(), movable: () => over ? null : opts.local ? ch.turn() : (ch.turn() === mySide ? mySide : null), dests: destsFn(() => ch), onMove: (f, t, p) => {
     let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
     after(mv, true);
   }});
@@ -2029,8 +2081,12 @@ function humanGame(opts){
     paint(lastOf(ch));
     const wn = winner === 'd' ? null : opts.names[winner === 'w' ? 0 : 1];
     if (opts.done && opts.tourney){ setTimeout(() => opts.done(winner), 300); return; }
-    sheet(`<h2>${wn ? esc(wn) + ' wins' : 'Draw'}</h2><p class="mute">${esc(why)}.</p><div class="row" style="margin-top:14px"><button class="btn ghost grow" data-a="x">Done</button>${opts.rematch ? '<button class="btn pink grow" data-a="r">Rematch</button>' : ''}</div>`,
-      (el, close) => { el.querySelector('[data-a=x]').onclick = () => { close(); opts.done ? opts.done(winner) : route('versus'); }; const r = el.querySelector('[data-a=r]'); if (r) r.onclick = () => { close(); opts.rematch(); }; });
+    const iWon = !opts.local && winner === mySide;
+    const head = winner === 'd' ? 'Draw' : opts.local ? `${esc(wn)} wins!` : iWon ? 'You win!' : `${esc(wn)} wins`;
+    sheet(`<div class="winbox${winner === 'd' ? ' draw' : ''}">${winner === 'd' ? `<div class="winpair"><span class="winpic sm">${face('w')}</span><span class="winpic sm">${face('b')}</span></div>` : `<div class="winpic"><i class="wincrown">${WIN_CROWN}</i>${face(winner)}</div>`}<h2>${head}</h2><p class="mute">${esc(why)}.</p></div>
+      <div class="row" style="margin-top:14px;gap:8px"><button class="btn ghost grow" data-a="x">Done</button>${opts.rematch ? '<button class="btn pink grow" data-a="r">Rematch</button>' : ''}</div>${opts.again ? '<button class="btn ghost full" data-a="g" style="margin-top:8px">Challenge someone else</button>' : ''}`,
+      (el, close) => { el.querySelector('[data-a=x]').onclick = () => { close(); opts.done ? opts.done(winner) : route('versus'); }; const r = el.querySelector('[data-a=r]'); if (r) r.onclick = () => { close(); opts.rematch(); };
+        const g = el.querySelector('[data-a=g]'); if (g) g.onclick = () => { close(); opts.again(); }; });
   };
   $('#resign').onclick = async () => {
     if (over) return;
@@ -2070,16 +2126,15 @@ function needNick(then){
   profileSheet(then);
 }
 /* your picture: one of the drawn ones (that's what other players see) and, if you like, a photo that stays on this phone */
-const AVS = [['k', '#c8102e'], ['q', '#7a3cff'], ['n', '#1f6fd1'], ['r', '#1f8a5b'], ['b', '#ff8a00'], ['p', '#e0456f'], ['n', '#c99a06'], ['k', '#3a3442']];
-function avArt(id){ const m = /^a(\d{1,2})$/.exec(String(id || '')), a = m && AVS[+m[1]]; if (!a) return '';
-  return `<svg viewBox="0 0 100 100" class="av" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="${a[1]}"/>${A.piece(a[0], 'w').replace('<svg viewBox="0 0 100 100" class="pc', '<svg x="17" y="12" width="66" height="66" viewBox="0 0 100 100" class="pc')}</svg>`; }
+const AVS = [0, 1, 2, 3, 4, 5, 6, 7];
+function avArt(id){ const m = /^a(\d{1,2})$/.exec(String(id || '')); return m && A.PLAYERS[+m[1]] ? A.playerAv(+m[1]) : ''; }
 function okPhoto(u){ return typeof u === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u) ? u : ''; }
 function meAv(){ const ph = okPhoto(S.photo); return ph ? `<img class="av avph" src="${ph}" alt="">` : (avArt(S.avatar) || A.player('#c8102e')); }
-function profileSheet(then){
+function profileSheet(then, head){
   let pick = avArt(S.avatar) ? S.avatar : 'a0', photo = okPhoto(S.photo);
-  sheet(`<h2>Your name and picture</h2><div class="pfnow" id="pfNow"></div>
+  sheet(`<h2>${esc(head || 'Your name and picture')}</h2>${head ? '<p class="mute" style="margin:2px 0 0">Type a name and you are in.</p>' : ''}<div class="pfnow" id="pfNow"></div>
     <label class="small mute" for="pfN" style="display:block;margin-top:10px">Street name</label><input id="pfN" maxlength="16" placeholder="Street name" autocomplete="off" value="${esc(S.nick)}">
-    <p class="setlbl">Pick your picture</p><div class="avgrid">${AVS.map((_, i) => `<button data-av="a${i}" aria-label="Picture ${i + 1}">${avArt('a' + i)}</button>`).join('')}</div>
+    <p class="setlbl">Pick your picture</p><div class="avgrid">${AVS.map((_, i) => `<button data-av="a${i}" aria-label="${A.PLAYERS[i].name}"><span class="avpic">${avArt('a' + i)}</span><b>${A.PLAYERS[i].name}</b></button>`).join('')}</div>
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost grow" id="pfPh">Use a photo</button><button class="btn ghost" id="pfNo">No photo</button></div><input type="file" accept="image/*" id="pfFile" hidden>
     <p class="small mute" style="margin-top:8px">Other players see the picture you pick. Your photo stays on this phone.</p>
     <button class="btn pink full" id="pfOk" style="margin-top:12px">Save</button>`, (el, close) => {
@@ -2096,24 +2151,57 @@ function profileSheet(then){
       img.src = url; };
     $('#pfOk', el).onclick = () => { const v = cleanNick($('#pfN', el).value); if (!v){ $('#pfN', el).focus(); toast('Add a street name first.'); return; }
       S.nick = v; S.avatar = pick; S.photo = photo; save(); boardSync(); close(); then ? then() : route(cur.tab); };
+    if (head) setTimeout(() => { const n = $('#pfN', el); n && n.focus(); }, 350);
   });
 }
 function noRoom(){
   sheet(`<h3>Live play isn't available here</h3><p class="mute">${self.claude && claude.use ? 'Live games work when this page is open in Claude and shared with your friend as a Contributor. Until then, try Pass and play.' : 'Chess Bully could not reach the game server. Check your connection and try again, or try Pass and play.'}</p><button class="btn pink full" style="margin-top:12px" data-x>Got it</button>`, (el, close) => { el.querySelector('[data-x]').onclick = close; });
 }
+const newCode = () => Array.from({length:4}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');
+const SHARE_BASE = /(^|\.)chess-bully\.vercel\.app$/.test(location.hostname) ? location.origin + '/' : 'https://chess-bully.vercel.app/';
+const challengeLink = (code) => SHARE_BASE + '?c=' + code + (S.nick ? '&from=' + encodeURIComponent(S.nick) : '');
+const CHALLENGE_LINES = ['Think you can beat me at Chess Bully? Tap to play.', 'I will wash you at chess. Tap to play me on Chess Bully.', 'You vs me. Chess Bully. Tap if you are not scared.'];
+/* opens the iPhone share sheet right from the tap (it needs the tap), or copies the link */
+function shareChallenge(code){
+  const url = challengeLink(code), text = pick(CHALLENGE_LINES);
+  if (navigator.share){ return navigator.share({ title: 'Chess Bully', text, url }).then(() => true, (e) => e && e.name === 'AbortError' ? false : copyChallenge(url, text)); }
+  return copyChallenge(url, text);
+}
+function copyChallenge(url, text){
+  const t = text + ' ' + url;
+  return (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { toast('Link copied. Paste it in a text.'); return true; }, () => { prompt('Copy this and text it to your friend:', t); return true; });
+}
+function challenge(){ const code = newCode(); shareChallenge(code).then(ok => { if (ok) liveGame(code, true, false, { link: true }); }); }
 function liveMenu(){
   if (!CAP.room) return noRoom();
   needNick(() => {
-    main.innerHTML = backHead('Play a friend live', 'versus') + `<div class="card"><h3>Start a game</h3><p class="small mute">You get a 4-letter code. Your friend opens Chess Bully, taps Versus, then Play a friend live, and types it in.</p><button class="btn pink full" id="mk" style="margin-top:10px">Make a game code</button></div>
-      <div class="card"><h3>Join a game</h3><input id="code" maxlength="4" placeholder="Code" autocomplete="off" style="text-transform:uppercase;letter-spacing:6px;font:24px Bungee,sans-serif;text-align:center"><button class="btn full" id="jn" style="margin-top:10px">Join</button></div>`;
+    main.innerHTML = backHead('Challenge a friend', 'versus') + `<div class="card chcard"><div class="chpics"><span class="chpic">${meAv()}</span><b class="chvs">VS</b><span class="chpic who">?</span></div>
+      <h2>Who wants smoke?</h2><p class="mute">Send a link by text. They tap it, type a name, and you play. No codes.</p>
+      <button class="btn pink full chgo" id="chGo">${A.icon('versus')} Challenge a friend</button><button class="btn ghost full" id="chCopy" style="margin-top:8px">Copy the link instead</button></div>
+      <details class="chcode"><summary>Got a game code?</summary><div class="row" style="gap:8px;margin-top:8px"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off" style="text-transform:uppercase;letter-spacing:4px;font:20px Bungee,sans-serif;text-align:center"><button class="btn" id="jn">Join</button></div></details>`;
     bindBack('versus');
-    $('#mk').onclick = () => { const code = Array.from({length:4}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join(''); liveGame(code, true); };
+    $('#chGo').onclick = challenge;
+    $('#chCopy').onclick = () => { const code = newCode(); copyChallenge(challengeLink(code), pick(CHALLENGE_LINES)).then(() => liveGame(code, true, false, { link: true })); };
     $('#jn').onclick = () => { const code = $('#code').value.trim().toUpperCase(); if (/^[A-Z]{4}$/.test(code)) liveGame(code, false); else toast('Codes are 4 letters'); };
   });
 }
-async function liveGame(code, host, quick){
-  main.innerHTML = backHead(quick ? 'Quick match' : 'Play a friend live', 'versus') + `<div class="card" style="text-align:center">${quick ? '' : `<p class="small mute">Game code</p><p style="font:44px Bungee,sans-serif;letter-spacing:8px;margin:4px 0">${esc(code)}</p>`}<p class="load" style="justify-content:center"><span class="spin"></span> ${host ? 'Waiting for your opponent' : 'Joining'}...</p></div>`;
+/* someone tapped a challenge link: a name if it's their first time, then straight into the game */
+function joinFromLink(code, from){
+  let tries = 0;
+  const go = () => {
+    if (!CAP.room){ if (++tries < 40) return setTimeout(go, 250); return noRoom(); }
+    const run = () => liveGame(code, false, false, { from });
+    if (S.nick) run(); else profileSheet(run, from ? `${from} challenged you` : 'You got challenged');
+  };
+  go();
+}
+async function liveGame(code, host, quick, info){
+  info = info || {};
+  const waitTxt = info.wait || (host ? (info.link ? 'Waiting for your friend to tap the link' : 'Waiting for your opponent') : info.from ? `Joining ${cleanNick(info.from) || 'your friend'}'s game` : 'Joining');
+  main.innerHTML = backHead(quick ? 'Quick match' : 'Challenge a friend', 'versus') + `<div class="card chwait" style="text-align:center">${host && info.link ? `<div class="chpics"><span class="chpic">${meAv()}</span><b class="chvs">VS</b><span class="chpic who">?</span></div>` : ''}${quick || info.link || info.from ? '' : `<p class="small mute">Game code</p><p style="font:44px Bungee,sans-serif;letter-spacing:8px;margin:4px 0">${esc(code)}</p>`}<p class="load" style="justify-content:center"><span class="spin"></span> ${esc(waitTxt)}...</p>
+    ${host && info.link ? `<p class="small mute">Keep this screen open. The game starts when they tap it.</p><button class="btn pink full" id="chAgain" style="margin-top:10px">Send the link again</button><p class="small mute" style="margin-top:10px">Or they can type code <b>${esc(code)}</b> in Challenge a friend.</p>` : ''}</div>`;
   bindBack('versus');
+  if ($('#chAgain')) $('#chAgain').onclick = () => shareChallenge(code);
   let rm;
   try { rm = await CAP.room.join('cb-' + code.toLowerCase()); } catch(e){ toast('Could not open that game. Try again.'); return route('versus'); }
   let started = false, colors = null, heard = false, resend = null;
@@ -2127,18 +2215,31 @@ async function liveGame(code, host, quick){
     if (started) return; started = true; colors = cols;
     const mySide = cols.w === myPeer() ? 'w' : 'b';
     const nk = (side) => cleanNick(String((cols.nicks || {})[side] || '')) || (side === 'w' ? 'White' : 'Black');
-    humanGame({ names:[nk('w'), nk('b')], avs: { w: String((cols.avs || {}).w || ''), b: String((cols.avs || {}).b || '') }, mySide, net, title: quick ? 'Quick match' : 'Live game ' + code, onLeave: leave,
-      done: () => { leave(); route('versus'); } });
+    const avs = { w: String((cols.avs || {}).w || ''), b: String((cols.avs || {}).b || '') };
+    humanGame({ names:[nk('w'), nk('b')], avs, mySide, net, title: quick ? 'Quick match' : 'Live game', onLeave: leave,
+      done: () => { leave(); route('versus'); },
+      rematch: () => { const c2 = newCode(); rm.emit('state', { rematch: c2 }).catch(()=>{}).then(() => { leave(); liveGame(c2, true, false, { wait: `Waiting for ${nk(mySide === 'w' ? 'b' : 'w')} to say yes` }); }); },
+      again: () => { leave(); challenge(); } });
     cur.cleanup = leave;
+    const opp = mySide === 'w' ? 'b' : 'w', pic = (side) => side === mySide ? meAv() : (avArt(avs[side]) || A.player(side === 'w' ? '#fbf6ea' : '#2a2632'));
+    faceoff({ n: nk('w'), pic: pic('w') }, { n: nk('b'), pic: pic('b') }, host && !quick ? `${nk(opp)} is in. ${mySide === 'w' ? 'You move first.' : nk('w') + ' moves first.'}` : mySide === 'w' ? 'You move first' : nk('w') + ' moves first');
     if (!host) net.send({ moves: [] });
   };
   unsub.push(rm.on('state', (msg) => {
     if (msg.sameTab) return;
     const d = (msg.data && typeof msg.data === 'object') ? msg.data : {};
+    if (d.rematch) return askRematch(msg);
     const me = myPeer();
     if (!started && !host && d.colors && (d.colors.w === me || d.colors.b === me) && (d.colors.w === msg.peer || d.colors.b === msg.peer)) begin(d.colors);
     if (started && colors && (msg.peer === colors.w || msg.peer === colors.b)){ heard = true; net.onState && net.onState(d); }
   }));
+  const askRematch = (msg) => {
+    if (msg.sameTab || !started || !colors || (msg.peer !== colors.w && msg.peer !== colors.b)) return;
+    const c2 = String((msg.data || {}).rematch || ''); if (!/^[A-Z]{4}$/.test(c2)) return;
+    const who = cleanNick(String((colors.nicks || {})[colors.w === msg.peer ? 'w' : 'b'] || '')) || 'Your opponent';
+    sheet(`<h2>${esc(who)} wants a rematch</h2><div class="row" style="margin-top:14px;gap:8px"><button class="btn ghost grow" data-a="n">Not now</button><button class="btn pink grow" data-a="y">Run it back</button></div>`,
+      (el, close) => { el.querySelector('[data-a=n]').onclick = close; el.querySelector('[data-a=y]').onclick = () => { $$('.ov').forEach(o => o.remove()); leave(); liveGame(c2, false); }; });
+  };
   unsub.push(rm.on('emote', (msg) => { if (!msg.sameTab && started && net.onTaunt && colors && (msg.peer === colors.w || msg.peer === colors.b)) net.onTaunt(String((msg.data||{}).t || '').slice(0,30)); }));
   unsub.push(rm.onPeers((ch) => {
     const me = myPeer();
@@ -2300,6 +2401,7 @@ function settingsSheet(){
     <p class="setlbl">Coach help</p><div class="seg" id="helpSeg"><button data-h="more" aria-pressed="${helpMore}">More</button><button data-h="less" aria-pressed="${!helpMore}">Less</button></div>
     <p class="small mute" style="margin-top:6px">More: red outlines on pieces in danger, and the coach stops you after a blunder.</p>
     ${!has3d || !S.settings.three ? `<p class="setlbl">Board colors</p><div class="seg" id="skinSeg">${[['park','Park'],['chalk','Chalk'],['sunset','Sunset']].map(([k,l]) => `<button data-k="${k}" aria-pressed="${S.settings.skin===k}">${l}</button>`).join('')}</div>` : ''}
+    ${has3d && S.settings.three !== false ? `<p class="setlbl">Board style</p><div class="bstyles" id="bsGrid">${BSTYLES.map(([k, l, d, a, b, f, pw, pb]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}"><i class="bsw" style="--a:${a};--b:${b};--f:${f}"><em style="background:${pw}"></em><em style="background:${pb}"></em></i><b>${l}</b><small>${d}</small></button>`).join('')}</div>` : ''}
     <button class="setrow" id="rem"><b>Daily reminder</b><span>${niceTime(S.settings.remind || '19:00')} ›</span></button>
     <button class="btn pink full" id="ok" style="margin-top:14px">Done</button>
     <button class="linkbtn" id="rst">Start over</button>
@@ -2307,6 +2409,7 @@ function settingsSheet(){
       $$('[data-s]', el).forEach(b => b.onclick = () => { const k = b.dataset.s; S.settings[k] = !S.settings[k]; if (k === 'sound') S.settings.ambient = S.settings.sound; b.setAttribute('aria-checked', S.settings[k]); applySettings(); save(); });
       $$('#helpSeg button', el).forEach(b => b.onclick = () => { const on = b.dataset.h === 'more'; S.settings.radar = on; S.settings.pause = on; save(); $$('#helpSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $$('#skinSeg button', el).forEach(b => b.onclick = () => { S.settings.skin = b.dataset.k; applySettings(); save(); $$('#skinSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      $$('#bsGrid button', el).forEach(b => b.onclick = () => { S.settings.board = b.dataset.bs; applySettings(); save(); $$('#bsGrid button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $('#rem', el).onclick = () => { close(); remindSheet(); };
       $('#pfRow', el).onclick = () => { close(); profileSheet(); };
       $('#rst', el).onclick = async () => { close(); if (await confirmSheet('Erase all your progress on this device?', 'Erase', 'Keep it')){ S = fresh(); save(); applySettings(); paintTop(); route('home'); if (!use3d()) onboarding(); } };
@@ -2364,8 +2467,11 @@ function onboarding(){
 /* ---------------- start ---------------- */
 applySettings(); paintTop(); rollWeek();
 { const lg = $('header.top .logo'); if (lg) lg.innerHTML = logoSVG(true); }
-if (!S.nick && !S.level) { route('home'); if (!use3d()) onboarding(); } else { markActive(); route('home'); }
+const LINK = (() => { try { const q = new URLSearchParams(location.search), c = String(q.get('c') || '').toUpperCase(); if (!/^[A-Z]{4}$/.test(c)) return null;
+  const from = cleanNick(String(q.get('from') || '')); try { history.replaceState(null, '', location.pathname); } catch(e){} return { c, from }; } catch(e){ return null; } })();
+if (LINK){ markActive(); route('versus'); joinFromLink(LINK.c, LINK.from); }
+else if (!S.nick && !S.level) { route('home'); if (!use3d()) onboarding(); } else { markActive(); route('home'); }
 capsInit();
 setTimeout(() => engine(), 1500);
-self.__CB = { schoolLesson, get S(){ return S; }, set S(v){ S = v; }, addRespect, ledger, setBoardRows: (r) => { BOARD_ROWS = r; SB.loadedAt = Date.now() + 1e9; }, weekKey, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourney, CAP };
+self.__CB = { schoolLesson, joinFromLink, challengeLink, get S(){ return S; }, set S(v){ S = v; }, addRespect, ledger, setBoardRows: (r) => { BOARD_ROWS = r; SB.loadedAt = Date.now() + 1e9; }, weekKey, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourney, CAP };
 }

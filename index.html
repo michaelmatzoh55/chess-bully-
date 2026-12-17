@@ -13,6 +13,17 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0c0b0a">
 <meta name="claude:search" content="Chess Bully is a chess-learning game where a crew of trash-talking cartoon coaches roast your bad moves and show you better ones. You play the coaches from a park bench up to the big tables, earn respect points, keep a daily streak, drill your own past blunders, learn traps and openings, and play friends live or on one phone. It looks like a bold street-park game app with a green and cream board and hot pink accents. Similar to a chess trainer or chess tutor app.">
+<meta name="description" content="Think you can beat me? Tap to play Chess Bully.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Chess Bully">
+<meta property="og:title" content="Chess Bully: think you can beat me?">
+<meta property="og:description" content="Tap to play me. No download, no code.">
+<meta property="og:url" content="https://chess-bully.vercel.app/">
+<meta property="og:image" content="https://chess-bully.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://chess-bully.vercel.app/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -827,13 +838,88 @@ body.world.scrolled header.top{background:rgba(12,10,16,.96);box-shadow:0 1px 0 
 .mb i.l{background:#ecdcbc}
 .mb i.d{background:#a47a52}
 .av.avph{border-radius:50%;object-fit:cover;width:100%;height:100%}.avw>svg.av,.avw>img.av{border-radius:50%}
-.avgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}.avgrid button{aspect-ratio:1;border-radius:50%;padding:3px;border:3px solid transparent;background:none;cursor:pointer}.avgrid button[aria-pressed=true]{border-color:#f5c84c;box-shadow:0 0 0 2px rgba(245,200,76,.35)}
+.avgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}.avgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 6px;border-radius:16px;border:3px solid transparent;background:none;cursor:pointer;color:#fff}
+.avgrid .avpic{display:block;width:100%;max-width:74px;aspect-ratio:1}
+.avgrid .avpic svg{width:100%;height:100%;display:block}
+.avgrid b{font-size:13px;line-height:1.1;white-space:nowrap}.avgrid button[aria-pressed=true]{border-color:#f5c84c;background:rgba(245,200,76,.16);box-shadow:0 0 0 2px rgba(245,200,76,.35)}
 .pfnow .avw{margin:8px auto 0}.pfrow{gap:12px}.pfrow b{text-align:left}.pfrow>span:last-child{flex:none}
 .joincard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:inherit;font:inherit;border:2px solid #f5c84c!important;cursor:pointer;margin-top:10px}.joincard .avw{width:48px;height:48px}.joincard .go{font-size:28px;color:#f5c84c;font-weight:800}
 .bsub{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85);margin:8px 2px 0;font-weight:600}
 .youtag{font:800 11px/1 Rubik,sans-serif;background:var(--pink);color:#fff;border-radius:6px;padding:3px 6px;vertical-align:2px;margin-left:4px}
 .podium .pn{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px 4px}
 .quest.ptot{border-top:2px solid rgba(255,255,255,.3);margin-top:4px;font-weight:800}
+.bstyles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px}
+.bstyles button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px;border-radius:14px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;text-align:left;font:inherit;min-height:118px}
+.bstyles button[aria-pressed="true"]{border-color:#ffd23f;background:rgba(255,210,63,.16);box-shadow:0 0 0 2px rgba(255,210,63,.35)}
+.bstyles b{font-size:15px;line-height:1.2}
+.bstyles small{font-size:13px;color:rgba(255,255,255,.85);line-height:1.2}
+.bsw{display:block;position:relative;width:100%;height:52px;border-radius:8px;border:6px solid var(--f);background:repeating-conic-gradient(var(--a) 0 25%,var(--b) 0 50%) 0 0/20px 20px;margin-bottom:4px}
+.bsw em{position:absolute;bottom:5px;width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.9);box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.bsw em:first-child{left:12px}.bsw em:last-child{right:12px}
+#taunts{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px;margin-top:6px;padding:6px;-webkit-overflow-scrolling:touch}
+#taunts::-webkit-scrollbar{display:none}
+#taunts .btn{flex:none;white-space:nowrap;height:40px;min-height:40px;padding:0 16px;border-radius:999px;font-size:15px;box-shadow:none}
+.pscard{padding:12px}
+.pspic{flex:none;width:72px;height:72px;display:block}
+.pspic svg,.psavs svg{width:100%;height:100%;display:block}
+.pside{margin:0 0 4px;font:15px Bungee,Rubik,sans-serif;letter-spacing:.5px}
+.pside span{font:700 13px Rubik,sans-serif;color:var(--yel);margin-left:6px;letter-spacing:0}
+.psavs{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:10px}
+.psavs button{aspect-ratio:1;padding:0;border-radius:50%;border:3px solid transparent;transition:transform .1s}
+.psavs button[aria-pressed=true]{border-color:#ffd23f;transform:scale(1.1);box-shadow:0 0 10px rgba(255,210,63,.7)}
+.psavs button.taken{opacity:.3}
+.pslbl{margin:12px 0 6px;font-weight:800;font-size:15px}
+.psbs button{flex:none;width:146px;display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:14px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;text-align:left}
+.psbs button[aria-pressed=true]{border-color:#ffd23f;background:rgba(255,210,63,.16)}
+.psbs .bsw{height:44px;margin:0}
+.psbs b{font-size:13.5px;line-height:1.15;white-space:nowrap}
+.psgo{margin-top:12px;min-height:56px;font-size:18px}
+.faceoff{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 50% 50%,rgba(200,16,46,.6),rgba(10,8,14,.97) 72%);color:#fff;animation:foIn .25s ease-out;cursor:pointer;padding:var(--safe-t) 20px var(--safe-b)}
+.faceoff.out{opacity:0;transition:opacity .35s}
+.fo-side{display:flex;flex-direction:column;align-items:center;gap:2px}
+.fo-pic{width:150px;height:150px;display:block;filter:drop-shadow(0 8px 20px rgba(0,0,0,.6))}
+.fo-pic svg,.fo-pic img{width:100%;height:100%;display:block;border-radius:50%}
+.fo-side b{font:28px/1.15 Bungee,Rubik,sans-serif;text-shadow:0 3px 0 rgba(0,0,0,.5);max-width:90vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fo-side small{font-weight:800;font-size:14px;opacity:.9;letter-spacing:2px;text-transform:uppercase}
+.fo-w{animation:foL .5s cubic-bezier(.2,1.4,.4,1) both}
+.fo-b{animation:foR .5s .25s cubic-bezier(.2,1.4,.4,1) both}
+.fo-vs{font:58px/1 Bungee,Rubik,sans-serif;color:#ffd23f;text-shadow:0 4px 0 #8a1020,0 0 30px rgba(255,210,63,.6);animation:foVs .45s .5s cubic-bezier(.2,1.6,.4,1) both}
+.fo-tip{margin:10px 0 0;font-weight:800;font-size:16px;background:rgba(255,255,255,.14);padding:8px 18px;border-radius:99px;animation:foIn .3s .9s both}
+@keyframes foIn{from{opacity:0}}
+@keyframes foL{from{transform:translateX(-120vw)}}
+@keyframes foR{from{transform:translateX(120vw)}}
+@keyframes foVs{from{transform:scale(3);opacity:0}}
+.winbox{text-align:center;padding-top:6px}
+.winbox h2{font-size:30px;margin-top:6px}
+.winpic{position:relative;display:block;width:128px;height:128px;margin:30px auto 4px;filter:drop-shadow(0 6px 18px rgba(255,210,63,.5))}
+.winpic>svg,.winpic>img{width:100%;height:100%;display:block;border-radius:50%}
+.wincrown{position:absolute;left:50%;top:-34px;width:72px;margin-left:-36px;z-index:2;transform:rotate(-8deg);animation:crownDrop .6s .2s cubic-bezier(.2,1.6,.4,1) both}
+.wincrown svg{width:100%;height:auto;display:block}
+.winpair{display:flex;justify-content:center;gap:14px;margin:8px 0}
+.winpic.sm{width:84px;height:84px;margin:0}
+@keyframes crownDrop{from{transform:translateY(-60px) rotate(-30deg);opacity:0}}
+.chcard{text-align:center;padding:18px 16px}
+.chpics{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 12px}
+.chpic{flex:none;width:96px;height:96px;display:grid;place-items:center;border-radius:50%}
+.chpic svg,.chpic img{width:100%;height:100%;display:block;border-radius:50%}
+.chpic.who{background:radial-gradient(circle at 35% 30%,#3a3446,#15131a);border:4px dashed rgba(255,210,63,.75);font:44px Bungee,sans-serif;color:#ffd23f}
+.chvs{font:30px Bungee,Rubik,sans-serif;color:#ffd23f;text-shadow:0 3px 0 #8a1020}
+.chcard h2{margin:4px 0}
+.chgo{min-height:60px;font-size:19px;margin-top:14px}
+.chgo .ic{width:26px;height:26px}
+.chcode{margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--card)}
+.chcode summary{font-weight:700;cursor:pointer}
+.psgo{position:sticky;bottom:calc(72px + var(--safe-b));z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+.psplace .plc{width:112px}.psplace .plc img{height:54px}
+.pspic{width:64px;height:64px}
+.pscard{padding:10px 12px}
+.pside{flex:none;width:78px;margin:0;font:16px/1.1 Bungee,Rubik,sans-serif;letter-spacing:.5px}
+.pside span{display:block;font:700 12px/1.3 Rubik,sans-serif;color:var(--yel);letter-spacing:0;margin:2px 0 0}
+.pscard input{padding:9px 12px}
+.psavs{margin-top:8px}
+.psplace .plc img{height:44px}.psplace .plc span{min-height:0;padding:3px 7px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psbs .bsw{height:34px}
+.pslbl{margin:10px 0 6px}
 </style>
 </head>
 <body class="intro">
