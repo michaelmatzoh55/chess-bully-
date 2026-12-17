@@ -934,6 +934,28 @@ body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble .tipline{marg
 .tipbar span{display:inline}
 body.imm #main:has(>.boardwrap.w3)>.tipbar{margin-top:auto;padding:6px 11px;font-size:14.5px;line-height:1.3;min-height:0;height:calc(2.6em + 14px);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;position:relative;z-index:2}
 body.imm #main:has(>.boardwrap.w3)>.tipbar+.movelist{display:none}
+
+/* v106: bigger round streak and settings buttons, the same size, with room for long streaks */
+.intro #introGear,.intro .introBar .streakbtn{width:58px;height:58px;border:1.5px solid rgba(255,214,120,.42);background:radial-gradient(circle at 50% 30%,rgba(60,48,70,.72),rgba(14,11,20,.78));box-shadow:0 6px 16px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.12)}
+.intro #introGear .ic{width:30px;height:30px}
+.intro .introBar .streakbtn{gap:1px}
+.intro .introBar .streakbtn .ic{width:28px;height:28px;margin-top:0}
+.intro .introBar .streakbtn b{font:800 17px/1 Rubik,sans-serif;color:#fff;letter-spacing:-.2px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.intro .introBar .streakbtn b[data-len="3"]{font-size:15px}
+.intro .introBar .streakbtn b[data-len="4"]{font-size:13px}
+.intro .introBar .streakbtn.lit{border-color:rgba(255,150,50,.85);box-shadow:0 6px 16px rgba(0,0,0,.38),0 0 14px rgba(255,138,31,.4),inset 0 1px 0 rgba(255,255,255,.12)}
+.intro .introBar{align-items:flex-start}
+.intro .biglogo{margin-top:-12px}
+.intro:has(#champChip) .biglogo{margin-top:4px}
+header.top{gap:8px}
+header.top .circ{width:50px;height:50px;border:1.5px solid rgba(255,214,120,.42);background:radial-gradient(circle at 50% 30%,rgba(60,48,70,.72),rgba(14,11,20,.78));box-shadow:0 4px 12px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}
+header.top .circ .ic{width:24px;height:24px}
+header.top #gearBtn .ic{width:27px;height:27px}
+header.top #topFix .ic{width:26px;height:26px}
+header.top .circ b{font-size:14px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+header.top .circ b[data-len="3"]{font-size:12.5px}
+header.top .circ b[data-len="4"]{font-size:11px}
+header.top #streakChip.lit{border-color:rgba(255,150,50,.85);box-shadow:0 4px 12px rgba(0,0,0,.35),0 0 12px rgba(255,138,31,.38),inset 0 1px 0 rgba(255,255,255,.12)}
 </style>
 </head>
 <body class="intro">

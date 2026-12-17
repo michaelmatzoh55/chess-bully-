@@ -317,13 +317,14 @@ function av(id, mood='idle', cls=''){ return `<div class="avw ${cls}">${A.avatar
 function paintTop(){
   if (!$('#streakChip')) return;
   const qDone = quests().filter(q => (S.quests.prog[q.id]||0) >= q.need).length, due = dueBlunders().length;
-  $('#streakChip').innerHTML = A.icon('flamebold') + `<b>${compactNum(S.streak || 0)}</b>`;
-  $('#respChip').innerHTML = A.icon('fistbump') + `<b>${compactNum(S.respect)}</b>`;
+  const nb = (n) => { const t = compactNum(n); return `<b data-len="${Math.min(4, t.length)}">${t}</b>`; };
+  $('#streakChip').innerHTML = A.icon('flamebold') + nb(S.streak || 0); $('#streakChip').classList.toggle('lit', (S.streak || 0) > 0);
+  $('#respChip').innerHTML = A.icon('fistbump') + nb(S.respect);
   if ($('#topFix')) $('#topFix').innerHTML = A.icon('revenge') + (due ? `<em class="cbdg">${due}</em>` : '');
   // the home screen's own counts follow along too (the streak bonus lands a moment after the screen is drawn)
   const hr = $('#homeResp b'), hs = $('#homeStreak b');
   if (hr) hr.textContent = compactNum(S.respect);
-  if (hs) hs.textContent = compactNum(S.streak || 0);
+  if (hs){ hs.textContent = compactNum(S.streak || 0); hs.dataset.len = Math.min(4, hs.textContent.length); hs.parentNode.classList.toggle('lit', (S.streak || 0) > 0); }
   if ($('#flatResp')){
     const nt = nextTitle(), prevT = [...D.TITLES].reverse().find(x => x[0] <= S.respect);
     $('#flatResp').textContent = S.respect.toLocaleString(); $('#flatTitle').textContent = title();
@@ -663,7 +664,7 @@ VIEWS.home = () => {
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
-      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<button class="iconbtn glassbtn streakbtn" id="homeStreak" aria-label="${S.streak || 0} day streak, ${qDone} of 3 done today">${A.icon('flamebold')}<b>${compactNum(S.streak || 0)}</b></button><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gearbold')}</button></div>
+      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<button class="iconbtn glassbtn streakbtn${(S.streak || 0) > 0 ? ' lit' : ''}" id="homeStreak" aria-label="${S.streak || 0} day streak, ${qDone} of 3 done today">${A.icon('flamebold')}<b data-len="${Math.min(4, compactNum(S.streak || 0).length)}">${compactNum(S.streak || 0)}</b></button><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gearbold')}</button></div>
       <h1 class="biglogo">${logoSVG()}</h1><p class="tagline" id="quote">Sit down. Get roasted. Get good.</p><p class="here" id="hereTag"></p></div>
     <div class="gap"></div>
     <div class="introPanel" id="introPanel">
