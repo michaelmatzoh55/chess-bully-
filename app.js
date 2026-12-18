@@ -345,7 +345,7 @@ const BSTYLES = [
   ['kid', 'Kid friendly', 'Bright and shiny', '#fff0b0', '#3f9d3a', '#d9363e', '#fff6ea', '#1b2a6b'],
   ['cocky', 'Cocky', 'Marble and gold', '#f4f2ee', '#151515', '#e2b54c', '#f0c75a', '#141418'],
   ['pro', 'Professional', 'Classic wood', '#e9cf9f', '#7a4a2a', '#3d2414', '#ecd3a5', '#2a1a12'],
-  ['master', 'Master tournament', 'Green match board', '#f1ecd6', '#3a774a', '#1a1a1a', '#f3f0e8', '#151515'],
+  ['master', 'Tournament', 'Green match board', '#f1ecd6', '#3a774a', '#1a1a1a', '#f3f0e8', '#151515'],
 ];
 function applySettings(){
   document.documentElement.dataset.skin = S.settings.skin;
@@ -2281,7 +2281,7 @@ function passSetup(){
     <div class="psavs" data-i="${i}">${AVS.map(k => `<button data-av="a${k}" aria-label="${A.PLAYERS[k].name}">${avArt('a' + k)}</button>`).join('')}</div></div>`;
   main.innerHTML = backHead('Pass and play', 'versus') + `${card(0)}${card(1)}` +
     (has3 ? `<p class="pslbl">Where you play</p><div class="strip pscroll psplace" id="psPlace">${[place, ...order.filter(id => id !== place)].map(id => `<button class="plc" data-p="${id}" aria-pressed="${id === place}"><img alt="" src="places/${id}.jpg" loading="lazy"><span>${plTwo(id)}</span></button>`).join('')}</div>
-      <p class="pslbl">Board</p><div class="strip psbs" id="psBs">${BSTYLES.map(([k, l, d, a, b, f, pw, pb]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}"><i class="bsw" style="--a:${a};--b:${b};--f:${f}"><em style="background:${pw}"></em><em style="background:${pb}"></em></i><b>${esc(l)}</b></button>`).join('')}</div>` : '') +
+      <p class="pslbl">Board</p><div class="strip psbs" id="psBs">${BSTYLES.map(([k, l, d, a, b, f, pw, pb]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}"><img class="bsimg" src="boards/${k}.jpg" alt=""><b>${esc(l)}</b></button>`).join('')}</div>` : '') +
     `<button class="btn pink full psgo" id="psGo">Start the game</button>`;
   bindBack('versus');
   const paint = () => {
@@ -2933,11 +2933,13 @@ function settingsSheet(){
     <p class="setlbl">Explain the computer's moves</p><div class="seg" id="expSeg">${[['auto','Auto'],['on','On'],['off','Off']].map(([k,l]) => `<button data-x="${k}" aria-pressed="${(S.settings.explain || 'auto') === k}">${l}</button>`).join('')}</div>
     <p class="small mute expl" id="expNote">${EXPLAIN_NOTE[S.settings.explain || 'auto']}</p>
     ${!has3d || !S.settings.three ? `<p class="setlbl">Board colors</p><div class="seg" id="skinSeg">${[['park','Park'],['chalk','Chalk'],['sunset','Sunset']].map(([k,l]) => `<button data-k="${k}" aria-pressed="${S.settings.skin===k}">${l}</button>`).join('')}</div>` : ''}
-    ${has3d && S.settings.three !== false ? `<p class="setlbl">Board style</p><div class="bstyles" id="bsGrid">${BSTYLES.map(([k, l, d, a, b, f, pw, pb]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}"><i class="bsw" style="--a:${a};--b:${b};--f:${f}"><em style="background:${pw}"></em><em style="background:${pb}"></em></i><b>${l}</b><small>${d}</small></button>`).join('')}</div>` : ''}
+    ${has3d && S.settings.three !== false ? `<p class="setlbl">Board style</p><div class="bstyles" id="bsGrid">${BSTYLES.map(([k, l, d, a, b, f, pw, pb]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}"><img class="bsimg" src="boards/${k}.jpg" alt=""><b>${l}</b><small>${d}</small></button>`).join('')}</div>` : ''}
     <button class="setrow" id="rem"><b>Daily reminder</b><span>${niceTime(S.settings.remind || '19:00')} ›</span></button>
     <button class="btn pink full" id="ok" style="margin-top:14px">Done</button>
     <button class="linkbtn" id="rst">Start over</button>
-    <p class="small mute credits">Chess engine Stockfish (GPLv3) and chess.js (BSD). 360° place photos from Poly Haven (CC0). All other art and sounds are original.</p>`, (el, close) => {
+    <button class="linkbtn credlink" id="credBtn">Credits</button>
+    <div class="credits" id="credBox" hidden><p>Chess engine: Stockfish, GPL version 3. <a href="STOCKFISH-LICENSE.txt" target="_blank" rel="noopener">License</a> · <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Source code</a></p><p>Move rules: chess.js, © 2025 Jeff Hlywa, BSD license. <a href="CHESSJS-LICENSE.txt" target="_blank" rel="noopener">License</a></p></div>`, (el, close) => {
+      $('#credBtn', el).onclick = () => { const bx = $('#credBox', el); bx.hidden = !bx.hidden; };
       $$('[data-s]', el).forEach(b => b.onclick = () => { const k = b.dataset.s; S.settings[k] = !S.settings[k]; if (k === 'sound') S.settings.ambient = S.settings.sound; b.setAttribute('aria-checked', S.settings[k]); applySettings(); save(); });
       $$('#helpSeg button', el).forEach(b => b.onclick = () => { const on = b.dataset.h === 'more'; S.settings.radar = on; S.settings.pause = on; save(); $$('#helpSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $$('#expSeg button', el).forEach(b => b.onclick = () => { S.settings.explain = b.dataset.x; save(); $('#expNote', el).textContent = EXPLAIN_NOTE[b.dataset.x]; $$('#expSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
