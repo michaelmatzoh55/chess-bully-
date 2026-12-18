@@ -1003,6 +1003,17 @@ header.top #streakChip b{left:50%;transform:translateX(-50%);bottom:-8px}
 .tp .tw{flex:none;width:16px;height:16px;color:#ffd23f}.tp .tw .ic{width:16px;height:16px}
 .tp em{flex-basis:100%;font:700 11px/1.2 Rubik,sans-serif;font-style:normal;color:#ff9db8;padding-left:34px}
 .tmt.tbd .tp b{color:#cfc6dc;font-weight:600}
+
+/* v112 streak: the day count sits inside a big flame that fills the round button, no tag */
+.intro .introBar .streakbtn .ic{width:40px;height:40px;margin:-2px 0 0}
+header.top #streakChip .ic{width:43px;height:43px;margin:-2px 0 0}
+.intro .introBar .streakbtn b,header.top #streakChip b{position:absolute;left:50%;top:57%;bottom:auto;transform:translate(-50%,-50%);background:none;border:0;padding:0;border-radius:0;box-shadow:none;color:#fff;font:800 18px/1 Rubik,sans-serif!important;letter-spacing:-.3px;-webkit-text-stroke:3.5px #4a0d00;paint-order:stroke fill;text-shadow:0 1px 3px rgba(0,0,0,.55);pointer-events:none}
+.intro .introBar .streakbtn b[data-len="2"],header.top #streakChip b[data-len="2"]{font-size:16px!important}
+.intro .introBar .streakbtn b[data-len="3"],header.top #streakChip b[data-len="3"]{font-size:13px!important;-webkit-text-stroke-width:3px}
+.intro .introBar .streakbtn b[data-len="4"],header.top #streakChip b[data-len="4"]{font-size:11px!important;-webkit-text-stroke-width:2.6px;letter-spacing:-.4px}
+.intro .introBar .streakbtn:not(.lit) b,header.top #streakChip:not(.lit) b{background:none}
+.intro .introBar .streakbtn:not(.lit) .ic,header.top #streakChip:not(.lit) .ic{filter:grayscale(1) brightness(.75)}
+.intro .introBar{min-height:50px}
 </style>
 </head>
 <body class="intro">

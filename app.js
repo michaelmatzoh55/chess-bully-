@@ -318,7 +318,7 @@ function paintTop(){
   if (!$('#streakChip')) return;
   const qDone = quests().filter(q => (S.quests.prog[q.id]||0) >= q.need).length, due = dueBlunders().length;
   const nb = (n) => { const t = compactNum(n); return `<b data-len="${Math.min(4, t.length)}">${t}</b>`; };
-  $('#streakChip').innerHTML = A.icon('flamebold') + `<b>${streakNum(S.streak || 0)}</b>`; $('#streakChip').classList.toggle('lit', (S.streak || 0) > 0);
+  $('#streakChip').innerHTML = A.icon('flamebold') + `<b data-len="${streakLen(S.streak)}">${streakNum(S.streak || 0)}</b>`; $('#streakChip').classList.toggle('lit', (S.streak || 0) > 0);
   $('#respChip').innerHTML = A.icon('fistbump') + nb(S.respect);
   if ($('#topFix')) $('#topFix').innerHTML = A.icon('revenge') + (due ? `<em class="cbdg">${due}</em>` : '');
   // the home screen's own counts follow along too (the streak bonus lands a moment after the screen is drawn)
@@ -636,7 +636,8 @@ const INTRO = { coach: null, color: 'w' };
 const SHORTNAME = { frost: 'Ice Queen', count: 'The Count', ex: 'The Ex', bully: 'Bully', robo: 'Robo-9', madame: 'Madame Z' };
 const shortName = (c) => SHORTNAME[c.id] || c.name.split(' ').pop();
 // the top circles: big totals get shortened so they fit
-function streakNum(n){ n = Math.max(0, Math.floor(n || 0)); return n < 10000 ? n.toLocaleString('en-US') : compactNum(n); }
+function streakNum(n){ n = Math.max(0, Math.floor(n || 0)); return n < 10000 ? String(n) : compactNum(n); }
+const streakLen = (n) => Math.min(4, streakNum(n).length);
 function compactNum(n){ n = Math.max(0, Math.floor(n || 0)); const f = (v, u) => (v < 10 ? (Math.floor(v * 10) / 10).toFixed(1).replace(/\.0$/, '') : Math.floor(v)) + u; return n < 1000 ? String(n) : n < 1e6 ? f(n / 1e3, 'K') : n < 1e9 ? f(n / 1e6, 'M') : f(n / 1e9, 'B'); };
 const LEVELS = [['new','Never played','Beginner League: learn it all'],['moves','Know the moves','Rookie League'],['casual','Play sometimes','Street League'],['club','Pretty good','Club League'],['pro','Really good','Pro League'],['master','Tournament player','Master Class']];
 const LEAGUE_SUB = ['Never played', 'Know the moves', 'Play sometimes', 'Win most games', 'Really good', 'Play tournaments'];
@@ -665,7 +666,7 @@ VIEWS.home = () => {
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
-      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<button class="iconbtn glassbtn streakbtn${(S.streak || 0) > 0 ? ' lit' : ''}" id="homeStreak" aria-label="${S.streak || 0} day streak, ${qDone} of 3 done today">${A.icon('flamebold')}<b>${streakNum(S.streak || 0)}</b></button><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gearbold')}</button></div>
+      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<button class="iconbtn glassbtn streakbtn${(S.streak || 0) > 0 ? ' lit' : ''}" id="homeStreak" aria-label="${S.streak || 0} day streak, ${qDone} of 3 done today">${A.icon('flamebold')}<b data-len="${streakLen(S.streak)}">${streakNum(S.streak || 0)}</b></button><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gearbold')}</button></div>
       <h1 class="biglogo">${logoSVG()}</h1><p class="tagline" id="quote">Sit down. Get roasted. Get good.</p><p class="here" id="hereTag"></p></div>
     <div class="gap"></div>
     <div class="introPanel" id="introPanel">
