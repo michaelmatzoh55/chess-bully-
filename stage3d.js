@@ -744,7 +744,9 @@ function stepRival(p, t, dt){
 }
 
 /* ---------------- the shared world ---------------- */
-const PLAY_PHI = .98, SIT_PHI = 1.02, BACK_PHI = .9, BACK_SPIN = .045;
+const PLAY_PHI = .98, SIT_PHI = self.CB3D_SIT || .72, BACK_PHI = .9, BACK_SPIN = .045;
+// the camera never looks flatter than this at a game table, so every pawn on your second row stays readable over the pieces behind it
+const MAX_PHI = self.CB3D_MAXPHI || .74;
 const FITS = new Map();
 // puts the camera at a spot around the table: distance, angle around, angle down, tilt and lens
 function setCam(p){
@@ -962,7 +964,7 @@ class Board3D {
   homePhi(){ return this.o.backdrop ? BACK_PHI : this.o.preview ? 1.12 : self.CB3D_PHI || (this.o.immersive ? SIT_PHI : PLAY_PHI); }
   // the space the floating buttons and the coach take at the top and bottom of a full-screen table
   setInsets(top, bottom){ this.insets = { top: Math.max(0, top), bottom: Math.max(0, bottom) }; this.fit = null; if (this.isActive()) this.placeCamera(); }
-  readHud(){ if (this.o.hud){ try { const h = this.o.hud(); if (h) this.insets = { top: Math.max(0, h.top || 0), bottom: Math.max(0, h.bottom || 0) }; } catch(e){} } }
+  readHud(){ if (this.o.hud){ try { const h = this.o.hud(this.host); if (h) this.insets = { top: Math.max(0, h.top || 0), bottom: Math.max(0, h.bottom || 0) }; } catch(e){} } }
   setPlace(id){
     if (this.impl || !PLACES[id]) return; this.o.venue = id; this.o.coach = null;
     if (!this.isActive()) return;
@@ -1024,7 +1026,7 @@ class Board3D {
       // so the board and its squares come out as big as the screen allows
       if (imm && hp && ins.top > 0 && this.o.faceClear && !self.CB3D_PHI){
         w.rival.updateMatrixWorld(true); const head = headBox(hp);
-        for (const ph of [.72, .76, .8, .84, .88, .9, .92, .94, .96]){ v.phi = ph; const a = search(null), f = a && search(head); if (f && f.rad <= a.rad * 1.02){ this.fit = f; break; } }
+        for (const ph of [.6, .64, .68, .72, .76, .8, .84, .88, .9, .92, .94, .96].filter(x => x <= MAX_PHI)){ v.phi = ph; const a = search(null), f = a && search(head); if (f && f.rad <= a.rad * 1.02){ this.fit = f; break; } }
         if (!this.fit) v.phi = this.homePhi();
       }
       let found = this.fit || search(null);
@@ -1036,10 +1038,10 @@ class Board3D {
         // and keep whichever view gives the biggest board with the whole head showing
         let best = search(head), bestPh = ph0;
         if (!best || best.rad > found.rad * 1.06){
-          for (const ph of [.84, .9, .96, 1.02, 1.08]){ if (Math.abs(ph - ph0) < .005) continue; v.phi = ph; const f = search(head); if (f && (!best || f.rad < best.rad)){ best = f; bestPh = ph; } }
+          for (const ph of [.62, .68, .74, .8, .84, .9, .96, 1.02, 1.08].filter(x => x <= MAX_PHI)){ if (Math.abs(ph - ph0) < .005) continue; v.phi = ph; const f = search(head); if (f && (!best || f.rad < best.rad)){ best = f; bestPh = ph; } }
         }
-        v.phi = bestPh;
-        if (best) found = best;
+        // the board stays big and readable first: the coach's face only wins if it costs the board a little
+        if (best && best.rad <= found.rad * (self.CB3D_HEADK || 1.12)){ v.phi = bestPh; found = best; } else v.phi = ph0;
       }
       this.fit = found || { rad: 30, lift: .2 };
       if (hp){ aim(this.fit.rad, this.fit.lift); this._headY = hp.localToWorld(new T.Vector3(0, .12, 0)).project(c).y; this._topMax = topMax; }
@@ -1245,7 +1247,7 @@ class Board3D {
     for (const [sq, p] of Object.entries(this.pos)) if (!keep[sq]) added.push([sq, p]);
     const next = Object.assign({}, keep), now = performance.now();
     // in a lesson the pieces stand a little bigger, so they're easy to see and to tap
-    const PS = this.o.faceClear ? 1.3 : 1.2; for (const g of Object.values(keep)) g.scale.setScalar(PS);
+    const PS = self.CB3D_PS || (this.o.faceClear ? 1 : .9); for (const g of Object.values(keep)) g.scale.setScalar(PS);
     for (const [sq, p] of added){
       let i = removed.findIndex(([s, g]) => g.userData.type === p.type && g.userData.color === p.color && last && s === last.from);
       if (i < 0) i = removed.findIndex(([s, g]) => g.userData.type === p.type && g.userData.color === p.color);

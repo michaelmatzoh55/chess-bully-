@@ -487,13 +487,16 @@ const plTwo = (id) => { const q = self.CB_3D && CB_3D.PLACES[id]; return q ? `<b
 const coachPlaceName = (coachId) => { const p = pickedPlace() || (self.CB_3D && CB_3D.COACH_PLACE[coachId]); return p && self.CB_3D ? plName(p) : (COACH[coachId] ? COACH[coachId].place : ''); };
 const placeLabel = (coachId) => { const p = pickedPlace() || (self.CB_3D && CB_3D.COACH_PLACE[coachId]); return p && self.CB_3D ? plName(p) + (plNick(p) ? ' · ' + plNick(p) : '') : (COACH[coachId] ? COACH[coachId].place : ''); };
 // how much of a full-screen table the floating bars cover, top and bottom
-const hudOf = (topSel, botSel) => () => { const t = $(topSel), b = $(botSel); return { top: t ? t.getBoundingClientRect().bottom : 0, bottom: b ? innerHeight - b.getBoundingClientRect().top : 0 }; };
+// measured against the table's own box, not the window: in Safari the table can reach under the floating toolbar,
+// and then the tip box and buttons cover more of it than the window height says
+const hostBox = (host) => { const r = host && host.getBoundingClientRect ? host.getBoundingClientRect() : null; return r && r.height ? { top: r.top, bottom: r.bottom } : { top: 0, bottom: innerHeight }; };
+const hudOf = (topSel, botSel) => (host) => { const t = $(topSel), b = $(botSel), H = hostBox(host); return { top: t ? Math.max(0, t.getBoundingClientRect().bottom - H.top) : 0, bottom: b ? Math.max(0, H.bottom - b.getBoundingClientRect().top) : 0 }; };
 // how much of a full-screen table the panels above and below it cover, worked out from the page itself
-const autoHud = (el) => () => {
-  const kids = el.parentElement ? [...el.parentElement.children] : [], i = kids.indexOf(el);
-  let top = 0; kids.slice(0, i).forEach(k => { const r = k.getBoundingClientRect(); if (r.height) top = Math.max(top, r.bottom); });
+const autoHud = (el) => (host) => {
+  const kids = el.parentElement ? [...el.parentElement.children] : [], i = kids.indexOf(el), H = hostBox(host || el);
+  let top = 0; kids.slice(0, i).forEach(k => { const r = k.getBoundingClientRect(); if (r.height) top = Math.max(top, r.bottom - H.top); });
   const after = kids.slice(i + 1).map(k => k.getBoundingClientRect()).filter(r => r.height);
-  return { top, bottom: after.length ? Math.max(0, innerHeight - Math.min(...after.map(r => r.top))) : 0 };
+  return { top, bottom: after.length ? Math.max(0, H.bottom - Math.min(...after.map(r => r.top))) : 0 };
 };
 // the next table flies you in from wherever the camera is now (set just before a game or lesson starts)
 let ARRIVE = false;
@@ -3030,5 +3033,5 @@ else if (LINK){ markActive(); route('versus'); joinFromLink(LINK.c, LINK.from); 
 else if (!S.nick && !S.level) { route('home'); if (!use3d()) onboarding(); } else { markActive(); route('home'); }
 capsInit();
 setTimeout(() => engine(), 1500);
-self.__CB = { whyMove, explainOn, factsView, cardsView, CARDS, schoolDone, tutorView, tutorLesson, tutorSet, planFrom, myLv, rateGame, fairPlay, fairEase, schoolNext, schoolLesson, joinFromLink, challengeLink, get S(){ return S; }, set S(v){ S = v; }, addRespect, ledger, setBoardRows: (r) => { BOARD_ROWS = r; SB.loadedAt = Date.now() + 1e9; }, weekKey, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourneySetup, joinTourFromLink, get TOUR(){ return TOUR; }, setNoShow: (ms) => { TOUR_NOSHOW = ms; }, CAP };
+self.__CB = { coachGame, whyMove, explainOn, factsView, cardsView, CARDS, schoolDone, tutorView, tutorLesson, tutorSet, planFrom, myLv, rateGame, fairPlay, fairEase, schoolNext, schoolLesson, joinFromLink, challengeLink, get S(){ return S; }, set S(v){ S = v; }, addRespect, ledger, setBoardRows: (r) => { BOARD_ROWS = r; SB.loadedAt = Date.now() + 1e9; }, weekKey, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourneySetup, joinTourFromLink, get TOUR(){ return TOUR; }, setNoShow: (ms) => { TOUR_NOSHOW = ms; }, CAP };
 }
