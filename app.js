@@ -1173,6 +1173,7 @@ function coachGame(id, userColor, opt = {}){
     questProgress('game');
     save();
     addRespect(earn, res === 'w' ? 'win' : res === 'd' ? 'draw' : 'effort');
+    if (res === 'w'){ addCardPts(WIN_PTS); setTimeout(() => toast(`+${WIN_PTS} card points`), 1300); }
     (res === 'w' ? SND.win : SND.lose)();
     if (res === 'w') confetti();
     const line = pick(res === 'w' ? c.lose : res === 'd' ? c.draw : c.win);
@@ -1295,7 +1296,7 @@ VIEWS.train = () => {
     ${tile('tRules', A.icon('board'), 'How chess works', 'The board, the pieces, special moves')}
     ${tile('tLessons', pc('n'), 'How the pieces move', 'Collect the stars', lessonsDone, D.LESSONS.length)}
     ${tile('tMate1', pc('k'), 'Mate in one', 'Finish the king off', S.puzzles.m1.length, D.MATE1.length)}
-    ${tile('tFacts', A.icon('book'), 'Fun facts & stories', 'Legends of the game', Object.keys(S.facts || {}).length, D.FACTS.length)}
+    ${tile('tFacts', A.icon('book'), 'Stories and cards', 'Read stories, collect legends', Object.keys(S.facts || {}).length, D.FACTS.length)}
   </div>
   <h3 class="lsec">Getting good</h3>
   <div class="grid2">
@@ -1966,19 +1967,61 @@ function rulebookView(){
   bindBack();
 }
 function readFact(fid){ S.facts = S.facts || {}; if (S.facts[fid]) return false; S.facts[fid] = 1; save(); return true; }
+/* ---------------- stories, read like a storybook, with legend cards to collect ----------------
+   Every story is free to read. Finishing one earns card points, and wins earn more. A card costs 100 points.
+   Cards only go to legends from long ago and to chess history itself, never to living or recently passed people. */
+const CARD_COST = 100, STORY_PTS = 20, WIN_PTS = 10;
+const CARDS = { india: 'Born in India', shahmat: 'Checkmate', queen: 'The Queen', lewis: 'The Lewis Chessmen', shannon: 'More Games Than Atoms', steinitz: 'Wilhelm Steinitz', morphy: 'Paul Morphy', capa: 'José Capablanca', menchik: 'Vera Menchik', turing: 'Alan Turing', boom: 'The Chess Boom', blind: 'Blindfold Chess', touch: 'Touch-Move', stalemate: 'Stalemate' };
+const CARD_IDS = () => D.FACTS.map(f => f.id).filter(id => CARDS[id]);
+const cardPts = () => S.cardPts || 0;
+const ownCard = (id) => !!(S.cards && S.cards[id]);
+function addCardPts(n){ S.cardPts = Math.max(0, cardPts() + n); save(); }
+function getCard(id){ if (!CARDS[id] || ownCard(id) || cardPts() < CARD_COST) return false; S.cards = S.cards || {}; S.cards[id] = 1; S.cardPts = cardPts() - CARD_COST; save(); SND.win && SND.win(); confetti(); return true; }
+const ptsBar = (n) => `<div class="pbar"><i style="width:${Math.max(3, Math.min(100, n / CARD_COST * 100))}%"></i></div>`;
+let STORY_AT = 0;
 function factsView(i){
   S.facts = S.facts || {};
-  if (i == null){ i = D.FACTS.findIndex(f => !S.facts[f.id]); if (i < 0) i = 0; }
-  const f = D.FACTS[i], fresh = readFact(f.id);
-  if (fresh) addRespect(5, 'fun fact');
-  main.innerHTML = backHead('Fun facts & stories') + `<div class="card factcard big"><p class="small mute">${esc(f.tag)} · ${i + 1} of ${D.FACTS.length}</p><h2>${esc(f.t)}</h2><p>${esc(f.s)}</p>${fresh ? '<p class="small" style="color:#9be36b">+5 respect for learning something</p>' : ''}</div>
-    <div class="row"><button class="btn ghost" id="fPrev">Back</button><button class="btn pink grow" id="fNext">Next story</button></div>
-    <h3 style="margin:18px 0 6px">All stories <small class="mute">${Object.keys(S.facts).length}/${D.FACTS.length} read</small></h3>
-    <div class="factlist">${D.FACTS.map((x, k) => `<button class="fl${S.facts[x.id] ? ' read' : ''}${k === i ? ' on' : ''}" data-f="${k}"><b>${esc(x.t)}</b><span class="small mute">${esc(x.tag)}</span></button>`).join('')}</div>`;
+  if (i == null){ i = D.FACTS.findIndex(f => !S.facts[f.id]); if (i < 0) i = STORY_AT || 0; }
+  STORY_AT = i;
+  const f = D.FACTS[i], fresh = readFact(f.id), N = D.FACTS.length;
+  if (fresh){ addRespect(5, 'story'); addCardPts(STORY_PTS); }
+  const owned = CARD_IDS().filter(ownCard).length, pts = cardPts(), has = !!CARDS[f.id];
+  const reward = () => {
+    const hd = `<div class="hd"><span>${fresh ? 'You finished the story' : 'You read this story'}</span>${fresh ? `<i class="chip gold">+${STORY_PTS} points</i>` : ''}</div>`;
+    if (!has) return `<div class="sbrew">${hd}<p class="hint">This story has no card, but every story you finish earns points. You have ${pts} points.</p></div>`;
+    const mine = ownCard(f.id);
+    return `<div class="sbrew">${hd}<div class="crow"><img src="stories/${f.id}.jpg" alt="" class="${mine ? '' : 'locked'}"><div class="grow"><p class="cn">${esc(CARDS[f.id])} card</p>` +
+      (mine ? `<p class="cp">It's in your album</p>` : `<p class="cp">You have ${Math.min(pts, CARD_COST)} of ${CARD_COST} points</p>${ptsBar(pts)}<p class="hint">${pts >= CARD_COST ? 'You have enough to get it' : 'Win games to earn the rest'}</p>`) +
+      `</div></div>${!mine && pts >= CARD_COST ? `<button class="btn pink" id="sbGet">Get this card for ${CARD_COST} points</button>` : ''}</div>`;
+  };
+  main.innerHTML = backHead('Stories', 'train', `<button class="btn ghost sm" id="myCards">My cards ${owned}/${CARD_IDS().length}</button>`) +
+    `<article class="sbook" id="sbook"><img class="sbart" src="stories/${f.id}.jpg" alt=""><p class="sbkick">Chapter ${i + 1} · ${esc(f.tag)}</p><h2 class="sbtitle">${esc(f.t)}</h2><p class="sbtext">${esc(f.s)}</p><p class="sbend">The end</p>${reward()}<p class="sbnum">page ${i + 1} of ${N}</p></article>
+    <div class="row sbnav"><button class="btn ghost" id="fPrev">Back</button><button class="btn pink grow" id="fNext">Next story</button></div>
+    <h3 style="margin:18px 0 6px">All stories <small class="mute">${Object.keys(S.facts).length} of ${N} read</small></h3>
+    <div class="factlist">${D.FACTS.map((x, k) => `<button class="fl${S.facts[x.id] ? ' read' : ''}${k === i ? ' on' : ''}" data-f="${k}"><b>${esc(x.t)}</b><span class="small mute">${CARDS[x.id] ? (ownCard(x.id) ? 'Card earned' : 'Has a card') : esc(x.tag)}</span></button>`).join('')}</div>`;
   bindBack();
-  $('#fPrev').onclick = () => factsView((i - 1 + D.FACTS.length) % D.FACTS.length);
-  $('#fNext').onclick = () => factsView((i + 1) % D.FACTS.length);
-  $$('[data-f]').forEach(b => b.onclick = () => { factsView(+b.dataset.f); main.scrollTop = 0; scrollTo && scrollTo(0, 0); });
+  const go = (k) => { factsView((k + N) % N); scrollTo && scrollTo(0, 0); };
+  $('#fPrev').onclick = () => go(i - 1);
+  $('#fNext').onclick = () => go(i + 1);
+  $('#myCards').onclick = () => cardsView();
+  if ($('#sbGet')) $('#sbGet').onclick = () => { if (getCard(f.id)){ toast(`${CARDS[f.id]} card added to your album`); factsView(i); } };
+  // swipe the page left or right to turn it
+  let x0 = null; const bk = $('#sbook');
+  bk.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  bk.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 60) go(dx < 0 ? i + 1 : i - 1); });
+  $$('[data-f]').forEach(b => b.onclick = () => go(+b.dataset.f));
+}
+function cardsView(){
+  const ids = CARD_IDS(), owned = ids.filter(ownCard).length, pts = cardPts();
+  main.innerHTML = backHead('My cards', 'train', `<span class="cnt">${owned} of ${ids.length}</span>`) +
+    `<p class="small cardsub">Finish stories and win games to earn points. Every card can be earned for free.</p>
+    <div class="ptsbox"><div class="r"><span>Your points</span><b>${pts}</b></div>${ptsBar(pts)}<p class="small mute" style="margin:6px 0 0">${pts >= CARD_COST ? 'You can get a card now' : `${CARD_COST - pts} more points for your next card`}</p></div>
+    <div class="cgrid">${ids.map(id => { const mine = ownCard(id);
+      return `<div class="lcard${mine ? ' own' : ''}" data-c="${id}" role="button" tabindex="0"><img src="stories/${id}.jpg" alt="" loading="lazy">${mine ? '<i class="earned">Earned</i>' : ''}<span class="nm">${esc(CARDS[id])}</span>${mine ? '' : `<button class="get${pts >= CARD_COST ? ' ok' : ''}" data-get="${id}"${pts >= CARD_COST ? '' : ' disabled'}>${pts >= CARD_COST ? 'Get for ' + CARD_COST + ' points' : CARD_COST + ' points'}</button>`}</div>`; }).join('')}</div>
+    <div class="card soon"><b>Coming with the App Store version</b><p class="small mute" style="margin:4px 0 0">One purchase to unlock every card at once.</p></div>`;
+  $('#backBtn').onclick = () => factsView(STORY_AT);
+  $$('[data-c]').forEach(el => el.onclick = (e) => { if (e.target.closest('[data-get]')) return; const k = D.FACTS.findIndex(x => x.id === el.dataset.c); if (k >= 0){ factsView(k); scrollTo && scrollTo(0, 0); } });
+  $$('[data-get]').forEach(b => b.onclick = (e) => { e.stopPropagation(); const id = b.dataset.get; if (getCard(id)){ toast(`${CARDS[id]} card added to your album`); cardsView(); } });
 }
 
 /* puzzles */
@@ -2964,5 +3007,5 @@ else if (LINK){ markActive(); route('versus'); joinFromLink(LINK.c, LINK.from); 
 else if (!S.nick && !S.level) { route('home'); if (!use3d()) onboarding(); } else { markActive(); route('home'); }
 capsInit();
 setTimeout(() => engine(), 1500);
-self.__CB = { whyMove, explainOn, schoolDone, tutorView, tutorLesson, tutorSet, planFrom, myLv, rateGame, fairPlay, fairEase, schoolNext, schoolLesson, joinFromLink, challengeLink, get S(){ return S; }, set S(v){ S = v; }, addRespect, ledger, setBoardRows: (r) => { BOARD_ROWS = r; SB.loadedAt = Date.now() + 1e9; }, weekKey, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourneySetup, joinTourFromLink, get TOUR(){ return TOUR; }, setNoShow: (ms) => { TOUR_NOSHOW = ms; }, CAP };
+self.__CB = { whyMove, explainOn, factsView, cardsView, CARDS, schoolDone, tutorView, tutorLesson, tutorSet, planFrom, myLv, rateGame, fairPlay, fairEase, schoolNext, schoolLesson, joinFromLink, challengeLink, get S(){ return S; }, set S(v){ S = v; }, addRespect, ledger, setBoardRows: (r) => { BOARD_ROWS = r; SB.loadedAt = Date.now() + 1e9; }, weekKey, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourneySetup, joinTourFromLink, get TOUR(){ return TOUR; }, setNoShow: (ms) => { TOUR_NOSHOW = ms; }, CAP };
 }
