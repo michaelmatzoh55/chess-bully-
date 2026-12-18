@@ -53,14 +53,13 @@ const LEAGUE = Object.fromEntries(D.LEAGUES.map(l => [l.id, l]));
 const leagueOf = (id) => LEAGUE[(D.COACHES.find(c => c.id === id) || D.COACHES[0]).league];
 const leagueDone = (l) => l.ids.filter(id => coachRec(id).w).length;
 const leagueOpen = (l) => true;
-{ const top = D.COACHES.reduce((m, c, i) => S.coaches[c.id] && S.coaches[c.id].unlocked && (!isLeagueFirst(c.id) || S.coaches[c.id].w) ? i : m, 0); D.COACHES.slice(0, top + 1).forEach(c => coachRec(c.id).unlocked = true);
-  D.LEAGUES.forEach(l => coachRec(l.ids[0]).unlocked = true);
-  // the ladder grew: Madame Z now sends you up to the Master Class, and the Champ is whoever beats The Kingmaker
-  if (COACH.madame && coachRec('madame').w && COACH.sora) coachRec('sora').unlocked = true;
-  S.champ = !!coachRec(D.COACHES[D.COACHES.length - 1].id).w; }
+/* rivals in a league are played in order: each one opens when you beat the one before. Anyone you already beat
+   stays open for a rematch, and every league's first rival is always open */
+function inOrder(){ D.LEAGUES.forEach(l => l.ids.forEach((id, k) => { const r = coachRec(id); r.unlocked = k === 0 || r.w > 0 || l.ids.slice(0, k).every(x => coachRec(x).w > 0); })); }
+{ inOrder(); S.champ = !!coachRec(D.COACHES[D.COACHES.length - 1].id).w; }
 /* Any league is open any time. Inside a league you climb: rivals 1 to 5 in order, then the boss sends you up. */
 function startAt(at){
-  D.COACHES.forEach((c, i) => { const r = coachRec(c.id); r.unlocked = i <= at || r.w > 0 || isLeagueFirst(c.id) || (i > 0 && coachRec(D.COACHES[i - 1].id).w > 0); });
+  inOrder();
   S.ladderStart = D.COACHES[at].league; save();
   return D.COACHES[at].id;
 }
@@ -70,7 +69,7 @@ function rungBeaten(id){
   const c = COACH[id], i = D.COACHES.indexOf(c), nx = D.COACHES[i + 1]; let earn = 0;
   // every league's first rival is always open, so a boss win celebrates the first time only
   if (nx && c.boss){ const r = coachRec(id); if (!r.promoted){ r.promoted = true; coachRec(nx.id).unlocked = true; INTRO_LG.id = nx.league; earn += 100; setTimeout(() => { toast(`Promoted! Welcome to the ${LEAGUE[nx.league].name}`); confetti(); }, 2400); } }
-  else if (nx && !coachRec(nx.id).unlocked){ coachRec(nx.id).unlocked = true; setTimeout(() => toast(`Unlocked: ${nx.name}`), 2400); }
+  else if (nx){ const was = coachRec(nx.id).unlocked; inOrder(); if (!was && coachRec(nx.id).unlocked) setTimeout(() => toast(`Next up: ${nx.name}`), 2400); }
   if (!nx && !S.champ){ S.champ = true; earn += 500; setTimeout(() => { toast('You beat the whole ladder. You are the CHAMP.'); confetti(); setTimeout(confetti, 700); }, 2400); }
   return earn;
 }
@@ -776,7 +775,7 @@ VIEWS.home = () => {
   const bindRungs = () => $$('#lvlStrip .cc').forEach(b => b.onclick = () => {
     if (needsStart){ startPick = b.dataset.start; coach = LEAGUE[startPick].ids[0]; SND.tap && SND.tap(); paint(); return; }
     if (isNew){ level = b.dataset.l; SND.tap && SND.tap(); paint(); return; }
-    const id = b.dataset.c; if (!coachRec(id).unlocked){ const i = D.COACHES.findIndex(c => c.id === id); tip(b, `Beat ${D.COACHES[i - 1].name} to unlock`); return; }
+    const id = b.dataset.c; if (!coachRec(id).unlocked){ const i = D.COACHES.findIndex(c => c.id === id); const l = leagueOf(id), wait = l.ids.find(x => !coachRec(x).w); tip(b, `Beat ${COACH[wait].name} first. Rivals go in order.`); return; }
     coach = INTRO.coach = id; paint();
   });
   bindRungs();
@@ -922,7 +921,7 @@ VIEWS.coaches = () => {
     return `<div class="card"><button class="coachcard ${lock?'locked':''}" data-c="${c.id}">${av(c.id, r.w ? 'mad' : 'idle')}
       <div class="grow"><div class="row" style="gap:6px"><h3>${esc(c.name)}</h3>${c.boss ? `<span class="bosstag">Boss</span>` : ''}${lock ? A.icon('lock') : ''}${r.w ? '<span class="small" style="color:#7fbf3f">✓ Beaten</span>' : ''}</div>
       <p class="small mute">${esc(coachPlaceName(c.id))} · ${c.tutor ? 'Lessons ' + tutorSet(c.id).map(l => l.n).join(', ') : 'about ' + c.elo + ' rating'}</p><p class="small"><b>Teaches:</b> ${esc(c.skill)}</p>
-      <p class="small mute">${lock ? `Beat ${esc(D.COACHES[i-1].name)} to unlock` : `Record ${r.w}-${r.l}${r.d ? '-' + r.d : ''}`}</p></div></button></div>`; }).join('')).join('');
+      <p class="small mute">${lock ? `Beat ${esc(COACH[leagueOf(c.id).ids.find(x => !coachRec(x).w)].name)} first` : `Record ${r.w}-${r.l}${r.d ? '-' + r.d : ''}`}</p></div></button></div>`; }).join('')).join('');
   $$('[data-c]').forEach(b => b.onclick = () => { const id = b.dataset.c;
     if (!coachRec(id).unlocked){ tip(b, `Beat ${D.COACHES[D.COACHES.indexOf(COACH[id]) - 1].name} first`); return; } pregame(id); });
 };
