@@ -31,30 +31,21 @@ function webglOK(){
 // so the shadows fall the way the light in the photo does. sunI is that light's measured strength.
 const PLACES = {
   // painted places (made here, not photos)
-  centralpark: { short: "Central Park", label: 'Central Park, New York', exposure: 1.0, sun: [.826, .225, -.516], sunC: 0xffe2b8, sunI: 2.6, table: 'stone', prop: 'coffee', fx: 'pollen', sound: 'centralpark' },
-  paris:     { short: "Café in Paris", label: 'Café in Paris', exposure: 1.05, sun: [-.788, .559, -.256], sunC: 0xfff1dc, sunI: 1.8, table: 'marble', prop: 'coffee', fx: 'steam', sound: 'paris' },
-  vegas:     { short: "Las Vegas", label: 'Desert outside Las Vegas', exposure: 1.5, sun: [-.78, .139, .61], sunC: 0xffb07a, sunI: .45, table: 'stone', prop: 'can', fx: 'dust', sound: 'desert' },
-  pier:      { short: "Ocean Pier", label: 'Ocean pier at sunset', exposure: 1.15, sun: [.069, .156, -.985], sunC: 0xffb27a, sunI: 1.4, table: 'walnut', prop: 'bottle', fx: 'sparkle', sound: 'beach' },
-  tokyo:     { short: "Tokyo Nights", label: 'Tokyo at night', exposure: 1.7, sun: [.321, .766, -.557], sunC: 0xffa8d8, sunI: .3, table: 'steel', prop: 'mug', fx: 'motes', sound: 'tokyo' },
-  aurora:    { short: "Northern Lights", label: 'Northern lights by the lake', exposure: 2.4, sun: [-.433, .5, -.75], sunC: 0xa8ffd0, sunI: .14, table: 'walnut', prop: 'lantern', fx: 'sparkle', sound: 'arctic' },
-  park:      { short: "Park Bench", label: 'The park bench', exposure: 1.1, sun: [.894, .14, -.425], sunC: 0xffd9a8, sunI: 3.9, table: 'stone', prop: 'can', fx: 'pollen', sound: 'park' },
-  sunroom:   { short: "Grandma's", label: "Grandma's sunroom", exposure: 1.35, sun: [.256, .326, -.91], sunC: 0xfff1dc, sunI: .35, table: 'oak', prop: 'teacup', fx: 'motes', sound: 'sunroom' },
-  rec:       { short: "Rec Center", label: 'The rec center', exposure: 1.0, sun: [.079, .996, -.035], sunC: 0xfff4e6, sunI: .5, table: 'laminate', prop: 'bottle', fx: 'motes', sound: 'rec' },
-  canal:     { short: "Canal Café", label: 'The canal café', exposure: .9, sun: [.834, .479, -.275], sunC: 0xfff2de, sunI: 1.4, table: 'marble', prop: 'coffee', fx: 'steam', sound: 'canal' },
-  drill:     { short: "Drill Hall", label: 'The drill hall', exposure: .9, sun: [.38, .843, -.382], sunC: 0xf2f6ff, sunI: 1.05, table: 'steel', prop: 'mug', fx: 'dust', sound: 'drill' },
-  promenade: { short: "Seaside Tables", label: 'The big tables by the sea', exposure: 1.25, sun: [.586, .3, -.808], sunC: 0xffc896, sunI: .35, table: 'walnut', prop: 'crystal', fx: 'sparkle', sound: 'promenade' },
-  night:     { short: "Under the Stars", label: 'Under the stars', exposure: 2.8, sun: [-.613, .25, -.782], sunC: 0xffd7a0, sunI: .15, table: 'walnut', prop: 'lantern', fx: 'fireflies', sound: 'night' },
-  forest:    { label: 'Deep in the pines', exposure: .95, sun: [-.083, .7, -.71], sunC: 0xfff0d0, sunI: .45, table: 'oak', prop: 'mug', fx: 'pollen', sound: 'forest' },
-  beach:     { label: 'The beach at sunrise', exposure: 1.2, sun: [-.15, .25, .97], sunC: 0xffd2a8, sunI: .4, table: 'oak', prop: 'bottle', fx: 'sparkle', sound: 'beach' },
-  city:      { label: 'Downtown plaza', exposure: .8, sun: [-.757, .535, -.376], sunC: 0xf0f2f6, sunI: .3, table: 'steel', prop: 'coffee', fx: 'motes', sound: 'city' },
-  desert:    { label: 'The desert flats', exposure: 1.3, sun: [-.124, .2, -.977], sunC: 0xffe6c4, sunI: 1.35, table: 'stone', prop: 'can', fx: 'dust', sound: 'desert' },
-  mountain:  { label: 'Mountain top at dawn', exposure: .95, sun: [.883, .25, -.459], sunC: 0xffd6c8, sunI: .4, table: 'stone', prop: 'mug', fx: 'pollen', sound: 'mountain' },
-  savanna:   { label: 'Savanna under the Milky Way', exposure: 3, sun: [-.636, .3, .75], sunC: 0xffd7a0, sunI: .1, table: 'walnut', prop: 'lantern', fx: 'fireflies', sound: 'night' },
+  centralpark: { name: "The Quiet Park", short: "Central Park", label: 'Central Park, New York', exposure: 1.0, sun: [.826, .225, -.516], sunC: 0xffe2b8, sunI: 2.6, table: 'stone', prop: 'coffee', fx: 'pollen', sound: 'centralpark' },
+  vegas:     { name: "Vegas Back Room", short: "Las Vegas", label: 'Desert outside Las Vegas', exposure: 1.5, sun: [-.78, .139, .61], sunC: 0xffb07a, sunI: .45, table: 'stone', prop: 'can', fx: 'dust', sound: 'desert' },
+  tokyo:     { name: "Neon Tokyo", short: "Tokyo Nights", label: 'Tokyo at night', exposure: 1.7, sun: [.321, .766, -.557], sunC: 0xffa8d8, sunI: .3, table: 'steel', prop: 'mug', fx: 'motes', sound: 'tokyo' },
+  aurora:    { name: "Aurora Lake", short: "Northern Lights", label: 'Northern lights by the lake', exposure: 2.4, sun: [-.433, .5, -.75], sunC: 0xa8ffd0, sunI: .14, table: 'walnut', prop: 'lantern', fx: 'sparkle', sound: 'arctic' },
+  park:      { name: "The Hustle Bench", short: "Park Bench", label: 'The park bench', exposure: 1.1, sun: [.894, .14, -.425], sunC: 0xffd9a8, sunI: 3.9, table: 'stone', prop: 'can', fx: 'pollen', sound: 'park' },
+  canal:     { name: "Canal Corner", short: "Canal Café", label: 'The canal café', exposure: .9, sun: [.834, .479, -.275], sunC: 0xfff2de, sunI: 1.4, table: 'marble', prop: 'coffee', fx: 'steam', sound: 'canal' },
+  promenade: { name: "Boardwalk Tables", short: "Seaside Tables", label: 'The big tables by the sea', exposure: 1.25, sun: [.586, .3, -.808], sunC: 0xffc896, sunI: .35, table: 'walnut', prop: 'crystal', fx: 'sparkle', sound: 'promenade' },
+  night:     { name: "Firefly Field", short: "Under the Stars", label: 'Under the stars', exposure: 2.8, sun: [-.613, .25, -.782], sunC: 0xffd7a0, sunI: .15, table: 'walnut', prop: 'lantern', fx: 'fireflies', sound: 'night' },
+  beach:     { name: "Sunrise Shore", short: "Beach at Sunrise", label: 'The beach at sunrise', exposure: 1.2, sun: [-.15, .25, .97], sunC: 0xffd2a8, sunI: .4, table: 'oak', prop: 'bottle', fx: 'sparkle', sound: 'beach' },
+  mountain:  { name: "The Summit", short: "Mountain Top", label: 'Mountain top at dawn', exposure: .95, sun: [.883, .25, -.459], sunC: 0xffd6c8, sunI: .4, table: 'stone', prop: 'mug', fx: 'pollen', sound: 'mountain' },
 };
-const PLACE_ORDER = ['centralpark', 'paris', 'vegas', 'pier', 'tokyo', 'aurora', 'park', 'sunroom', 'rec', 'canal', 'drill', 'promenade', 'night', 'forest', 'beach', 'city', 'desert', 'mountain', 'savanna'];
-const COACH_PLACE = { bully: 'park', gertie: 'sunroom', prodigy: 'rec', ex: 'canal', sarge: 'drill', madame: 'promenade',
-  jimmy: 'park', pete: 'park', sal: 'night', ike: 'beach', dave: 'city', kai: 'city', scratch: 'night', carl: 'rec', pip: 'sunroom', tony: 'canal', frost: 'mountain', vic: 'city', count: 'forest', robo: 'desert',
-  carla: 'park', mo: 'city', fran: 'forest', benny: 'sunroom', brick: 'night', sora: 'mountain', delphine: 'promenade', winters: 'park', blitz: 'beach', kingmaker: 'savanna' };
+const PLACE_ORDER = ['centralpark', 'vegas', 'tokyo', 'aurora', 'park', 'canal', 'promenade', 'night', 'beach', 'mountain'];
+const COACH_PLACE = { bully: 'park', gertie: 'centralpark', prodigy: 'tokyo', ex: 'canal', sarge: 'vegas', madame: 'promenade',
+  jimmy: 'park', pete: 'park', sal: 'night', ike: 'beach', dave: 'tokyo', kai: 'tokyo', scratch: 'night', carl: 'centralpark', pip: 'centralpark', tony: 'canal', frost: 'mountain', vic: 'vegas', count: 'aurora', robo: 'vegas',
+  carla: 'park', mo: 'tokyo', fran: 'aurora', benny: 'centralpark', brick: 'night', sora: 'mountain', delphine: 'promenade', winters: 'park', blitz: 'beach', kingmaker: 'aurora' };
 
 /* ---------------- noise and generated textures ---------------- */
 function hash(x, y, s){ let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
@@ -215,7 +206,13 @@ function mats(){
   M.danger = new T.MeshBasicMaterial({ color: 0xff2b2b, transparent: true, opacity: .85, depthWrite: false, side: T.DoubleSide });
   if (self.CB3D_STYLE) STYLE = BOARD_STYLES[self.CB3D_STYLE] ? self.CB3D_STYLE : 'pro';
   M.arrow = {};
-  for (const [k, col] of [['best',0x1fb45a],['hint',0xb98cff],['bad',0xe02a3a],['you',0x3fb6ff]]) M.arrow[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .8, depthWrite: false, side: T.DoubleSide });
+  // arrows are drawn over the pieces (no depth test) with a dark edge, so a piece standing on the path never hides them
+  M.arrowSq = {};
+  for (const [k, col] of [['best',0x22d36a],['hint',0xff8a00],['bad',0xff2b3b],['you',0x3fb6ff]]){
+    M.arrow[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .97, depthWrite: false, depthTest: false, side: T.DoubleSide });
+    M.arrowSq[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .5, depthWrite: false });
+  }
+  M.arrowEdge = new T.MeshBasicMaterial({ color: 0x14101c, transparent: true, opacity: .75, depthWrite: false, depthTest: false, side: T.DoubleSide });
   applyStyle(STYLE);
   return M;
 }
@@ -907,6 +904,12 @@ function tick(t, dt){
   }
 }
 function finishTweens(){ for (const tw of W.tweens.splice(0)){ tw.step(1, 1); tw.done && tw.done(); } }
+// a fat arrow from one square to another: shaft and head sized so even a one-square move shows a clear head
+function arrowShape(L, grow){
+  const g = grow || 0, hw = .13 + g, hh = .34 + g * 1.4, hl = Math.min(.46 + g, L * .55), s = new T.Shape(), b = -g - .22;
+  s.moveTo(b, -hw); s.lineTo(L - hl, -hw); s.lineTo(L - hl, -hh); s.lineTo(L + g * 1.8, 0); s.lineTo(L - hl, hh); s.lineTo(L - hl, hw); s.lineTo(b, hw); s.closePath();
+  return new T.ShapeGeometry(s);
+}
 function sqXZ(sq){ return [FILES.indexOf(sq[0]) - 3.5, 3.5 - (+sq[1] - 1)]; }
 const START_COUNT = { p: 8, n: 2, b: 2, r: 2, q: 1, k: 1 };
 
@@ -1158,7 +1161,7 @@ class Board3D {
   set(pos, opt={}){
     if (this.impl) return this.impl.set(pos, opt);
     this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.labels = opt.labels || null; this.sel = this.autoPick(); this.glow = opt.glow || [];
-    this.render3d(opt.animate !== false, opt.last);
+    this.slow = !!opt.slow; this.render3d(opt.animate !== false, opt.last);
   }
   setFen(fen, opt={}){ const c = new Chess(fen); const pos = {}; for (const row of c.board()) for (const x of row) if (x) pos[x.square] = { type: x.type, color: x.color }; this.set(pos, opt); }
   // a lesson with one piece to move picks it up for you, so one tap on a dot is enough
@@ -1181,10 +1184,8 @@ class Board3D {
     if (this._ghost){ w.board.remove(this._ghost); this._ghost.geometry.dispose(); this._ghost = null; }
     const [x1, z1] = sqXZ(from), [x2, z2] = sqXZ(to), L = Math.hypot(x2 - x1, z2 - z1) - .25;
     if (L <= .3) return;
-    const sh = new T.Shape(), hw = .09, hh = .26, hl = .38;
-    sh.moveTo(0, -hw); sh.lineTo(L - hl, -hw); sh.lineTo(L - hl, -hh); sh.lineTo(L, 0); sh.lineTo(L - hl, hh); sh.lineTo(L - hl, hw); sh.lineTo(0, hw); sh.closePath();
-    const g = new T.Mesh(new T.ShapeGeometry(sh), mm.arrow.hint); g.rotation.x = -Math.PI / 2; g.rotation.z = Math.atan2(-(z2 - z1), x2 - x1);
-    g.position.set(x1, .23, z1); g.renderOrder = 5; g.scale.set(.001, 1, 1); g.userData.nopick = true; w.board.add(g); this._ghost = g;
+    const g = new T.Mesh(arrowShape(L), mm.arrow.hint); g.rotation.x = -Math.PI / 2; g.rotation.z = Math.atan2(-(z2 - z1), x2 - x1);
+    g.position.set(x1, .23, z1); g.renderOrder = 21; g.scale.set(.001, 1, 1); g.userData.nopick = true; w.board.add(g); this._ghost = g;
     const piece = this.meshes[from], hop = p.type === 'n' ? .35 : .18, now = performance.now();
     const gone = () => { if (this._ghost === g){ w.board.remove(g); this._ghost = null; g.geometry.dispose(); } if (piece && !piece.userData.moving && this.meshes[from] === piece) piece.position.y = 0; };
     w.tweens.push({ t0: now, dur: 1900, step: (e, k) => {
@@ -1235,7 +1236,10 @@ class Board3D {
     const w = W, mm = mats();
     // the rival leans in when they make their move
     if (animate && last && w.rival && this.pos[last.to] && this.pos[last.to].color !== (this.o.orient || 'w')) w.rival.userData.rival.lean = performance.now();
-    finishTweens();
+    // a repaint that changes no piece leaves a move that is still gliding alone, so the computer's move is never cut short
+    const same = !animate && Object.keys(this.meshes).length === Object.keys(this.pos).length && Object.entries(this.pos).every(([sq, p]) => { const g = this.meshes[sq]; return g && g.userData.type === p.type && g.userData.color === p.color; });
+    if (!same) finishTweens();
+    const slow = this.slow; this.slow = false;
     const keep = {}, removed = [], added = [];
     for (const [sq, g] of Object.entries(this.meshes)){ const p = this.pos[sq]; if (p && p.type === g.userData.type && p.color === g.userData.color) keep[sq] = g; else removed.push([sq, g]); }
     for (const [sq, p] of Object.entries(this.pos)) if (!keep[sq]) added.push([sq, p]);
@@ -1250,7 +1254,7 @@ class Board3D {
         const [fromSq, mg] = removed.splice(i, 1)[0]; g = mg;
         const [fx, fz] = sqXZ(fromSq), [tx, tz] = sqXZ(sq); const hop = p.type === 'n' ? 1.0 : .25 + Math.hypot(tx - fx, tz - fz) * .05;
         g.userData.moving = true;
-        w.tweens.push({ t0: now, dur: 380, done: () => { g.userData.moving = false; }, step: (e, k) => { g.position.x = fx + (tx - fx) * e; g.position.z = fz + (tz - fz) * e; g.position.y = Math.sin(Math.PI * k) * hop; } });
+        w.tweens.push({ t0: now, dur: slow ? 950 : 380, done: () => { g.userData.moving = false; }, step: (e, k) => { g.position.x = fx + (tx - fx) * e; g.position.z = fz + (tz - fz) * e; g.position.y = Math.sin(Math.PI * k) * hop; } });
       } else {
         if (i >= 0){ const [, mg] = removed.splice(i, 1)[0]; g = mg; }
         else { g = makePiece(p.type, p.color); setPieceFacing(g, p.color); w.pieces.add(g); if (animate){ g.scale.setScalar(.01); w.tweens.push({ t0: now, dur: 380, step: (e) => g.scale.setScalar(Math.max(.01, e) * PS) }); g.userData.grow = true; } }
@@ -1318,11 +1322,12 @@ class Board3D {
     }
     while (w.arrows.children.length) w.arrows.remove(w.arrows.children[0]);
     for (const a of this.arrowList){
-      const [x1, z1] = sqXZ(a.from), [x2, z2] = sqXZ(a.to); const L = Math.hypot(x2 - x1, z2 - z1) - .25;
-      const s = new T.Shape(); const hw = .09, hh = .26, hl = .38;
-      s.moveTo(0, -hw); s.lineTo(L - hl, -hw); s.lineTo(L - hl, -hh); s.lineTo(L, 0); s.lineTo(L - hl, hh); s.lineTo(L - hl, hw); s.lineTo(0, hw); s.closePath();
-      const m = new T.Mesh(new T.ShapeGeometry(s), mm.arrow[a.kind] || mm.arrow.hint);
-      m.rotation.x = -Math.PI / 2; m.rotation.z = Math.atan2(-(z2 - z1), x2 - x1); m.position.set(x1, .22, z1); m.renderOrder = 5; w.arrows.add(m);
+      const [x1, z1] = sqXZ(a.from), [x2, z2] = sqXZ(a.to); const L = Math.hypot(x2 - x1, z2 - z1) - .1, k = mm.arrow[a.kind] ? a.kind : 'hint', rz = Math.atan2(-(z2 - z1), x2 - x1);
+      // the start and end squares light up in the arrow's color too
+      if (k !== 'bad') for (const [x, z] of [[x1, z1], [x2, z2]]){ const q = new T.Mesh(new T.PlaneGeometry(.96, .96), mm.arrowSq[k]); q.rotation.x = -Math.PI / 2; q.position.set(x, .007, z); w.arrows.add(q); }
+      const e = new T.Mesh(arrowShape(L, .05), mm.arrowEdge); e.rotation.x = -Math.PI / 2; e.rotation.z = rz; e.position.set(x1, .22, z1); e.renderOrder = 20; w.arrows.add(e);
+      const m = new T.Mesh(arrowShape(L), mm.arrow[k]);
+      m.rotation.x = -Math.PI / 2; m.rotation.z = rz; m.position.set(x1, .221, z1); m.renderOrder = 21; w.arrows.add(m);
     }
     while (w.extras.children.length) w.extras.remove(w.extras.children[0]);
     // square names written on the squares (lessons): 'all' names every square, a list names just those

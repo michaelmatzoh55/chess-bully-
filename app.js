@@ -387,7 +387,7 @@ class Board2D {
   xy(sq){ const f = FILES.indexOf(sq[0]), r = +sq[1]-1; return this.o.orient === 'w' ? [f, 7-r] : [7-f, r]; }
   sqAt(e){ const b = this.bd.getBoundingClientRect(); const x = Math.floor((e.clientX-b.left)/b.width*8), y = Math.floor((e.clientY-b.top)/b.height*8); if (x<0||y<0||x>7||y>7) return null; return this.o.orient === 'w' ? FILES[x]+(8-y) : FILES[7-x]+(y+1); }
   /* pos: {sq:{type,color}} */
-  set(pos, opt={}){ this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.sel = this.autoPick(); this.draw(opt.last ? opt.last : null, opt.animate !== false); }
+  set(pos, opt={}){ this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.sel = this.autoPick(); this.slow = !!opt.slow; this.draw(opt.last ? opt.last : null, opt.animate !== false); }
   autoPick(){ if (!this.o.autoSel) return null; const side = this.o.movable(); if (!side) return null;
     const mine = Object.keys(this.pos).filter(q => this.pos[q].color === side && this.o.dests(q).length); return mine.length === 1 ? mine[0] : null; }
   setFen(fen, opt={}){ const c = new Chess(fen); const pos = {}; for (const row of c.board()) for (const x of row) if (x) pos[x.square] = { type:x.type, color:x.color }; this.set(pos, opt); }
@@ -400,18 +400,24 @@ class Board2D {
     this.pcs.innerHTML = h;
     if (last && animate){
       const el = $(`[data-p="${last.to}"]`, this.pcs);
-      if (el){ const [fx,fy] = this.xy(last.from), [tx,ty] = this.xy(last.to); el.style.transition = 'none'; el.style.transform = `translate(${fx*100}%,${fy*100}%)`; el.getBoundingClientRect(); el.style.transition = 'transform .18s ease-out'; el.style.transform = `translate(${tx*100}%,${ty*100}%)`; }
+      if (el){ const [fx,fy] = this.xy(last.from), [tx,ty] = this.xy(last.to); el.style.transition = 'none'; el.style.transform = `translate(${fx*100}%,${fy*100}%)`; el.getBoundingClientRect(); el.style.transition = this.slow ? 'transform .8s ease-in-out' : 'transform .18s ease-out'; this.slow = false; el.style.transform = `translate(${tx*100}%,${ty*100}%)`; }
     }
     this.drawArrows();
   }
   drawArrows(){
-    const cols = { best:'#1f8a4c', hint:'#b98cff', bad:'#d02a3a', you:'#3fb6ff' };
-    let h = '<defs>' + Object.entries(cols).map(([k,c]) => `<marker id="ah-${k}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('') + '</defs>';
+    // big bright arrows with a dark edge, drawn over the pieces, and the start and end squares lit in the same color
+    const cols = { best:'#22d36a', hint:'#ff8a00', bad:'#ff2b3b', you:'#3fb6ff' };
+    let h = '';
     for (const a of this.arrowList || []){
+      const c = cols[a.kind] || cols.hint;
       const [x1,y1] = this.xy(a.from), [x2,y2] = this.xy(a.to);
-      const cx1 = x1+.5, cy1 = y1+.5, cx2 = x2+.5, cy2 = y2+.5; const dx = cx2-cx1, dy = cy2-cy1, L = Math.hypot(dx,dy);
-      const ex = cx2 - dx/L*.32, ey = cy2 - dy/L*.32;
-      h += `<line x1="${cx1}" y1="${cy1}" x2="${ex}" y2="${ey}" stroke="${cols[a.kind]||cols.hint}" stroke-width=".2" stroke-linecap="round" opacity=".85" marker-end="url(#ah-${a.kind||'hint'})"/>`;
+      const cx1 = x1+.5, cy1 = y1+.5, cx2 = x2+.5, cy2 = y2+.5; const dx = cx2-cx1, dy = cy2-cy1, L = Math.hypot(dx,dy), ux = dx/L, uy = dy/L;
+      const tip = .12, hl = Math.min(.5, L * .5), bx = cx2 - ux*tip, by = cy2 - uy*tip, hx = bx - ux*hl, hy = by - uy*hl, px = -uy, py = ux, hw = .34;
+      const head = `M${bx} ${by}L${hx+px*hw} ${hy+py*hw}L${hx-px*hw} ${hy-py*hw}Z`;
+      if (a.kind !== 'bad') h += `<rect x="${x1}" y="${y1}" width="1" height="1" fill="${c}" opacity=".45"/><rect x="${x2}" y="${y2}" width="1" height="1" fill="${c}" opacity=".45"/>`;
+      const sx = cx1 - ux*.22, sy = cy1 - uy*.22;
+      h += `<g stroke="#14101c" stroke-opacity=".75" stroke-linejoin="round"><line x1="${sx}" y1="${sy}" x2="${hx}" y2="${hy}" stroke-width=".36" stroke-linecap="round"/><path d="${head}" fill="#14101c" fill-opacity=".75" stroke-width=".1"/></g>`;
+      h += `<line x1="${sx}" y1="${sy}" x2="${hx+ux*.05}" y2="${hy+uy*.05}" stroke="${c}" stroke-width=".24" stroke-linecap="round"/><path d="${head}" fill="${c}"/>`;
     }
     this.svg.innerHTML = h;
   }
@@ -461,7 +467,10 @@ class Board2D {
 const use3d = () => S.settings.three !== false && !!self.CB_3D && CB_3D.ok();
 // the place you picked, or null to let each coach use their own
 const pickedPlace = () => S.settings.place && S.settings.place !== 'auto' && self.CB_3D && CB_3D.PLACES[S.settings.place] ? S.settings.place : null;
-const placeLabel = (coachId) => { const p = pickedPlace() || (self.CB_3D && CB_3D.COACH_PLACE[coachId]); return p && self.CB_3D ? CB_3D.PLACES[p].label : (COACH[coachId] ? COACH[coachId].place : ''); };
+const plName = (id) => { const q = self.CB_3D && CB_3D.PLACES[id]; return q ? (q.name || q.short || q.label) : ''; };
+const plTwo = (id) => { const q = self.CB_3D && CB_3D.PLACES[id]; return q ? `<b class="pn">${esc(q.name || q.short || q.label)}</b><small class="pp">${esc(q.short || q.label)}</small>` : ''; };
+const coachPlaceName = (coachId) => { const p = pickedPlace() || (self.CB_3D && CB_3D.COACH_PLACE[coachId]); return p && self.CB_3D ? plName(p) : (COACH[coachId] ? COACH[coachId].place : ''); };
+const placeLabel = (coachId) => { const p = pickedPlace() || (self.CB_3D && CB_3D.COACH_PLACE[coachId]); return p && self.CB_3D ? plName(p) + ' · ' + (CB_3D.PLACES[p].short || CB_3D.PLACES[p].label) : (COACH[coachId] ? COACH[coachId].place : ''); };
 // how much of a full-screen table the floating bars cover, top and bottom
 const hudOf = (topSel, botSel) => () => { const t = $(topSel), b = $(botSel); return { top: t ? t.getBoundingClientRect().bottom : 0, bottom: b ? innerHeight - b.getBoundingClientRect().top : 0 }; };
 // how much of a full-screen table the panels above and below it cover, worked out from the page itself
@@ -518,6 +527,53 @@ function chessMarks(ch, extra={}){
   if (ch.inCheck()){ for (const row of ch.board()) for (const x of row) if (x && x.type === 'k' && x.color === ch.turn()) m[x.square] = 'chk'; }
   return m;
 }
+/* the computer says what it just did and why, in one short line, so a beginner learns from both sides of the board.
+   Auto: on in lessons and the first 4 leagues, off in Pro and Master. Settings can turn it on or off for everyone. */
+const EXPLAIN_LEAGUES = ['beginner', 'rookie', 'street', 'club'];
+const EXPLAIN_NOTE = { auto: 'Auto: on in lessons and the first 4 leagues, off in Pro and Master. Never in games against a real person.', on: 'On: in every game against the computer, Master Class too.', off: 'Off: the computer just moves.' };
+function explainOn(c, lesson){ const s = S.settings.explain; if (s === 'on') return true; if (s === 'off') return false; return !!lesson || !c || EXPLAIN_LEAGUES.includes(c.league); }
+function whyMove(before, mv, after, ply = 99){
+  const N = E.NAMES, V = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }, me = mv.color, you = me === 'w' ? 'b' : 'w', nm = N[mv.piece];
+  const att = (ch, sq, col) => { try { return ch.attackers(sq, col); } catch(e){ return []; } };
+  const yes = (f) => { try { return !!f(); } catch(e){ return false; } };
+  const castle = mv.piece === 'k' && /[kq]/.test(mv.flags);
+  const head = castle ? 'I castled.' : mv.promotion ? `My pawn reached the end and became a ${N[mv.promotion]}.` : mv.captured ? `I took your ${N[mv.captured]} on ${mv.to}.` : mv.piece === 'p' ? `I pushed my pawn to ${mv.to}.` : `I moved my ${nm} to ${mv.to}.`;
+  const hb = (() => { try { return E.hanging(before, me); } catch(e){ return []; } })(), ha = (() => { try { return E.hanging(after, me).map(h => h.square); } catch(e){ return []; } })();
+  const why = (() => {
+    if (yes(() => after.isCheckmate())) return "That's checkmate.";
+    if (yes(() => after.inCheck())) return "That's check, so your king has to get out of it.";
+    if (castle) return 'My king is safer in the corner, and my rook can join the game.';
+    if (mv.promotion) return `A ${N[mv.promotion]} is much stronger than a pawn.`;
+    if (mv.captured){
+      if (!att(before, mv.to, you).length) return 'Nothing was guarding it, so it was free.';
+      if (V[mv.captured] > V[mv.piece]) return `It's worth more than my ${nm}, so the trade is good for me.`;
+      if (V[mv.captured] === V[mv.piece]) return 'That is an even trade.';
+    }
+    if (hb.some(h => h.square === mv.from) && !ha.includes(mv.to)) return `My ${nm} was in danger on ${mv.from}, so I moved it somewhere safe.`;
+    const targets = [];
+    for (const row of after.board()) for (const x of row){
+      if (!x || x.color !== you || x.type === 'k') continue;
+      if (!att(after, x.square, me).includes(mv.to) || att(before, x.square, me).includes(mv.from)) continue;
+      if (!att(after, x.square, you).length || V[x.type] > V[mv.piece]) targets.push(x);
+    }
+    targets.sort((a, b) => V[b.type] - V[a.type]);
+    if (targets.length > 1) return `It attacks your ${N[targets[0].type]} and your ${N[targets[1].type]} at the same time.`;
+    if (targets.length) return `It attacks your ${N[targets[0].type]} on ${targets[0].square}.`;
+    if (mv.captured) return '';
+    const saved = hb.find(h => h.square !== mv.from && !ha.includes(h.square) && att(after, h.square, me).includes(mv.to));
+    if (saved) return `It guards my ${N[saved.type]} on ${saved.square}.`;
+    if (mv.piece === 'p'){ const k = me === 'w' ? 8 - +mv.to[1] : +mv.to[1] - 1; if (k <= 3) return `It's ${k} step${k > 1 ? 's' : ''} from becoming a queen.`; }
+    if (ply < 16){
+      if (mv.piece === 'p' && ['d4', 'e4', 'd5', 'e5', 'c4', 'c5'].includes(mv.to)) return 'Pawns in the middle give my pieces room to come out.';
+      if ((mv.piece === 'n' || mv.piece === 'b') && mv.from[1] === (me === 'w' ? '1' : '8')) return 'I want my pieces out early, ready to fight.';
+    }
+    if (mv.piece === 'n' || mv.piece === 'b'){ const f = 'abcdefgh'.indexOf(mv.to[0]), r = +mv.to[1]; if (f >= 2 && f <= 5 && r >= 3 && r <= 6) return 'Near the middle it reaches more squares.'; }
+    if (mv.piece === 'r'){ let open = true; for (let r = 1; r <= 8; r++){ const x = after.get(mv.to[0] + r); if (x && x.type === 'p' && x.color === me) open = false; } if (open) return 'Rooks are strongest on a line with none of my own pawns in the way.'; }
+    if (mv.piece === 'p') return 'It gives my pieces more room.';
+    return `My ${nm} does more from there.`;
+  })();
+  return { head, why };
+}
 function destsFn(getChess){ return (sq) => getChess().moves({ square: sq, verbose: true }).map(m => m.to); }
 
 /* ---------------- engine boot ---------------- */
@@ -542,7 +598,7 @@ const TABS = [['home','Home','home'],['coaches','Rivals','play'],['train','Learn
 const tabsNow = () => TABS.filter(t => t[0] !== 'board' && !(use3d() && t[0] === 'coaches')); // scores live behind the fist now
 function paintTabs(){ $('#tabs').innerHTML = tabsNow().map(([id,l,ic]) => `<button data-tab="${id}" ${cur.tab===id?'aria-current="page"':''}>${A.icon(ic)}${l}</button>`).join(''); }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) route(b.dataset.tab); });
-$('#gearBtn').innerHTML = A.icon('gearbold'); $('#gearBtn').onclick = () => settingsSheet();
+$('#gearBtn').innerHTML = A.icon('gearsoft'); $('#gearBtn').onclick = () => settingsSheet();
 $('#streakChip').onclick = () => { SND.tap && SND.tap(); todaySheet(); };
 $('#respChip').onclick = () => { SND.tap && SND.tap(); route('board'); };
 
@@ -668,13 +724,13 @@ VIEWS.home = () => {
   const needsStart = !isNew && !S.ladderStart; let startPick = null;
   const startCards = D.LEAGUES.map((l, i) => `<button class="cc lvl lgpick" data-start="${l.id}" aria-pressed="false" style="--lc:${l.color}"><b>${esc(l.short)}</b><span class="lv">${esc(LEAGUE_SUB[i])}</span></button>`).join('');
   const levelCards = LEVELS.map(([k, t, sub]) => `<button class="cc lvl" data-l="${k}" aria-pressed="false"><b>${esc(t)}</b><span class="lv">${esc(sub)}</span></button>`).join('');
-  const placeCards = `<button class="plc" data-p="auto" aria-pressed="${!pickedPlace()}"><img id="autoImg" alt="" src="places/${place()}.jpg"><i class="badge">Coach's spot</i><span id="autoName">${esc(P[CB_3D.COACH_PLACE[coach]] ? (P[CB_3D.COACH_PLACE[coach]].short || P[CB_3D.COACH_PLACE[coach]].label) : 'Their own place')}</span></button>` +
-    (pickedPlace() ? [pickedPlace(), ...order.filter(id => id !== pickedPlace())] : order).map(id => `<button class="plc" data-p="${id}" aria-pressed="${pickedPlace() === id}"><img alt="" src="places/${id}.jpg" loading="lazy"><span title="${esc(P[id].label)}">${esc(P[id].short || P[id].label)}</span></button>`).join('') +
-    `<button class="plc more" id="plMore" data-go="places" aria-label="See all ${order.length} places"><i class="mosaic">${['tokyo', 'aurora', 'paris', 'vegas'].map(id => `<img alt="" src="places/${id}.jpg" loading="lazy">`).join('')}</i><span>All ${order.length} places</span></button>`;
+  const placeCards = `<button class="plc" data-p="auto" aria-pressed="${!pickedPlace()}"><img id="autoImg" alt="" src="places/${place()}.jpg"><i class="badge">Coach's spot</i><span id="autoName">${P[CB_3D.COACH_PLACE[coach]] ? plTwo(CB_3D.COACH_PLACE[coach]) : 'Their own place'}</span></button>` +
+    (pickedPlace() ? [pickedPlace(), ...order.filter(id => id !== pickedPlace())] : order).map(id => `<button class="plc" data-p="${id}" aria-pressed="${pickedPlace() === id}"><img alt="" src="places/${id}.jpg" loading="lazy"><span title="${esc(P[id].label)}">${plTwo(id)}</span></button>`).join('') +
+    `<button class="plc more" id="plMore" data-go="places" aria-label="See all ${order.length} places"><i class="mosaic">${['tokyo', 'aurora', 'centralpark', 'vegas'].map(id => `<img alt="" src="places/${id}.jpg" loading="lazy">`).join('')}</i><span>All ${order.length} places</span></button>`;
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
-      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<button class="iconbtn glassbtn streakbtn${(S.streak || 0) > 0 ? ' lit' : ''}" id="homeStreak" aria-label="${S.streak || 0} day streak, ${qDone} of 3 done today">${A.icon('flamebold')}<b data-len="${streakLen(S.streak)}">${streakNum(S.streak || 0)}</b></button><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gearbold')}</button></div>
+      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<button class="iconbtn glassbtn streakbtn${(S.streak || 0) > 0 ? ' lit' : ''}" id="homeStreak" aria-label="${S.streak || 0} day streak, ${qDone} of 3 done today">${A.icon('flamebold')}<b data-len="${streakLen(S.streak)}">${streakNum(S.streak || 0)}</b></button><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gearsoft')}</button></div>
       <h1 class="biglogo">${logoSVG()}</h1><p class="tagline" id="quote">Sit down. Get roasted. Get good.</p><p class="here" id="hereTag"></p></div>
     <div class="gap"></div>
     <div class="introPanel" id="introPanel">
@@ -688,12 +744,12 @@ VIEWS.home = () => {
     </div></section>`;
   BGHUD = hudOf('#introTop', '#introPanel');
   const paint = () => {
-    $('#hereTag').textContent = P[place()].label;
+    $('#hereTag').textContent = plName(place());
     if (!needsStart) $$('#lvlStrip .cc').forEach(b => b.setAttribute('aria-pressed', isNew ? b.dataset.l === level : b.dataset.c === coach));
     const own = CB_3D.COACH_PLACE[coach] || 'park', pk = pickedPlace() === own ? 'auto' : (pickedPlace() || 'auto');
     // a row you can swipe: the coach's own spot first, then every other place, then the full list
     $$('#plStrip .plc[data-p]').forEach(b => { if (b.dataset.p !== 'auto') b.hidden = b.dataset.p === own; b.setAttribute('aria-pressed', pk === b.dataset.p); });
-    $('#autoImg').src = `places/${own}.jpg`; $('#autoName').textContent = P[own].short || P[own].label;
+    $('#autoImg').src = `places/${own}.jpg`; $('#autoName').innerHTML = plTwo(own);
     if (needsStart){ $$('#lvlStrip [data-start]').forEach(b => b.setAttribute('aria-pressed', b.dataset.start === startPick)); $('#sitBtn').textContent = startPick ? `Start in the ${LEAGUE[startPick].name}` : 'Pick a league'; $('#sitBtn').disabled = !startPick; }
     else if (!isNew){ $("#quote").textContent = COACH[coach].tag || pick(COACH[coach].intro); $('#sitBtn').textContent = isTutor(coach) ? `Sit down with ${shortName(COACH[coach])}` : `Play ${COACH[coach].name}`; if ($('#colSeg')) $('#colSeg').hidden = isTutor(coach); }
     else { $('#sitBtn').textContent = level === 'new' ? 'Start lesson one' : 'Sit down'; $('#sitBtn').disabled = !level; }
@@ -776,7 +832,7 @@ function homeFlat(){
   main.innerHTML = `
   <div class="card hero">
     ${use3d() ? `<button class="pv3btn" data-go="pregame" data-id="${nc.id}" aria-label="Play ${esc(nc.name)}"><div class="boardwrap" id="pv3"></div><span class="pvtag">${esc(placeLabel(nc.id))}</span></button><button class="btn ghost full" data-go="places" style="margin:-4px 0 12px">Pick your place: ${CB_3D.PLACE_ORDER.length} real places</button>` : ''}
-    <div class="row">${av(nc.id, 'smug', 'lg')}<div class="grow"><p class="small mute">${esc(nc.place)}</p><h2>${esc(nc.name)}</h2><p class="small mute">${esc(nc.skill)}</p></div></div>
+    <div class="row">${av(nc.id, 'smug', 'lg')}<div class="grow"><p class="small mute">${esc(coachPlaceName(nc.id))}</p><h2>${esc(nc.name)}</h2><p class="small mute">${esc(nc.skill)}</p></div></div>
     <p style="margin:12px 0;font-weight:500">"${esc(pick(nc.intro))}"</p>
     <button class="btn pink full" data-go="pregame" data-id="${nc.id}">Play ${esc(nc.name)}</button>
   </div>
@@ -828,10 +884,10 @@ VIEWS.places = () => {
   board.setFen(new Chess().fen(), { animate: false });
   const show = () => {
     const id = order[i], c = owner[id] && COACH[owner[id]];
-    $('#plName').textContent = P[id].label;
+    $('#plName').innerHTML = `${esc(plName(id))}<small class="pp">${esc(P[id].short || P[id].label)}</small>`;
     $('#plSub').textContent = `${i + 1} of ${order.length} · ${c ? c.name + "'s spot" : 'Open to everyone'}`;
     const mine = pickedPlace();
-    $('#plPick').textContent = mine === id ? 'You play here now' : mine ? 'You play at: ' + P[mine].label : 'Right now each coach picks their own place';
+    $('#plPick').textContent = mine === id ? 'You play here now' : mine ? 'You play at: ' + plName(mine) : 'Right now each coach picks their own place';
     $('#plUse').textContent = mine === id ? 'Playing here' : 'Play here';
   };
   const go = (d) => { i = (i + d + order.length) % order.length; board.setPlace && board.setPlace(order[i]); show(); };
@@ -847,7 +903,7 @@ VIEWS.coaches = () => {
   D.LEAGUES.map(l => `<h2 class="lghead" style="--lc:${l.color}">${esc(l.name)}<small>${leagueDone(l)}/5 beaten</small></h2>` + l.ids.map(id => { const c = COACH[id], i = D.COACHES.indexOf(c), r = coachRec(id); const lock = !r.unlocked;
     return `<div class="card"><button class="coachcard ${lock?'locked':''}" data-c="${c.id}">${av(c.id, r.w ? 'mad' : 'idle')}
       <div class="grow"><div class="row" style="gap:6px"><h3>${esc(c.name)}</h3>${c.boss ? `<span class="bosstag">Boss</span>` : ''}${lock ? A.icon('lock') : ''}${r.w ? '<span class="small" style="color:#7fbf3f">✓ Beaten</span>' : ''}</div>
-      <p class="small mute">${esc(c.place)} · ${c.tutor ? 'Lessons ' + tutorSet(c.id).map(l => l.n).join(', ') : 'about ' + c.elo + ' rating'}</p><p class="small"><b>Teaches:</b> ${esc(c.skill)}</p>
+      <p class="small mute">${esc(coachPlaceName(c.id))} · ${c.tutor ? 'Lessons ' + tutorSet(c.id).map(l => l.n).join(', ') : 'about ' + c.elo + ' rating'}</p><p class="small"><b>Teaches:</b> ${esc(c.skill)}</p>
       <p class="small mute">${lock ? `Beat ${esc(D.COACHES[i-1].name)} to unlock` : `Record ${r.w}-${r.l}${r.d ? '-' + r.d : ''}`}</p></div></button></div>`; }).join('')).join('');
   $$('[data-c]').forEach(b => b.onclick = () => { const id = b.dataset.c;
     if (!coachRec(id).unlocked){ toast(`Beat ${D.COACHES[D.COACHES.indexOf(COACH[id]) - 1].name} first`); return; } pregame(id); });
@@ -899,7 +955,7 @@ function coachGame(id, userColor, opt = {}){
   if (COACH[id] && COACH[id].warmup && !opt.practice && !cRec(id).done) return courseView(id);
   const c = COACH[id], PLAY = fairPlay(c);
   if (fairEase(c)) setTimeout(() => toast(`${shortName(c)} goes a bit easier this game, to keep it fair`), 900);
-  const G = { c, ch: new Chess(), user: userColor, teach: !!opt.practice || c.league === 'beginner' || c.league === 'rookie', recs: [], s1p: null, s1: null, busy: false, over: false, pausing: null, clock: PLAY.clock ? 300000 : 0, tick: null, takebacks: 0 };
+  const G = { c, ch: new Chess(), user: userColor, teach: !!opt.practice || c.league === 'beginner' || c.league === 'rookie', recs: [], s1p: null, s1: null, busy: false, over: false, pausing: null, explain: explainOn(c, opt.practice), clock: PLAY.clock ? 300000 : 0, tick: null, takebacks: 0 };
   main.innerHTML = `
     <div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><h3 class="grow">${esc(c.name)}</h3><span class="load" id="engLoad"><span class="spin"></span> Waking the coach</span>${G.clock ? '<span class="clock" id="clk">5:00</span>' : ''}</div>
     <div class="coachbar" id="cbar">${av(id, 'idle')}<div class="bubble" id="bub">${esc(pick(c.intro))}</div></div>
@@ -915,7 +971,7 @@ function coachGame(id, userColor, opt = {}){
       // on the 3D table the pill would sit on the board, so the same words go into the tip bar under it
       if (document.body.classList.contains('imm') && $('#tipbar span')){ const txt = sq ? 'Now tap a glowing dot to move it there.' : why === 'notYours' ? `Those are ${c.name.split(' ').pop()}'s. Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces.` : ''; if (txt) $('#tipbar span').textContent = txt; }
       if (!h) return; h.textContent = sq ? 'Now tap a glowing dot to move it there' : why === 'notYours' ? `Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces first` : 'Tap one of your pieces, then tap where it goes'; } });
-  G.board = board;
+  G.board = board; self.CB_GAME = G;
   const say = (mood, line, fact, cls) => {
     $('#cbar').innerHTML = av(id, mood) + `<div class="bubble" id="bub">${cls ? `<span class="cls ${cls}">${clsName(cls)}</span>` : ''}<b>${esc(line)}</b>${fact ? `<span class="fact">${esc(fact)}</span>` : ''}</div>`;
     const bar = $('#cbar'); bar.classList.remove('talk'); void bar.offsetWidth; bar.classList.add('talk');
@@ -924,7 +980,7 @@ function coachGame(id, userColor, opt = {}){
   };
   const radar = () => (S.settings.radar || G.teach) && G.ch.turn() === G.user ? Object.fromEntries(E.hanging(G.ch, G.user).map(h => [h.square, 'danger'])) : {};
   const paint = (opt={}) => {
-    board.setFen(G.ch.fen(), { last: lastOf(G.ch), marks: chessMarks(G.ch, radar()), arrows: opt.arrows || [], animate: opt.animate !== false });
+    board.setFen(G.ch.fen(), { last: lastOf(G.ch), marks: chessMarks(G.ch, radar()), arrows: opt.arrows || [], animate: opt.animate !== false, slow: !!opt.slow });
     $('#ml').innerHTML = G.ch.history().map((s, i) => { const rec = G.recs.find(r => r.ply === i); return `<span class="${rec ? 'm-' + rec.cls : ''}">${i%2===0 ? (i/2+1) + '.' : ''}${esc(s)}</span>`; }).join('');
     const ml = $('#ml'); ml.scrollLeft = ml.scrollWidth;
   };
@@ -1036,19 +1092,43 @@ function coachGame(id, userColor, opt = {}){
     const fen = G.ch.fen();
     let uci = bookMove() || E.pickMove(fen, s2.lines, PLAY);
     if (G.recs.length === 0 && G.user === 'b' && !uci) uci = E.pickMove(fen, s2.lines, PLAY);
-    await sleep(Math.max(0, PLAY.ms + Math.random()*300 - (Date.now() - t0)));
+    // with explanations on, your own move's verdict stays up a moment longer before the computer answers
+    await sleep(Math.max(0, Math.max(G.explain ? 1500 : 0, PLAY.ms + Math.random()*300) - (Date.now() - t0)));
     if (G.over) return;
+    const before = new Chess(G.ch.fen()), ply = G.ch.history().length;
     let mv; try { mv = G.ch.move(E.uciToObj(uci)); } catch(e){ const ms = G.ch.moves({ verbose:true }); mv = G.ch.move(ms[0]); }
     (mv.captured ? SND.cap : SND.move)(); if (G.ch.inCheck()) SND.check();
+    if (G.explain){
+      // the move glides over slowly, its two squares stay lit, the coach says what it did and why,
+      // and your turn starts when you tap, so nothing flies by
+      const w = whyMove(before, mv, G.ch, ply);
+      say(mv.captured ? 'happy' : 'talk', w.head, w.why);
+      paint({ slow: true });
+      if (G.ch.isGameOver()) return setTimeout(() => { G.busy = false; endCheck(); }, 1400);
+      await waitWhy();
+      if (G.over) return;
+      G.busy = false;
+      return userTurn();
+    }
     if (c.id === 'sarge' && !G.ch.isGameOver()){
       const hs = E.hanging(G.ch, G.user);
       if (hs.length) say('mad', 'RECRUIT!', `Your ${E.NAMES[hs[0].type]} on ${hs[0].square} is under attack and not properly guarded.`);
     }
     if (mv.captured && Math.random() < .5 && c.id !== 'sarge') say('happy', pick(['Mine now.', 'Yoink.', 'Thank you very much.', 'I\'ll take that.']), `Took your ${E.NAMES[mv.captured]} on ${mv.to}.`);
-    G.busy = false;
     paint();
-    if (G.ch.isGameOver()) return endCheck();
+    if (G.ch.isGameOver()){ G.busy = false; return endCheck(); }
+    await sleep(320);
+    if (G.over) return;
+    G.busy = false;
     userTurn();
+  }
+  // one button takes the place of the game buttons until you've read the coach's line
+  function waitWhy(){
+    G.pausing = 'why';
+    const bar = $('#gbar'); if (!bar){ G.pausing = null; return Promise.resolve(); }
+    bar.classList.add('why');
+    const b = document.createElement('button'); b.className = 'btn pink'; b.id = 'whyGo'; b.textContent = 'Got it, my move'; bar.appendChild(b);
+    return new Promise(res => { b.onclick = () => { SND.tap && SND.tap(); b.remove(); bar.classList.remove('why'); G.pausing = null; res(); }; G.whyGo = b.onclick; });
   }
   function takeBack(fromPause){
     if (G.over || G.busy) return;
@@ -1683,7 +1763,8 @@ function courseView(id, at, sc){
     if (st.k === 'game'){
       // a mini-game opens with its goal: the red row is where their pawns must not arrive, and a short demo plays it out.
       // Then Start. During play a pawn close to the red row gets an arrow and a warning, and Hint shows a good move.
-      let ch = cChess(st.p), over = false, n = 0, started = false, warnA = null, hintA = null;
+      let ch = cChess(st.p), over = false, n = 0, started = false, warnA = null, hintA = null, waiting = false, slowP = false;
+      const explain = explainOn(null, true);
       const eat = st.goal === 'eat', seen = (self.CB_GSEEN = self.CB_GSEEN || {});
       const pawns = (c) => { const o = []; for (const row of ch.board()) for (const x of row) if (x && x.type === 'p' && x.color === c) o.push(x.square); return o; };
       const lane = () => { const m = {}; for (const f of FILES){ m[f + '1'] = 'bad'; if (!eat) m[f + '8'] = 'goal'; } return m; };
@@ -1697,27 +1778,40 @@ function courseView(id, at, sc){
       // your pieces light up until your first move, and again whenever a tap misses, so it's clear what to touch
       const mine = () => Object.keys(cBoard(ch)).filter(q => ch.get(q).color === 'w' && cDests(ch, q).length);
       const paint = (last, g) => { const m = lane(); if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } if (hintA) m[hintA.to] = 'goal';
-        board.set(cBoard(ch), { last, marks: m, animate: !!last, arrows: [warnA, hintA].filter(Boolean), glow: g || (n === 0 && started && !over ? mine() : []) }); };
+        board.set(cBoard(ch), { last, marks: m, animate: !!last, slow: slowP, arrows: [warnA, hintA].filter(Boolean), glow: g || (n === 0 && started && !over ? mine() : []) }); slowP = false; };
       const runner = () => { let best = null; for (const s of pawns('b')) if (+s[1] <= 3 && (!best || +s[1] < +best[1])) best = s; return best; };
       const bestW = () => { let best = 1e9, bm = null; for (const x of ch.moves({ verbose: true })){ const t = cChess(ch.fen()); t.move(x.promotion ? { from: x.from, to: x.to, promotion: 'q' } : x); const v = miniSearch(t, 3, st.goal, -1e9, 1e9); if (v < best){ best = v; bm = x; } } return bm; };
       const black = () => {
         if (over) return; let t = ch; if (t.turn() !== 'b') t = cTurn(t, 'b');
         const m = st.mild != null && Math.random() >= st.mild ? miniEasy(t) : miniMove(t, st.goal, st.depth || 3, st.slack == null ? 6 : st.slack);
         if (!m){ ch = cTurn(t, 'w'); if (!ch.moves().length){ end(false, 'Nobody can move. Call it a draw and try again.'); } return; }
-        t.move(m.promotion ? { from: m.from, to: m.to, promotion: 'q' } : m); ch = cTurn(t, 'w');
+        const before = new Chess(t.fen(), { skipValidation: true });
+        const mv = t.move(m.promotion ? { from: m.from, to: m.to, promotion: 'q' } : m); ch = cTurn(t, 'w');
         if (check()) return paint({ from: m.from, to: m.to }), SND.move();
         const rn = runner(); warnA = rn ? { from: rn, to: rn[0] + '1', kind: 'bad' } : null;
-        paint({ from: m.from, to: m.to }); SND.move();
-        if (rn){ const k = +rn[1] - 1; say(`Watch the ${rn[0]}-pawn!`, `It's ${k} step${k > 1 ? 's' : ''} from the red row.`, eat ? 'Take it, or stand right in front of it.' : 'Take it if you can, or win the race.'); }
+        slowP = explain; paint({ from: m.from, to: m.to }); SND.move();
+        const todo = rn ? (eat ? 'Take it, or stand right in front of it.' : 'Take it if you can, or win the race.') : '';
+        if (explain && mv){
+          // the coach says what they just did and why, and your turn starts when you tap
+          const w = whyMove(before, mv, ch); let why = w.why;
+          if (rn){ const k = +rn[1] - 1; why = `My ${rn[0]}-pawn is ${k} step${k > 1 ? 's' : ''} from the red row.`; }
+          else if (mv.piece === 'p' && !mv.captured){ const k = +mv.to[1] - 1; why = `It's ${k} step${k > 1 ? 's' : ''} from the red row.`; }
+          say(esc(w.head), esc(why), esc(todo));
+          if (ch.moves().length) holdTurn();
+        } else if (rn){ const k = +rn[1] - 1; say(`Watch the ${rn[0]}-pawn!`, `It's ${k} step${k > 1 ? 's' : ''} from the red row.`, todo); }
         if (!ch.moves().length){ ch = cTurn(ch, 'b'); setTimeout(black, 500); }
       };
-      const board = mk({ movable: () => started && !over && ch.turn() === 'w' ? 'w' : null, dests: (s) => cDests(ch, s), onMove: (f, t, pr) => {
+      // one button stands in for Hint and Start over until you've read the line
+      const goOn = () => { if (!waiting) return; waiting = false; const b = $('#lsWhy'); if (b) b.remove(); $('#lsBtns') && $('#lsBtns').classList.remove('why'); paint(); };
+      const holdTurn = () => { waiting = true; const host = $('#lsBtns'); if (!host) return; host.classList.add('why'); const b = document.createElement('button'); b.className = 'btn pink grow'; b.id = 'lsWhy'; b.textContent = 'Got it, my move'; b.onclick = () => { SND.tap && SND.tap(); goOn(); }; host.appendChild(b); };
+      const board = mk({ movable: () => started && !over && !waiting && ch.turn() === 'w' ? 'w' : null, dests: (s) => cDests(ch, s), onMove: (f, t, pr) => {
+        if (waiting) goOn();
         const m = ch.moves({ square: f, verbose: true }).find(x => x.to === t); if (!m || over || !started) return paint();
         const warned = !!warnA || !!hintA; hintA = warnA = null;
         ch.move({ from: f, to: t, promotion: m.promotion ? (pr || 'q') : undefined }); n++; paint({ from: f, to: t }); m.captured ? SND.good() : SND.move(); status();
         if (COURSE_ACT.missed || warned){ COURSE_ACT.missed = false; say(esc(st.t), esc(st.s), esc(st.do)); }
         if (check()) return;
-        ch = cTurn(ch, 'b'); setTimeout(black, 450);
+        ch = cTurn(ch, 'b'); setTimeout(black, explain ? 650 : 450);
       } });
       const begin = () => { if (started) return; started = true; seen[st.t] = 1; board.demoOff = true; btns(''); restart();
         hintBtn(() => { if (over || ch.turn() !== 'w') return; const m = bestW(); if (!m) return; hintA = { from: m.from, to: m.to, kind: 'hint' }; paint(); say('Here\'s a hint.', '', `Move your ${E.NAMES[m.piece]} to ${m.to}.`); });
@@ -1736,7 +1830,7 @@ function courseView(id, at, sc){
         if (!eat){ const wp = pawns('w')[0]; if (wp) F.push({ reset: true, m: `${wp}-${wp[0]}4`, mk: lm, ar: [{ from: wp[0] + '4', to: wp[0] + '8', kind: 'you' }], c: 'Yours walk up. First to the far row wins.', ms: 2000 }); }
         return { p: st.p, marks: lm, demo: F, of: st }; };
       COURSE_ACT.move = (f, t, pr) => { begin(); board.o.onMove(f, t, pr); };
-      COURSE_ACT.start = begin;
+      COURSE_ACT.start = begin; COURSE_ACT.goOn = goOn; COURSE_ACT.waiting = () => waiting;
       COURSE_ACT.ch = () => ch;
       COURSE_ACT.glowMine = (g) => { if (over || !started || ch.turn() !== 'w') return false; paint(undefined, g); return true; };
       if (seen[st.t]) return begin();
@@ -2141,7 +2235,7 @@ function passSetup(){
   const card = (i) => `<div class="card pscard"><div class="row" style="gap:10px"><p class="pside">${i ? 'Black' : 'White<span>moves first</span>'}</p><input class="grow" id="psN${i}" maxlength="14" autocomplete="off" placeholder="Player ${i + 1}" value="${esc(PASS.p[i].n)}"></div>
     <div class="psavs" data-i="${i}">${AVS.map(k => `<button data-av="a${k}" aria-label="${A.PLAYERS[k].name}">${avArt('a' + k)}</button>`).join('')}</div></div>`;
   main.innerHTML = backHead('Pass and play', 'versus') + `${card(0)}${card(1)}` +
-    (has3 ? `<p class="pslbl">Where you play</p><div class="strip pscroll psplace" id="psPlace">${[place, ...order.filter(id => id !== place)].map(id => `<button class="plc" data-p="${id}" aria-pressed="${id === place}"><img alt="" src="places/${id}.jpg" loading="lazy"><span>${esc(P[id].short || P[id].label)}</span></button>`).join('')}</div>
+    (has3 ? `<p class="pslbl">Where you play</p><div class="strip pscroll psplace" id="psPlace">${[place, ...order.filter(id => id !== place)].map(id => `<button class="plc" data-p="${id}" aria-pressed="${id === place}"><img alt="" src="places/${id}.jpg" loading="lazy"><span>${plTwo(id)}</span></button>`).join('')}</div>
       <p class="pslbl">Board</p><div class="strip psbs" id="psBs">${BSTYLES.map(([k, l, d, a, b, f, pw, pb]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}"><i class="bsw" style="--a:${a};--b:${b};--f:${f}"><em style="background:${pw}"></em><em style="background:${pb}"></em></i><b>${esc(l)}</b></button>`).join('')}</div>` : '') +
     `<button class="btn pink full psgo" id="psGo">Start the game</button>`;
   bindBack('versus');
@@ -2791,6 +2885,8 @@ function settingsSheet(){
     ${has3d ? sw('three','3D table','Turn it off if an older phone runs slow') : ''}
     <p class="setlbl">Coach help</p><div class="seg" id="helpSeg"><button data-h="more" aria-pressed="${helpMore}">More</button><button data-h="less" aria-pressed="${!helpMore}">Less</button></div>
     <p class="small mute" style="margin-top:6px">More: red outlines on pieces in danger, and the coach stops you after a blunder.</p>
+    <p class="setlbl">Explain the computer's moves</p><div class="seg" id="expSeg">${[['auto','Auto'],['on','On'],['off','Off']].map(([k,l]) => `<button data-x="${k}" aria-pressed="${(S.settings.explain || 'auto') === k}">${l}</button>`).join('')}</div>
+    <p class="small mute expl" id="expNote">${EXPLAIN_NOTE[S.settings.explain || 'auto']}</p>
     ${!has3d || !S.settings.three ? `<p class="setlbl">Board colors</p><div class="seg" id="skinSeg">${[['park','Park'],['chalk','Chalk'],['sunset','Sunset']].map(([k,l]) => `<button data-k="${k}" aria-pressed="${S.settings.skin===k}">${l}</button>`).join('')}</div>` : ''}
     ${has3d && S.settings.three !== false ? `<p class="setlbl">Board style</p><div class="bstyles" id="bsGrid">${BSTYLES.map(([k, l, d, a, b, f, pw, pb]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}"><i class="bsw" style="--a:${a};--b:${b};--f:${f}"><em style="background:${pw}"></em><em style="background:${pb}"></em></i><b>${l}</b><small>${d}</small></button>`).join('')}</div>` : ''}
     <button class="setrow" id="rem"><b>Daily reminder</b><span>${niceTime(S.settings.remind || '19:00')} ›</span></button>
@@ -2799,6 +2895,7 @@ function settingsSheet(){
     <p class="small mute credits">Chess engine Stockfish (GPLv3) and chess.js (BSD). 360° place photos from Poly Haven (CC0). All other art and sounds are original.</p>`, (el, close) => {
       $$('[data-s]', el).forEach(b => b.onclick = () => { const k = b.dataset.s; S.settings[k] = !S.settings[k]; if (k === 'sound') S.settings.ambient = S.settings.sound; b.setAttribute('aria-checked', S.settings[k]); applySettings(); save(); });
       $$('#helpSeg button', el).forEach(b => b.onclick = () => { const on = b.dataset.h === 'more'; S.settings.radar = on; S.settings.pause = on; save(); $$('#helpSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      $$('#expSeg button', el).forEach(b => b.onclick = () => { S.settings.explain = b.dataset.x; save(); $('#expNote', el).textContent = EXPLAIN_NOTE[b.dataset.x]; $$('#expSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $$('#skinSeg button', el).forEach(b => b.onclick = () => { S.settings.skin = b.dataset.k; applySettings(); save(); $$('#skinSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $$('#bsGrid button', el).forEach(b => b.onclick = () => { S.settings.board = b.dataset.bs; applySettings(); save(); $$('#bsGrid button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $('#rem', el).onclick = () => { close(); remindSheet(); };
@@ -2865,5 +2962,5 @@ else if (LINK){ markActive(); route('versus'); joinFromLink(LINK.c, LINK.from); 
 else if (!S.nick && !S.level) { route('home'); if (!use3d()) onboarding(); } else { markActive(); route('home'); }
 capsInit();
 setTimeout(() => engine(), 1500);
-self.__CB = { schoolDone, tutorView, tutorLesson, tutorSet, planFrom, myLv, rateGame, fairPlay, fairEase, schoolNext, schoolLesson, joinFromLink, challengeLink, get S(){ return S; }, set S(v){ S = v; }, addRespect, ledger, setBoardRows: (r) => { BOARD_ROWS = r; SB.loadedAt = Date.now() + 1e9; }, weekKey, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourneySetup, joinTourFromLink, get TOUR(){ return TOUR; }, setNoShow: (ms) => { TOUR_NOSHOW = ms; }, CAP };
+self.__CB = { whyMove, explainOn, schoolDone, tutorView, tutorLesson, tutorSet, planFrom, myLv, rateGame, fairPlay, fairEase, schoolNext, schoolLesson, joinFromLink, challengeLink, get S(){ return S; }, set S(v){ S = v; }, addRespect, ledger, setBoardRows: (r) => { BOARD_ROWS = r; SB.loadedAt = Date.now() + 1e9; }, weekKey, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourneySetup, joinTourFromLink, get TOUR(){ return TOUR; }, setNoShow: (ms) => { TOUR_NOSHOW = ms; }, CAP };
 }
