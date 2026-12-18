@@ -1108,7 +1108,7 @@ body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble{flex:1;min-wi
 .intro #lvlStrip.grid6 .cc.lvl{justify-content:flex-start;padding:9px 9px 10px}
 .intro #lvlStrip.grid6 .cc.lvl b{white-space:normal;overflow:visible;text-overflow:clip;font-size:15px;line-height:1.12;min-height:2.24em;display:flex;align-items:flex-end;word-break:normal;overflow-wrap:normal;hyphens:none}
 .intro #lvlStrip.grid6 .cc.lvl .lv{font-size:12px;line-height:1.2;white-space:normal}
-.intro #plStrip.pscroll:not(.pgrid) .plc{width:calc((100% - 12px) / 3)}
+.intro #plStrip.pscroll:not(.pgrid) .plc{flex:0 0 calc((100% - 12px) / 3);width:auto}
 .intro #plStrip .plc span{padding:5px 6px 6px}
 .intro #plStrip .plc span .pn{font-size:11.5px}
 .intro #plStrip .plc span .pp{font-size:10.5px}
@@ -1121,6 +1121,9 @@ body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble{flex:1;min-wi
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar{align-items:flex-start;gap:9px}
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .avw{width:48px;height:48px;margin-top:6px;box-shadow:0 0 0 2.5px #ffd23f,0 4px 10px rgba(0,0,0,.4)}
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble{flex:1;min-width:0}
+/* the gear is drawn at the flame's exact size, with the same shadow, so the two read as a pair */
+.intro #introGear .ic{width:38px;height:38px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+header.top #gearBtn .ic{width:41px;height:41px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
 </style>
 </head>
 <body class="intro">
