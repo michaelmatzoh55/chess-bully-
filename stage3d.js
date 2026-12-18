@@ -157,6 +157,7 @@ function softDot(inner='rgba(255,255,255,1)', outer='rgba(255,255,255,0)'){ cons
 /* ---------------- materials ---------------- */
 let M = null;
 const GHOST = new Map();
+let TICK = null;
 function ghostPiece(g, on){
   g.userData.ghost = on;
   g.traverse((m) => { if (!m.isMesh) return; if (m.userData.outline){ m.visible = !on; return; }
@@ -1171,23 +1172,24 @@ class Board3D {
     W.tweens.push({ t0: performance.now(), dur: 700, step: (e) => { W.view.theta = from + (to - from) * e; applySide(from + (to - from) * e); this.placeCamera(); }, done: () => { W.side = to; this.render3d(false); } });
   }
   draw(){ if (this.impl) return this.impl.draw(null); this.render3d(false); }
-  // shows a move before you make it: a see-through copy of the piece slides from one square to the other, then fades
+  // shows a move before you make it: an arrow grows from the piece to its square while the real piece gives a little hop.
+  // (no see-through copy of the piece: that read as a broken, invisible piece)
   demo(from, to){
     if (this.impl || !this.isActive() || !this.pos[from]) return;
-    const w = W, p = this.pos[from];
-    if (this._ghost){ w.board.remove(this._ghost); this._ghost = null; }
-    const g = makePiece(p.type, p.color), owned = [];
-    g.traverse(o => { if (o.isMesh && o.userData.outline){ o.visible = false; return; } if (o.isMesh){ o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0; o.material.depthWrite = false; o.castShadow = false; o.userData.nopick = true; owned.push(o.material); } });
-    setPieceFacing(g, p.color); const src = this.meshes[from]; g.scale.setScalar(src ? src.scale.x : 1);
-    const [fx, fz] = sqXZ(from), [tx, tz] = sqXZ(to), hop = p.type === 'n' ? 1.1 : .25, now = performance.now();
-    g.position.set(fx, .02, fz); w.board.add(g); this._ghost = g;
-    const op = (v) => owned.forEach(m => { m.opacity = v; });
-    const gone = () => { if (this._ghost === g){ w.board.remove(g); this._ghost = null; } owned.forEach(m => m.dispose()); };
+    const w = W, p = this.pos[from], mm = mats();
+    if (this._ghost){ w.board.remove(this._ghost); this._ghost.geometry.dispose(); this._ghost = null; }
+    const [x1, z1] = sqXZ(from), [x2, z2] = sqXZ(to), L = Math.hypot(x2 - x1, z2 - z1) - .25;
+    if (L <= .3) return;
+    const sh = new T.Shape(), hw = .09, hh = .26, hl = .38;
+    sh.moveTo(0, -hw); sh.lineTo(L - hl, -hw); sh.lineTo(L - hl, -hh); sh.lineTo(L, 0); sh.lineTo(L - hl, hh); sh.lineTo(L - hl, hw); sh.lineTo(0, hw); sh.closePath();
+    const g = new T.Mesh(new T.ShapeGeometry(sh), mm.arrow.hint); g.rotation.x = -Math.PI / 2; g.rotation.z = Math.atan2(-(z2 - z1), x2 - x1);
+    g.position.set(x1, .23, z1); g.renderOrder = 5; g.scale.set(.001, 1, 1); g.userData.nopick = true; w.board.add(g); this._ghost = g;
+    const piece = this.meshes[from], hop = p.type === 'n' ? .35 : .18, now = performance.now();
+    const gone = () => { if (this._ghost === g){ w.board.remove(g); this._ghost = null; g.geometry.dispose(); } if (piece && !piece.userData.moving && this.meshes[from] === piece) piece.position.y = 0; };
     w.tweens.push({ t0: now, dur: 1900, step: (e, k) => {
       if (k < 0 || this._ghost !== g) return;
-      const a = Math.min(1, Math.max(0, (k - .12) / .55)), ea = a < .5 ? 2 * a * a : 1 - Math.pow(-2 * a + 2, 2) / 2;
-      g.position.set(fx + (tx - fx) * ea, .02 + Math.sin(Math.PI * a) * hop, fz + (tz - fz) * ea);
-      op(k < .12 ? k / .12 * .6 : k > .82 ? Math.max(0, (1 - k) / .18) * .6 : .6);
+      const a = Math.min(1, Math.max(0, (k - .1) / .5)); g.scale.x = Math.max(.001, a < .5 ? 2 * a * a : 1 - Math.pow(-2 * a + 2, 2) / 2);
+      if (piece && !piece.userData.moving && this.meshes[from] === piece) piece.position.y = k < .3 ? Math.sin(Math.PI * k / .3) * hop : 0;
     }, done: gone });
   }
   // the rival across the table pulls a face to match what they say
@@ -1260,7 +1262,7 @@ class Board3D {
     // so the piece behind it still shows: two kings on one column, or a pawn blocked by a pawn
     { const fwd = (this.o.orient || 'w') === 'w' ? 1 : -1;
       for (const [sq, g] of Object.entries(next)){ let hide = false;
-        if (this.o.faceClear && Object.keys(next).length <= 10){ const r = +sq[1]; for (const d of [1, 2]){ const b = next[sq[0] + (r + fwd * d)]; if (b){ hide = true; break; } } }
+        void fwd; // pieces always stay solid: no see-through pieces on any board
         if (!!g.userData.ghost !== hide) ghostPiece(g, hide); } }
     // captured pieces: real sets don't vanish, they go to the side of the table
     const wantCaps = {};
@@ -1291,7 +1293,7 @@ class Board3D {
     this.meshes = next;
     for (const [sq, g] of Object.entries(next)) g.userData.sq = sq;
     // marks
-    while (w.marks.children.length){ const o = w.marks.children[0]; w.marks.remove(o); o.traverse(x => { if (x.geometry) x.geometry.dispose(); }); }
+    while (w.marks.children.length){ const o = w.marks.children[0]; w.marks.remove(o); o.traverse(x => { if (x.geometry && !x.userData.keepGeo) x.geometry.dispose(); }); }
     const sqPlane = (sq, mat, y=.006, s=1) => { const m = new T.Mesh(new T.PlaneGeometry(s, s), mat); const [x, z] = sqXZ(sq); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); w.marks.add(m); return m; };
     for (const [sq, k] of Object.entries(this.marks)){
       if (k === 'danger'){ const r = new T.Mesh(new T.RingGeometry(.36, .47, 40), mm.danger); const [x, z] = sqXZ(sq); r.rotation.x = -Math.PI / 2; r.position.set(x, .008, z); w.marks.add(r); }
@@ -1299,6 +1301,11 @@ class Board3D {
       else if (k === 'reach'){ const [x, z] = sqXZ(sq); const r = new T.Mesh(new T.CircleGeometry(.2, 28), mm.reachRim); r.rotation.x = -Math.PI / 2; r.position.set(x, .008, z); w.marks.add(r);
         const d = new T.Mesh(new T.CircleGeometry(.155, 28), mm.reach); d.rotation.x = -Math.PI / 2; d.position.set(x, .009, z); w.marks.add(d); }
       else if (mm.edge[k]){ sqPlane(sq, mm.tint[k]); const f = new T.Mesh(frameGeo(), mm.edge[k]); const [x, z] = sqXZ(sq); f.rotation.x = -Math.PI / 2; f.position.set(x, .007, z); w.marks.add(f); }
+      if (k === 'good'){ // a found square gets a clear check mark, drawn flat on the square (beside a piece if one stands there)
+        if (!TICK){ const t = new T.Shape(); t.moveTo(-.30, .02); t.lineTo(-.18, .14); t.lineTo(-.07, .03); t.lineTo(.22, .32); t.lineTo(.34, .20); t.lineTo(-.07, -.21); t.closePath(); TICK = new T.ShapeGeometry(t); }
+        if (!mm.tick) mm.tick = new T.MeshBasicMaterial({ color: 0x1f9e4a, depthWrite: false });
+        const [x, z] = sqXZ(sq), on = !!this.pos[sq], m = new T.Mesh(TICK, mm.tick); m.rotation.x = -Math.PI / 2; m.rotation.z = this.o.orient === 'b' ? Math.PI : 0;
+        m.position.set(x + (on ? .3 : 0) * (this.o.orient === 'b' ? -1 : 1), .012, z + (on ? .3 : 0) * (this.o.orient === 'b' ? -1 : 1)); if (on) m.scale.setScalar(.55); m.renderOrder = 4; m.userData.keepGeo = true; w.marks.add(m); }
       else if (mm.mark[k]) sqPlane(sq, mm.mark[k]);
     }
     if (this.sel){

@@ -1679,7 +1679,7 @@ function courseView(id, at, sc){
         paint(); cnt(ans.length > 1 ? `Found ${found.size} of ${ans.length}` : '');
         if (found.size >= ans.length) won(miss === 0 ? 3 : miss <= 2 ? 2 : 1, esc(st.why || ''));
       } });
-      const paint = () => { const rem = ans.filter(s => !found.has(s)), g = hinted ? rem : glowOf(ch, rem); board.set(cBoard(ch), { marks: lit(Object.assign({}, marks), g), glow: g, labels: [...found], animate: false }); };
+      const paint = () => { const rem = ans.filter(s => !found.has(s)), g = hinted ? rem : glowOf(ch, rem); board.set(cBoard(ch), { marks: lit(Object.assign({}, marks), g), glow: g, animate: false }); };
       COURSE_ACT.tap = (sq) => board.o.onSquare(sq);
       hintBtn(() => { miss = Math.max(miss, 1); hinted = true; paint(); say('Here\'s a hint.', '', 'Tap the lit squares.'); });
       say(esc(st.t), esc(st.s), esc(st.do)); cnt(ans.length > 1 ? `Found 0 of ${ans.length}` : ''); paint(); return;
