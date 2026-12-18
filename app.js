@@ -467,10 +467,12 @@ class Board2D {
 const use3d = () => S.settings.three !== false && !!self.CB_3D && CB_3D.ok();
 // the place you picked, or null to let each coach use their own
 const pickedPlace = () => S.settings.place && S.settings.place !== 'auto' && self.CB_3D && CB_3D.PLACES[S.settings.place] ? S.settings.place : null;
-const plName = (id) => { const q = self.CB_3D && CB_3D.PLACES[id]; return q ? (q.name || q.short || q.label) : ''; };
-const plTwo = (id) => { const q = self.CB_3D && CB_3D.PLACES[id]; return q ? `<b class="pn">${esc(q.name || q.short || q.label)}</b><small class="pp">${esc(q.short || q.label)}</small>` : ''; };
+// each place has a plain name (big, on top) and a fun nickname (small, under it)
+const plName = (id) => { const q = self.CB_3D && CB_3D.PLACES[id]; return q ? (q.short || q.label) : ''; };
+const plNick = (id) => { const q = self.CB_3D && CB_3D.PLACES[id]; return q ? (q.name || '') : ''; };
+const plTwo = (id) => { const q = self.CB_3D && CB_3D.PLACES[id]; return q ? `<b class="pn">${esc(plName(id))}</b>${q.name ? `<small class="pp">${esc(q.name)}</small>` : ''}` : ''; };
 const coachPlaceName = (coachId) => { const p = pickedPlace() || (self.CB_3D && CB_3D.COACH_PLACE[coachId]); return p && self.CB_3D ? plName(p) : (COACH[coachId] ? COACH[coachId].place : ''); };
-const placeLabel = (coachId) => { const p = pickedPlace() || (self.CB_3D && CB_3D.COACH_PLACE[coachId]); return p && self.CB_3D ? plName(p) + ' · ' + (CB_3D.PLACES[p].short || CB_3D.PLACES[p].label) : (COACH[coachId] ? COACH[coachId].place : ''); };
+const placeLabel = (coachId) => { const p = pickedPlace() || (self.CB_3D && CB_3D.COACH_PLACE[coachId]); return p && self.CB_3D ? plName(p) + (plNick(p) ? ' · ' + plNick(p) : '') : (COACH[coachId] ? COACH[coachId].place : ''); };
 // how much of a full-screen table the floating bars cover, top and bottom
 const hudOf = (topSel, botSel) => () => { const t = $(topSel), b = $(botSel); return { top: t ? t.getBoundingClientRect().bottom : 0, bottom: b ? innerHeight - b.getBoundingClientRect().top : 0 }; };
 // how much of a full-screen table the panels above and below it cover, worked out from the page itself
@@ -884,7 +886,7 @@ VIEWS.places = () => {
   board.setFen(new Chess().fen(), { animate: false });
   const show = () => {
     const id = order[i], c = owner[id] && COACH[owner[id]];
-    $('#plName').innerHTML = `${esc(plName(id))}<small class="pp">${esc(P[id].short || P[id].label)}</small>`;
+    $('#plName').innerHTML = `${esc(plName(id))}${plNick(id) ? `<small class="pp">${esc(plNick(id))}</small>` : ''}`;
     $('#plSub').textContent = `${i + 1} of ${order.length} · ${c ? c.name + "'s spot" : 'Open to everyone'}`;
     const mine = pickedPlace();
     $('#plPick').textContent = mine === id ? 'You play here now' : mine ? 'You play at: ' + plName(mine) : 'Right now each coach picks their own place';
