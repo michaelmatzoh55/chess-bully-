@@ -167,15 +167,16 @@ function ghostPiece(g, on){
 }
 function mats(){
   if (M) return M;
-  const box = texPair('ivory', 512, 0xd9c6a0, 0xfbf5e6, woodFn(11, 18, 1.4));
-  const ebo = texPair('ebony', 512, 0x0d0806, 0x3e271a, woodFn(23, 22, 1.8));
+  // pieces are plain ivory and ebony, no wood grain: grain on a small piece reads as smears on a phone
+  const solid = (hex) => { const [c, x] = cv(4, 4); x.fillStyle = '#' + hex.toString(16).padStart(6, '0'); x.fillRect(0, 0, 4, 4); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return { map: t, rough: null }; };
+  const box = solid(0xf0dfba), ebo = solid(0x1c130e);
   const maple = texPair('maple', 512, 0xc79a62, 0xf1dcb2, woodFn(31, 30));
   const walnut = texPair('walnutSq', 512, 0x3b2112, 0x87593a, woodFn(47, 30));
   const frame = texPair('frame', 512, 0x24130a, 0x5e3a22, woodFn(53, 40));
   const felt = texPair('felt', 128, 0x0c2a17, 0x1f5a35, feltFn(5), 2);
   M = {
-    w: new T.MeshPhysicalMaterial({ color: 0xffffff, map: box.map, roughnessMap: box.rough, roughness: .55, clearcoat: .9, clearcoatRoughness: .12, envMapIntensity: 1 }),
-    b: new T.MeshPhysicalMaterial({ color: 0xffffff, map: ebo.map, roughnessMap: ebo.rough, roughness: .5, clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: 1.1 }),
+    w: new T.MeshPhysicalMaterial({ color: 0xffffff, map: box.map, roughness: .42, clearcoat: .8, clearcoatRoughness: .1, envMapIntensity: .9 }),
+    b: new T.MeshPhysicalMaterial({ color: 0xffffff, map: ebo.map, roughness: .38, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1.1 }),
     felt: new T.MeshStandardMaterial({ color: 0xffffff, map: felt.map, roughness: 1 }),
     lt: new T.MeshPhysicalMaterial({ color: 0xffffff, map: maple.map, roughnessMap: maple.rough, roughness: .8, clearcoat: .35, clearcoatRoughness: .3 }),
     dk: new T.MeshPhysicalMaterial({ color: 0xffffff, map: walnut.map, roughnessMap: walnut.rough, roughness: .8, clearcoat: .35, clearcoatRoughness: .3 }),
@@ -195,10 +196,10 @@ function mats(){
   // pieces: a dark outline round light pieces, and a soft bright edge on dark pieces so they stand out on dark squares
   M.line = { w: new T.MeshBasicMaterial({ color: 0x2e1a0e, side: T.BackSide }), b: new T.MeshBasicMaterial({ color: 0x07040a, side: T.BackSide }) };
   M.groove = { w: new T.MeshStandardMaterial({ color: 0x24140a, roughness: .6 }), b: new T.MeshStandardMaterial({ color: 0x8a6448, roughness: .45 }) };
-  M.w.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'float cbF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.2);\n\tgl_FragColor.rgb *= mix(1.0, 0.62, cbF);\n#include <tonemapping_fragment>'); };
-  M.w.customProgramCacheKey = () => 'cb-piece-w';
-  M.b.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'float cbR = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);\n\tgl_FragColor.rgb += vec3(0.42, 0.3, 0.2) * cbR;\n#include <tonemapping_fragment>'); };
-  M.b.customProgramCacheKey = () => 'cb-piece-b';
+  M.w.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'float cbLum = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); vec3 cbAlb = diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.001);\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, cbAlb * cbLum, 0.85);\n\tfloat cbF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.2);\n\tgl_FragColor.rgb *= mix(1.0, 0.55, cbF);\n#include <tonemapping_fragment>'); };
+  M.w.customProgramCacheKey = () => 'cb-piece-w2';
+  M.b.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'float cbLum = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); vec3 cbAlb = diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.001);\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, cbAlb * cbLum, 0.6);\n\tfloat cbR = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);\n\tgl_FragColor.rgb += vec3(0.42, 0.3, 0.2) * cbR;\n#include <tonemapping_fragment>'); };
+  M.b.customProgramCacheKey = () => 'cb-piece-b2';
   M.mark = {};
   for (const [k, col, op] of [['last',0xf6d743,.36],['sel',0x5fe08a,.5],['chk',0xff2b2b,.55],['hint',0xb98cff,.55],['goal',0xffd23f,.55],['good',0x3fd06a,.5],['bad',0xff3b3b,.5],['to',0x5fe08a,.3]])
     M.mark[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false });
@@ -298,10 +299,10 @@ function pieceGeos(){
     r: [lathe([...BASE, ...sm([[.222,.235],[.25,.27],[.236,.33],[.222,.46],[.222,.56],[.232,.6]], 6), [.255,.612], ...bead(.27, .63, .018, 6), [.255,.648], ...sm([[.258,.66],[.29,.69],[.302,.72],[.302,.8]], 5), [.29,.808], [.2,.808], [.19,.78], [0,.78]]), null],
     // bishop: a slim stem, a double collar, a tall mitre and a small ball on top
     b: [lathe([...BASE, ...sm([[.222,.235],[.18,.28],[.142,.36],[.116,.48],[.11,.58]], 6), [.13,.596], ...bead(.198, .615, .02, 7), [.16,.636], ...bead(.17, .652, .015, 6), [.12,.668], [.1,.672],
-      ...sm([[.1,.672],[.142,.71],[.17,.77],[.172,.83],[.155,.89],[.12,.95],[.075,.995],[.04,1.02]], 6), [.03,1.03], [.022,1.04], ...bead(.04, 1.05, .01, 4), [0,1.062]]), ball(.045)],
+      ...sm([[.1,.672],[.15,.71],[.192,.77],[.198,.83],[.18,.9],[.14,.96],[.09,1.005],[.05,1.03]], 6), [.036,1.04], [.026,1.05], ...bead(.046, 1.06, .012, 4), [0,1.074]]), ball(.058)],
     // queen: a tall stem, a double collar, a flared cup cut into a pointed coronet with a ball on each point and a dome inside
     q: [crownPoints(lathe([...BASE, ...sm([[.222,.235],[.19,.28],[.155,.36],[.13,.5],[.12,.64],[.122,.7]], 6), [.15,.712], ...bead(.222, .735, .024, 8), [.18,.762], ...bead(.18, .778, .016, 6), [.12,.796],
-      ...sm([[.115,.8],[.13,.85],[.17,.92],[.225,.99],[.262,1.04],[.272,1.09]], 6), [.262,1.1], [.245,1.09], [.215,1.02], [.17,1.0], ...sm([[.17,1.0],[.13,1.04],[.07,1.07],[0,1.08]], 3)], 64), 1.0), null, ball(.07), null],
+      ...sm([[.115,.8],[.13,.85],[.17,.92],[.225,.99],[.262,1.04],[.272,1.09]], 6), [.262,1.1], [.245,1.09], [.215,1.02], [.17,1.0], ...sm([[.17,1.0],[.13,1.04],[.07,1.07],[0,1.08]], 3)], 64), 1.0), null, ball(.078), null],
     // king: the tallest stem, a double collar, a crown band, a domed cap, a collar and a cross on top
     k: [lathe(squeeze([...BASE, ...sm([[.222,.235],[.2,.28],[.162,.37],[.136,.55],[.128,.74],[.13,.79]], 6), [.16,.802], ...bead(.236, .826, .026, 8), [.19,.856], ...bead(.186, .872, .016, 6), [.13,.89],
       ...sm([[.124,.895],[.14,.95],[.19,1.03],[.236,1.09],[.248,1.11]], 6), [.238,1.12], ...sm([[.21,1.125],[.17,1.15],[.105,1.17],[.06,1.18]], 5), [.05,1.185], ...bead(.068, 1.2, .016, 6), [0,1.216]], .939)), null],
@@ -309,17 +310,17 @@ function pieceGeos(){
     felt: new T.CylinderGeometry(.345, .345, .012, 48),
   };
   // the queen: a small ball on each of the eight points of the coronet
-  { const bs = []; for (let i = 0; i < 8; i++){ const a = (i + .5) / 8 * Math.PI * 2, b = ball(.03); b.translate(Math.sin(a) * .268, 1.098 * Y + .022, Math.cos(a) * .268); bs.push(b); } PG.q[1] = mergeGeos(bs); }
+  { const bs = []; for (let i = 0; i < 8; i++){ const a = (i + .5) / 8 * Math.PI * 2, b = ball(.042); b.translate(Math.sin(a) * .27, 1.098 * Y + .03, Math.cos(a) * .27); bs.push(b); } PG.q[1] = mergeGeos(bs); }
   PG.q[3] = ball(.03);
-  // the rook's four battlements, with a notch between each
-  const ms = new T.Shape(), mi = .2, mo = .302, ma = 1.1;
+  // the rook's six battlements, with a notch between each, like a castle wall
+  const ms = new T.Shape(), mi = .2, mo = .302, ma = .7;
   ms.absarc(0, 0, mo, -ma / 2, ma / 2, false); ms.absarc(0, 0, mi, ma / 2, -ma / 2, true); ms.closePath();
-  const rgs = []; for (let i = 0; i < 4; i++){ const rg = new T.ExtrudeGeometry(ms, { depth: .14, bevelEnabled: true, bevelThickness: .01, bevelSize: .008, bevelSegments: 2, curveSegments: 8 }); rg.rotateX(-Math.PI / 2); rg.rotateY(i * Math.PI / 2 + Math.PI / 4); rg.translate(0, .808 * Y, 0); rgs.push(rg); }
+  const rgs = []; for (let i = 0; i < 6; i++){ const rg = new T.ExtrudeGeometry(ms, { depth: .14, bevelEnabled: true, bevelThickness: .01, bevelSize: .008, bevelSegments: 2, curveSegments: 8 }); rg.rotateX(-Math.PI / 2); rg.rotateY(i * Math.PI / 3 + Math.PI / 6); rg.translate(0, .808 * Y, 0); rgs.push(rg); }
   PG.r[1] = mergeGeos(rgs);
   // the king's cross, with arms that flare out at the ends
   const cs = new T.Shape(), V2 = (x, y) => new T.Vector2(x, y);
   cs.moveTo(-.03, 0); cs.lineTo(.03, 0); cs.lineTo(.026, .1); cs.lineTo(.1, .085); cs.lineTo(.1, .165); cs.lineTo(.026, .15); cs.lineTo(.042, .25); cs.lineTo(-.042, .25); cs.lineTo(-.026, .15); cs.lineTo(-.1, .165); cs.lineTo(-.1, .085); cs.lineTo(-.026, .1); cs.closePath();
-  const cg = new T.ExtrudeGeometry(cs, { depth: .045, bevelEnabled: true, bevelThickness: .016, bevelSize: .012, bevelSegments: 2 }); cg.translate(0, 0, -.0225); PG.k[1] = cg;
+  const cg = new T.ExtrudeGeometry(cs, { depth: .045, bevelEnabled: true, bevelThickness: .016, bevelSize: .012, bevelSegments: 2 }); cg.scale(1.12, 1.12, 1); cg.translate(0, 0, -.0225); PG.k[1] = cg;
   // the knight: a thick arched neck, a slimmer head bent forward with a long face, round cheeks, two ears and an open mouth
   const taper = (g, x0, span, lo) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++){ const x = p.getX(i), y = p.getY(i), t = Math.min(1, Math.max(0, (x0 - x) / span)), ear = y > 1.01 ? .7 : 1; p.setZ(i, p.getZ(i) * (lo + (1 - lo) * Math.sqrt(t)) * ear); } };
   const neck = new T.Shape();
@@ -354,7 +355,7 @@ function pieceGeos(){
 }
 // the outline copy of a shape, made once and shared
 function hullOf(geo){ const H = pieceGeos().hull; if (!H.has(geo)){ const u = geo.userData; let src = geo; // a turned shape's outline needs fewer turns than the shape itself
-    if (u.pts){ src = lathe(u.pts, Math.round(u.seg / 2)); if (u.crown) crownPoints(src, u.crown[0], u.crown[1]); } H.set(geo, hullGeo(src, .014)); } return H.get(geo); }
+    if (u.pts){ src = lathe(u.pts, Math.round(u.seg / 2)); if (u.crown) crownPoints(src, u.crown[0], u.crown[1]); } H.set(geo, hullGeo(src, .018)); } return H.get(geo); }
 function makePiece(type, color){
   const g = pieceGeos()[type], m = mats()[color], grp = new T.Group(), mm = mats();
   const add = (geo, x=0, y=0, z=0, mat=m) => { const me = new T.Mesh(geo, mat); me.position.set(x, y, z); me.castShadow = true; me.receiveShadow = true; grp.add(me); return me; };
@@ -363,12 +364,12 @@ function makePiece(type, color){
   line(add(g[0])); const fe = add(pieceGeos().felt, 0, .006, 0, mm.felt); fe.castShadow = false;
   const groove = mm.groove[color];
   if (type === 'r'){ line(add(g[1])); }
-  if (type === 'b'){ const tb = line(add(g[1], 0, 1.062 * Y + .04)); tb.userData.nopick = tb.userData.top = true; // the mitre's slit: a dark cut slanting across the front
-    const cut = add(new T.BoxGeometry(.03, .19, .4), .05, .86 * Y, 0, groove); cut.rotation.z = .6; cut.castShadow = false; cut.userData.nopick = true; }
-  if (type === 'q'){ for (const t of [line(add(g[1])), line(add(g[2], 0, 1.08 * Y + .045)), add(g[3], 0, 1.08 * Y + .13)]) t.userData.nopick = t.userData.top = true; }
+  if (type === 'b'){ const tb = line(add(g[1], 0, 1.074 * Y + .052)); tb.userData.nopick = tb.userData.top = true; // the mitre's slit: a dark cut slanting across the front
+    const cut = add(new T.BoxGeometry(.05, .22, .44), .05, .865 * Y, 0, groove); cut.rotation.z = .62; cut.castShadow = false; cut.userData.nopick = true; }
+  if (type === 'q'){ for (const t of [line(add(g[1])), line(add(g[2], 0, 1.08 * Y + .05)), add(g[3], 0, 1.08 * Y + .145)]) t.userData.nopick = t.userData.top = true; }
   if (type === 'k'){ const tk = line(add(g[1], 0, 1.16 * Y - .012)); tk.userData.nopick = tk.userData.top = true; } // thin tops don't steal taps meant for the piece behind
   if (type === 'n'){ const KN = self.CB3D_KN != null ? self.CB3D_KN : 3.6; const h = add(g[1]); h.rotation.y = KN; line(h); const mn = add(g[2]); mn.rotation.y = KN; line(mn); // the head turned to show its profile: seen from the front a flat horse head reads as a plain post
-    for (const s of [-1, 1]){ const lx = .21, lz = s * .106; const e = add(g[3], lx * Math.cos(KN) + lz * Math.sin(KN), .875 * Y, -lx * Math.sin(KN) + lz * Math.cos(KN), groove); e.scale.set(.85, .65, .5); e.castShadow = false; e.userData.nopick = true;
+    for (const s of [-1, 1]){ const lx = .21, lz = s * .106; const e = add(g[3], lx * Math.cos(KN) + lz * Math.sin(KN), .875 * Y, -lx * Math.sin(KN) + lz * Math.cos(KN), groove); e.scale.set(1.15, .9, .6); e.castShadow = false; e.userData.nopick = true;
       const nz = s * .042, nx = .468; const n = add(g[3], nx * Math.cos(KN) + nz * Math.sin(KN), .665 * Y, -nx * Math.sin(KN) + nz * Math.cos(KN), groove); n.scale.setScalar(.62); n.castShadow = false; n.userData.nopick = true; } }
   grp.userData = { type, color };
   return grp;
@@ -1240,7 +1241,7 @@ class Board3D {
     for (const [sq, p] of Object.entries(this.pos)) if (!keep[sq]) added.push([sq, p]);
     const next = Object.assign({}, keep), now = performance.now();
     // in a lesson the pieces stand a little bigger, so they're easy to see and to tap
-    const PS = this.o.faceClear ? 1.25 : 1.2; for (const g of Object.values(keep)) g.scale.setScalar(PS);
+    const PS = this.o.faceClear ? 1.3 : 1.2; for (const g of Object.values(keep)) g.scale.setScalar(PS);
     for (const [sq, p] of added){
       let i = removed.findIndex(([s, g]) => g.userData.type === p.type && g.userData.color === p.color && last && s === last.from);
       if (i < 0) i = removed.findIndex(([s, g]) => g.userData.type === p.type && g.userData.color === p.color);
