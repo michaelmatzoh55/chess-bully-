@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Chess Bully">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0c0b0a">
-<meta name="claude:search" content="Chess Bully is a chess-learning game where a crew of trash-talking cartoon coaches roast your bad moves and show you better ones. You play the coaches from a park bench up to the big tables, earn respect points, keep a daily streak, drill your own past blunders, learn traps and openings, and play friends live or on one phone. It looks like a bold street-park game app with a green and cream board and hot pink accents. Similar to a chess trainer or chess tutor app.">
+<meta name="claude:search" content="Chess Bully is a chess-learning game where a crew of trash-talking cartoon coaches roast your bad moves and show you better ones. You play the coaches from a park bench up to the big tables, earn points, keep a daily streak, drill your own past blunders, learn traps and openings, and play friends live or on one phone. It looks like a bold street-park game app with a green and cream board and hot pink accents. Similar to a chess trainer or chess tutor app.">
 <meta name="description" content="Think you can beat me? Tap to play Chess Bully.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Chess Bully">
@@ -1124,6 +1124,31 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble{flex:1;min-widt
 /* the gear is drawn at the flame's exact size, with the same shadow, so the two read as a pair */
 .intro #introGear .ic{width:38px;height:38px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
 header.top #gearBtn .ic{width:41px;height:41px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+/* the streak panel: name, streak, points, one puzzle */
+.stk .stkname{margin:0 0 10px;font:800 22px/1.15 Rubik,sans-serif;color:var(--ink);overflow-wrap:anywhere}
+.stk .stkhead{display:flex;align-items:center;gap:12px}
+.stk .stkhead .ic{width:46px;height:46px;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+.stk .stkhead h2{margin:0;font:800 23px/1.1 Rubik,sans-serif;color:var(--ink)}
+.stk .stkhead p{margin:4px 0 0;font:500 14px/1.3 Rubik,sans-serif;color:var(--mute)}
+.stk .stkweek{margin:14px 0 4px}
+.stk .stkweek span{font:700 12px/1 Rubik,sans-serif;color:var(--ink)}
+.stk .stkweek i{height:30px}
+.stk .stkweek span.now i{box-shadow:0 0 0 2px var(--ink) inset}
+.stk .stkweek span.now{font-size:11px}
+.stk .stkpts{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.stk .stkpts .row b{font:800 17px/1.2 Rubik,sans-serif;color:var(--ink)}
+.stk .stkpts .row b.stknum{font-size:26px;color:light-dark(#9a6b00,#ffd23f)}
+.stk .stkpts p{margin:4px 0 0;font:500 14px/1.3 Rubik,sans-serif;color:var(--mute)}
+.stk .stkpz{display:flex;align-items:center;gap:10px;margin:14px 0 12px;padding:12px 12px 12px 16px;border-radius:16px;background:rgba(255,210,63,.1);border:1px solid rgba(214,178,96,.8)}
+.stk .stkpz b{display:block;font:800 16px/1.2 Rubik,sans-serif;color:var(--ink)}
+.stk .stkpz small{display:block;margin-top:3px;font:500 13.5px/1.3 Rubik,sans-serif;color:light-dark(#6b4a00,#ffe9b8)}
+.stk .stkpz .btn{flex:none;min-height:40px;padding:0 16px;border-radius:20px;font:800 15px/1 Rubik,sans-serif;white-space:nowrap}
+.stk .stkpz.ok{background:rgba(63,184,116,.12);border-color:rgba(63,184,116,.7)}
+.stk .stkok{flex:none;font:800 15px/1 Rubik,sans-serif;color:light-dark(#1f7a44,#7be3a4);white-space:nowrap}
+/* a button's default side padding is narrower than the icon, which pushed the gear right: no padding, so it sits dead center like the flame */
+.intro #introGear,header.top #gearBtn{padding:0;display:grid;place-items:center}
+.intro #introGear .ic,header.top #gearBtn .ic{margin:0;display:block}
+body.world .stk .stkpts .row b.stknum{color:#ffd23f}body.world .stk .stkpz small{color:#ffe9b8}body.world .stk .stkok{color:#7be3a4}
 </style>
 </head>
 <body class="intro">
@@ -1132,7 +1157,7 @@ header.top #gearBtn .ic{width:41px;height:41px;filter:drop-shadow(0 1px 2px rgba
   <header class="top">
     <div class="logo">CHESS <b>BULLY</b></div>
     <span class="chip fire circ" id="streakChip" role="button" aria-label="Day streak and today's quests"></span>
-    <span class="chip resp circ" id="respChip" role="button" aria-label="Respect points and scoreboard"></span>
+    <span class="chip resp circ" id="respChip" role="button" aria-label="Points and scoreboard"></span>
     <button class="iconbtn circ" id="gearBtn" aria-label="Settings"></button>
   </header>
   <main id="main"><div class="boot"><div class="bootlogo">CHESS<b>BULLY</b></div><span class="spin"></span></div></main>

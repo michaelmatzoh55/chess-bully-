@@ -91,10 +91,10 @@ function addRespect(n, why){
   rollWeek();
   const before = title();
   const L = ledger(), k = ptsKind(why, n), r0 = S.respect, w0 = S.weekRespect;
-  S.respect = Math.max(0, S.respect + n); S.weekRespect = Math.max(0, Math.min(S.respect, S.weekRespect + n));
+  S.respect = Math.max(0, S.respect + n); S.peak = Math.max(S.peak || 0, S.respect); S.weekRespect = Math.max(0, Math.min(S.respect, S.weekRespect + n));
   L.all[k] = (L.all[k] || 0) + (S.respect - r0); L.wk[k] = (L.wk[k] || 0) + (S.weekRespect - w0);
   save(); paintTop();
-  if (n > 0) toast(`+${n} respect${why ? ' · ' + why : ''}`, 'resp');
+  if (n > 0) toast(`+${n} points${why ? ' · ' + why : ''}`, 'resp');
   const after = title();
   if (after !== before && n > 0) setTimeout(() => { toast(`New title: ${after}`); confetti(); }, 900);
   boardSync();
@@ -350,7 +350,7 @@ function paintTop(){
     const nt = nextTitle(), prevT = [...D.TITLES].reverse().find(x => x[0] <= S.respect);
     $('#flatResp').textContent = S.respect.toLocaleString(); $('#flatTitle').textContent = title();
     $('#flatBar').style.width = (nt ? Math.round((S.respect - prevT[0]) / (nt[0] - prevT[0]) * 100) : 100) + '%';
-    $('#flatNext').textContent = nt ? `${(nt[0] - S.respect).toLocaleString()} respect to ${nt[1]}` : 'Top title. The whole block knows you.';
+    $('#flatNext').textContent = nt ? `${(nt[0] - S.respect).toLocaleString()} points to ${nt[1]}` : 'Top title. The whole block knows you.';
   }
 }
 // the four board looks in Settings; colors here only draw the little sample square
@@ -758,7 +758,7 @@ VIEWS.home = () => {
       <div class="strip pscroll" id="plStrip">${placeCards}</div>
       <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
       
-      ${isNew ? '' : `<div class="extras6 x4 big five"><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button><button class="xb" id="introFix" data-go="rehab" aria-label="Revenge: replay the moves that beat you">${A.icon('revenge')}<span>Revenge</span>${due ? `<em class="bdg">${due}</em>` : ''}</button><button class="xb" id="homeResp" aria-label="Respect points and scoreboard">${A.icon('fistbump')}<span><b>${compactNum(S.respect)}</b> pts</span></button></div>`}
+      ${isNew ? '' : `<div class="extras6 x4 big five"><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button><button class="xb" id="introFix" data-go="rehab" aria-label="Revenge: replay the moves that beat you">${A.icon('revenge')}<span>Revenge</span>${due ? `<em class="bdg">${due}</em>` : ''}</button><button class="xb" id="homeResp" aria-label="Points and scoreboard">${A.icon('fistbump')}<span><b>${compactNum(S.respect)}</b> pts</span></button></div>`}
     </div></section>`;
   BGHUD = hudOf('#introTop', '#introPanel');
   const paint = () => {
@@ -823,21 +823,21 @@ VIEWS.home = () => {
     st.scrollLeft = Math.max(0, x - 12); });
 };
 function todaySheet(){
-  const qs = quests(); const nt = nextTitle(); const prevT = [...D.TITLES].reverse().find(x => x[0] <= S.respect);
-  const pct = nt ? Math.round((S.respect - prevT[0]) / (nt[0] - prevT[0]) * 100) : 100;
-  const today = dayKey(), week = Array.from({length:7}, (_, i) => addDays(today, i-6));
-  sheet(`<div class="row"><div class="grow"><p class="small mute">${esc(S.nick || 'Rookie')}</p><h2>${esc(title())}</h2></div><b>${S.respect.toLocaleString()}</b></div>
-    <div class="bar" style="margin-top:8px"><i style="width:${pct}%"></i></div>
-    <p class="small mute" style="margin-top:6px">${nt ? `${(nt[0]-S.respect).toLocaleString()} respect to ${esc(nt[1])}` : 'Top title. The whole block knows you.'}</p>
-    <button class="setrow dpz${dailyDone() ? ' ok' : ''}" id="tdPuzzle"><div class="grow"><b>Puzzle of the day</b><small>${dailyPick().hard ? 'Mate in 2' : 'Mate in 1'} · ${esc(dailyPick().P.name)}</small></div><span>${dailyDone() ? '✓ Solved' : 'Solve ›'}</span></button>
-    <h3 style="margin-top:16px">Today's hustle</h3>
-    ${qs.map(q => { const p = Math.min(q.need, S.quests.prog[q.id]||0); const ok = p >= q.need; return `<div class="quest"><span class="tick ${ok?'on':''}">${ok?'✓':''}</span><span class="grow">${esc(q.text)}</span><span class="small mute">${p}/${q.need}</span></div>`; }).join('')}
-    <p class="small mute">Finish all three for a 30 respect sweep bonus.</p>
-    <div class="row" style="margin-top:14px"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flamebold')}${(S.streak || 0).toLocaleString()} day${S.streak === 1 ? '' : 's'}</span></div>
-    <div class="week" style="margin-top:10px">${week.map(d => `<span><i class="${S.days.includes(d)?'on':''}"></i>${['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()]}</span>`).join('')}</div>
-    <button class="btn pink full" style="margin-top:8px" id="tdOk">Back to the table</button>`, (el, close) => {
+  // kept simple: your name, your streak, your points, and one puzzle a day that earns points
+  const today = dayKey(), yday = addDays(today, -1), played = S.lastDay === today;
+  const alive = played || S.lastDay === yday, n = alive ? (S.streak || 0) : 0;
+  const week = Array.from({length:7}, (_, i) => addDays(today, i-6));
+  const bonus = 5 * Math.min((played ? n : alive ? n : 0) + 1, 10);
+  const pk = dailyPick(), done = dailyDone(), worth = pk.hard ? 25 : 15;
+  const sub = played ? 'You played today. Come back tomorrow to keep it going.' : n ? 'Play anything today to keep it going.' : 'Play anything today to start one.';
+  sheet(`<div class="stk"><p class="stkname">${esc(S.nick || 'Player')}</p>
+    <div class="stkhead">${A.icon('flamebold')}<div class="grow"><h2>${n ? `${n.toLocaleString()}-day streak` : 'Start a streak'}</h2><p>${sub}</p></div></div>
+    <div class="week stkweek">${week.map((d, i) => `<span class="${i === 6 ? 'now' : ''}"><i class="${S.days.includes(d) ? 'on' : ''}"></i>${i === 6 ? 'Today' : ['S','M','T','W','T','F','S'][new Date(d + 'T12:00').getDay()]}</span>`).join('')}</div>
+    <div class="stkpts"><div class="row"><b class="grow">Your points</b><b class="stknum">${(S.respect || 0).toLocaleString()}</b></div><p>${played ? `Come back tomorrow for a +${bonus} point streak bonus.` : `Play today for a +${bonus} point streak bonus.`}</p></div>
+    <div class="stkpz${done ? ' ok' : ''}"><div class="grow"><b>Today's puzzle</b><small>${done ? `Solved. A new one comes tomorrow.` : `${pk.hard ? 'Checkmate in two moves' : 'Checkmate in one move'} · +${worth} points`}</small></div>${done ? `<span class="stkok" id="tdPuzzle">✓ +${worth}</span>` : `<button class="btn yel sm" id="tdPuzzle">Play</button>`}</div>
+    <button class="btn pink full" id="tdOk">Back to the table</button></div>`, (el, close) => {
       $('#tdOk', el).onclick = close;
-      $('#tdPuzzle', el).onclick = () => { close(); dailyView(); };
+      if (!done) $('#tdPuzzle', el).onclick = () => { close(); dailyView(); };
     });
 }
 function homeFlat(){
@@ -857,12 +857,12 @@ function homeFlat(){
   <div class="card">
     <div class="row"><div class="grow"><p class="small mute">${esc(S.nick || 'Rookie')}</p><h3 id="flatTitle">${esc(title())}</h3></div><b id="flatResp">${S.respect.toLocaleString()}</b></div>
     <div class="bar" style="margin-top:8px"><i id="flatBar" style="width:${pct}%"></i></div>
-    <p class="small mute" id="flatNext" style="margin-top:6px">${nt ? `${(nt[0]-S.respect).toLocaleString()} respect to ${esc(nt[1])}` : 'Top title. The whole block knows you.'}</p>
+    <p class="small mute" id="flatNext" style="margin-top:6px">${nt ? `${(nt[0]-S.respect).toLocaleString()} points to ${esc(nt[1])}` : 'Top title. The whole block knows you.'}</p>
   </div>
   <div class="card">
-    <div class="row"><h3 class="grow">Today's hustle</h3><span class="tag">${done}/3</span></div>
+    <div class="row"><h3 class="grow">Today's goals</h3><span class="tag">${done}/3</span></div>
     ${qs.map(q => { const p = Math.min(q.need, S.quests.prog[q.id]||0); const ok = p >= q.need; return `<div class="quest"><span class="tick ${ok?'on':''}">${ok?'✓':''}</span><span class="grow">${esc(q.text)}</span><span class="small mute">${p}/${q.need}</span></div>`; }).join('')}
-    <p class="small mute" style="margin-top:6px">Finish all three for a 30 respect sweep bonus.</p>
+    <p class="small mute" style="margin-top:6px">Finish all three for 30 bonus points.</p>
   </div>
   <div class="grid2">
     <button class="tile" data-go="trap"><span class="small mute">Trap of the day</span><span class="big">${esc(trapToday().name)}</span><span class="small">${S.traps[today] ? 'Cracked today' : 'Learn it in a minute'}</span></button>
@@ -938,7 +938,7 @@ function pregame(id, again){
     <div class="bubble" style="margin:14px 0 14px 8px">${esc(memory)}</div>
     <p class="small mute">Play as</p><div class="seg" id="colSeg"><button aria-pressed="true" data-v="w">White</button><button aria-pressed="false" data-v="b">Black</button><button aria-pressed="false" data-v="r">Random</button></div>
     ${c.play.clock ? '<p class="small"><b>Blitz:</b> you get 5 minutes plus 3 seconds a move. He moves instantly.</p>' : ''}
-    <p class="small mute">Win: +${c.reward} respect${S.streak > 1 ? ` · ${S.streak}-day streak bonus` : ''}</p>
+    <p class="small mute">Win: +${c.reward} points${S.streak > 1 ? ` · ${S.streak}-day streak bonus` : ''}</p>
     <button class="btn pink full" id="goBtn" style="margin-top:10px">Let's go</button>`, (el, close) => {
       speak(c, memory);
       $$('#colSeg button', el).forEach(b => b.onclick = () => { color = b.dataset.v; $$('#colSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
@@ -1197,7 +1197,6 @@ function coachGame(id, userColor, opt = {}){
     questProgress('game');
     save();
     addRespect(earn, res === 'w' ? 'win' : res === 'd' ? 'draw' : 'effort');
-    if (res === 'w'){ addCardPts(WIN_PTS); setTimeout(() => toast(`+${WIN_PTS} card points`), 1300); }
     (res === 'w' ? SND.win : SND.lose)();
     if (res === 'w') confetti();
     const line = pick(res === 'w' ? c.lose : res === 'd' ? c.draw : c.win);
@@ -1313,7 +1312,7 @@ VIEWS.train = () => {
     <div class="lpath">${near.map(step).join('')}</div>
     <button class="btn ghost full" id="tSchoolAll">See all ${L.length} lessons</button></div>
   <h3 class="lsec">Today</h3>
-  <div class="card ltoday"><div class="ltrow"><span class="lico">${A.icon('trophy')}</span><div class="grow"><p class="lkick">Trap of the day</p><h3>${esc(t.name)}</h3><p class="small">${S.traps[dayKey()] ? 'Cracked today. Replay it any time.' : 'Watch it, then spring it yourself. +25 respect.'}</p></div></div>
+  <div class="card ltoday"><div class="ltrow"><span class="lico">${A.icon('trophy')}</span><div class="grow"><p class="lkick">Trap of the day</p><h3>${esc(t.name)}</h3><p class="small">${S.traps[dayKey()] ? 'Cracked today. Replay it any time.' : 'Watch it, then spring it yourself. +25 points.'}</p></div></div>
   <button class="btn yel full" data-go="trap">${S.traps[dayKey()] ? 'Replay the trap' : 'Learn the trap'}</button></div>
   <h3 class="lsec">Practice</h3>
   <div class="grid2">
@@ -1972,7 +1971,7 @@ function courseDone(id){
   const earn = (firstWin ? c.reward : 5) + rungBeaten(id);
   save(); markActive(); addRespect(earn, 'lesson'); confetti(); SND.win();
   const nx = D.COACHES[D.COACHES.indexOf(c) + 1], fact = pick(D.FACTS);
-  main.innerHTML = backHead(`Lesson ${c.rung}: ${c.name}`, 'coaches') + `<div class="card center lessondone">${av(id, 'happy', 'lg')}<h2>Lesson ${c.rung} done!</h2><p>${esc(pick(c.win))}</p><p class="small"><b class="cst">${got} of ${max} stars</b></p><p class="small mute">+${Math.round(earn)} respect</p></div>
+  main.innerHTML = backHead(`Lesson ${c.rung}: ${c.name}`, 'coaches') + `<div class="card center lessondone">${av(id, 'happy', 'lg')}<h2>Lesson ${c.rung} done!</h2><p>${esc(pick(c.win))}</p><p class="small"><b class="cst">${got} of ${max} stars</b></p><p class="small mute">+${Math.round(earn)} points</p></div>
     <div class="card factcard"><p class="small mute">Fun fact</p><h3>${esc(fact.t)}</h3><p class="small">${esc(fact.s)}</p></div>
     <button class="btn pink full" id="ldPlay">Play ${esc(c.name.split(' ').pop())} now: real game, tips as you go</button>
     <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="ldBack">${use3d() ? 'Home' : 'All rivals'}</button>${nx ? `<button class="btn ghost grow" id="ldNext">${nx.lesson && !nx.boss ? 'Next lesson: ' + esc(nx.name) : 'Next: ' + esc(nx.name)}</button>` : ''}</div>`;
@@ -1997,26 +1996,30 @@ function readFact(fid){ S.facts = S.facts || {}; if (S.facts[fid]) return false;
 const CARD_COST = 100, STORY_PTS = 20, WIN_PTS = 10;
 const CARDS = { india: 'Born in India', shahmat: 'Checkmate', queen: 'The Queen', lewis: 'The Lewis Chessmen', shannon: 'More Games Than Atoms', steinitz: 'Wilhelm Steinitz', morphy: 'Paul Morphy', capa: 'José Capablanca', menchik: 'Vera Menchik', turing: 'Alan Turing', boom: 'The Chess Boom', blind: 'Blindfold Chess', touch: 'Touch-Move', stalemate: 'Stalemate' };
 const CARD_IDS = () => D.FACTS.map(f => f.id).filter(id => CARDS[id]);
-const cardPts = () => S.cardPts || 0;
+// one kind of points: the same points you earn everywhere open a new Legend card every 100, and nothing is spent
+const peakPts = () => Math.max(S.peak || 0, S.respect || 0);
+const cardPts = () => S.respect || 0;
 const ownCard = (id) => !!(S.cards && S.cards[id]);
-function addCardPts(n){ S.cardPts = Math.max(0, cardPts() + n); save(); }
-function getCard(id){ if (!CARDS[id] || ownCard(id) || cardPts() < CARD_COST) return false; S.cards = S.cards || {}; S.cards[id] = 1; S.cardPts = cardPts() - CARD_COST; save(); SND.win && SND.win(); confetti(); return true; }
-const ptsBar = (n) => `<div class="pbar"><i style="width:${Math.max(3, Math.min(100, n / CARD_COST * 100))}%"></i></div>`;
+const cardsOpen = () => Math.max(0, Math.floor(peakPts() / CARD_COST) - CARD_IDS().filter(ownCard).length);
+const toNextCard = () => CARD_COST - peakPts() % CARD_COST;
+function getCard(id){ if (!CARDS[id] || ownCard(id) || cardsOpen() < 1) return false; S.cards = S.cards || {}; S.cards[id] = 1; save(); SND.win && SND.win(); confetti(); return true; }
+const ptsBar = () => `<div class="pbar"><i style="width:${cardsOpen() ? 100 : Math.max(3, Math.round(100 * (CARD_COST - toNextCard()) / CARD_COST))}%"></i></div>`;
+const cardNote = () => { const n = cardsOpen(); return n ? `You can open ${n === 1 ? 'a card' : n + ' cards'} now` : `${toNextCard()} more points for your next card`; };
 let STORY_AT = 0;
 function factsView(i){
   S.facts = S.facts || {};
   if (i == null){ i = D.FACTS.findIndex(f => !S.facts[f.id]); if (i < 0) i = STORY_AT || 0; }
   STORY_AT = i;
   const f = D.FACTS[i], fresh = readFact(f.id), N = D.FACTS.length;
-  if (fresh){ addRespect(5, 'story'); addCardPts(STORY_PTS); }
+  if (fresh) addRespect(STORY_PTS, 'story');
   const owned = CARD_IDS().filter(ownCard).length, pts = cardPts(), has = !!CARDS[f.id];
   const reward = () => {
     const hd = `<div class="hd"><span>${fresh ? 'You finished the story' : 'You read this story'}</span>${fresh ? `<i class="chip gold">+${STORY_PTS} points</i>` : ''}</div>`;
     if (!has) return `<div class="sbrew">${hd}<p class="hint">This story has no card, but every story you finish earns points. You have ${pts} points.</p></div>`;
     const mine = ownCard(f.id);
     return `<div class="sbrew">${hd}<div class="crow"><img src="stories/${f.id}.jpg" alt="" class="${mine ? '' : 'locked'}"><div class="grow"><p class="cn">${esc(CARDS[f.id])} card</p>` +
-      (mine ? `<p class="cp">It's in your album</p>` : `<p class="cp">You have ${Math.min(pts, CARD_COST)} of ${CARD_COST} points</p>${ptsBar(pts)}<p class="hint">${pts >= CARD_COST ? 'You have enough to get it' : 'Win games to earn the rest'}</p>`) +
-      `</div></div>${!mine && pts >= CARD_COST ? `<button class="btn pink" id="sbGet">Get this card for ${CARD_COST} points</button>` : ''}</div>`;
+      (mine ? `<p class="cp">It's in your album</p>` : `<p class="cp">A new card opens every ${CARD_COST} points</p>${ptsBar()}<p class="hint">${cardNote()}</p>`) +
+      `</div></div>${!mine && cardsOpen() ? `<button class="btn pink" id="sbGet">Open this card</button>` : ''}</div>`;
   };
   main.innerHTML = backHead('Stories', 'train', `<button class="btn ghost sm" id="myCards">My cards ${owned}/${CARD_IDS().length}</button>`) +
     `<article class="sbook" id="sbook"><img class="sbart" src="stories/${f.id}.jpg" alt=""><p class="sbkick">Chapter ${i + 1} · ${esc(f.tag)}</p><h2 class="sbtitle">${esc(f.t)}</h2><p class="sbtext">${esc(f.s)}</p><p class="sbend">The end</p>${reward()}<p class="sbnum">page ${i + 1} of ${N}</p></article>
@@ -2038,10 +2041,10 @@ function factsView(i){
 function cardsView(){
   const ids = CARD_IDS(), owned = ids.filter(ownCard).length, pts = cardPts();
   main.innerHTML = backHead('My cards', 'train', `<span class="cnt">${owned} of ${ids.length}</span>`) +
-    `<p class="small cardsub">Finish stories and win games to earn points. Every card can be earned for free.</p>
-    <div class="ptsbox"><div class="r"><span>Your points</span><b>${pts}</b></div>${ptsBar(pts)}<p class="small mute" style="margin:6px 0 0">${pts >= CARD_COST ? 'You can get a card now' : `${CARD_COST - pts} more points for your next card`}</p></div>
+    `<p class="small cardsub">Every ${CARD_COST} points you earn opens a new card. Your points are never spent.</p>
+    <div class="ptsbox"><div class="r"><span>Your points</span><b>${pts.toLocaleString()}</b></div>${ptsBar()}<p class="small mute" style="margin:6px 0 0">${cardNote()}</p></div>
     <div class="cgrid">${ids.map(id => { const mine = ownCard(id);
-      return `<div class="lcard${mine ? ' own' : ''}" data-c="${id}" role="button" tabindex="0"><img src="stories/${id}.jpg" alt="" loading="lazy">${mine ? '<i class="earned">Earned</i>' : ''}<span class="nm">${esc(CARDS[id])}</span>${mine ? '' : `<button class="get${pts >= CARD_COST ? ' ok' : ''}" data-get="${id}"${pts >= CARD_COST ? '' : ' disabled'}>${pts >= CARD_COST ? 'Get for ' + CARD_COST + ' points' : CARD_COST + ' points'}</button>`}</div>`; }).join('')}</div>
+      return `<div class="lcard${mine ? ' own' : ''}" data-c="${id}" role="button" tabindex="0"><img src="stories/${id}.jpg" alt="" loading="lazy">${mine ? '<i class="earned">Earned</i>' : ''}<span class="nm">${esc(CARDS[id])}</span>${mine ? '' : `<button class="get${cardsOpen() ? ' ok' : ''}" data-get="${id}"${cardsOpen() ? '' : ' disabled'}>${cardsOpen() ? 'Open' : 'Locked'}</button>`}</div>`; }).join('')}</div>
     <div class="card soon"><b>Coming with the App Store version</b><p class="small mute" style="margin:4px 0 0">One purchase to unlock every card at once.</p></div>`;
   $('#backBtn').onclick = () => factsView(STORY_AT);
   $$('[data-c]').forEach(el => el.onclick = (e) => { if (e.target.closest('[data-get]')) return; const k = D.FACTS.findIndex(x => x.id === el.dataset.c); if (k >= 0){ factsView(k); scrollTo && scrollTo(0, 0); } });
@@ -2064,7 +2067,7 @@ function dailyView(pk = dailyPick()){
   bindBack('home');
   const say = (mood, html) => { $('#cbar').innerHTML = av('bully', mood) + `<div class="bubble">${html}</div>`; };
   const intro = () => say('talk', `<b>${esc(P.name)}.</b> ${side === 'w' ? 'White' : 'Black'} to move. Checkmate in ${hard ? 'two moves. I get one move in between.' : 'one move.'}`);
-  dailyDone() ? say('smug', `<span class="cls best">Solved</span><b>You already got today's. Run it back if you want, no extra respect.</b>`) : intro();
+  dailyDone() ? say('smug', `<span class="cls best">Solved</span><b>You already got today's. Run it back if you want, no extra points.</b>`) : intro();
   const board = new Board($('#bw'), { coach: 'bully', orient: side, movable: () => (busy || solved) ? null : side, dests: destsFn(() => ch), onMove: DAILY_MOVE = (f, t, p) => {
     if (busy || solved) return;
     let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
@@ -2831,7 +2834,7 @@ function tourView(){
   }
   if (T.champ){
     const c = tourP(T, T.champ), me = T.champ === Tr.tid;
-    main.innerHTML = backHead('Tournament', 'versus') + `<div class="card tcrown"><div class="winpic"><i class="wincrown">${WIN_CROWN}</i>${tourPic(T, T.champ)}</div><h1>${me ? 'You' : esc(c.nick)}</h1><p class="tchamp">${me ? 'are the champion. +50 respect.' : 'is the champion'}</p></div>
+    main.innerHTML = backHead('Tournament', 'versus') + `<div class="card tcrown"><div class="winpic"><i class="wincrown">${WIN_CROWN}</i>${tourPic(T, T.champ)}</div><h1>${me ? 'You' : esc(c.nick)}</h1><p class="tchamp">${me ? 'are the champion. +50 points.' : 'is the champion'}</p></div>
       ${tourBracket(T, Tr)}<button class="btn pink full" id="tNew" style="margin-top:12px">Run another bracket</button><button class="btn ghost full" id="tDone" style="margin-top:8px">Done</button>`;
     bindBack('versus');
     $('#tNew').onclick = () => { tourLeave(); tourneySetup(); };
