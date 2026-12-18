@@ -208,11 +208,11 @@ function mats(){
   M.arrow = {};
   // arrows are drawn over the pieces (no depth test) with a dark edge, so a piece standing on the path never hides them
   M.arrowSq = {};
-  for (const [k, col] of [['best',0x22d36a],['hint',0xff8a00],['bad',0xff2b3b],['you',0x3fb6ff]]){
-    M.arrow[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .97, depthWrite: false, depthTest: false, side: T.DoubleSide });
-    M.arrowSq[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .5, depthWrite: false });
+  for (const [k, col] of [['best',0x22d36a],['hint',0xff8a00],['bad',0xff2b3b],['you',0xff8a00]]){
+    M.arrow[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .97, depthWrite: false, depthTest: false, side: T.DoubleSide, toneMapped: false });
+    M.arrowSq[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .5, depthWrite: false, toneMapped: false });
   }
-  M.arrowEdge = new T.MeshBasicMaterial({ color: 0x14101c, transparent: true, opacity: .75, depthWrite: false, depthTest: false, side: T.DoubleSide });
+  M.arrowEdge = new T.MeshBasicMaterial({ color: 0x14101c, transparent: true, opacity: .75, depthWrite: false, depthTest: false, side: T.DoubleSide, toneMapped: false });
   applyStyle(STYLE);
   return M;
 }
@@ -744,7 +744,7 @@ function stepRival(p, t, dt){
 }
 
 /* ---------------- the shared world ---------------- */
-const PLAY_PHI = .98, SIT_PHI = self.CB3D_SIT || .72, BACK_PHI = .9, BACK_SPIN = .045;
+const PLAY_PHI = .98, SIT_PHI = self.CB3D_SIT || .72, BACK_PHI = self.CB3D_BACK || 1.36, BACK_SPIN = .045;
 // the camera never looks flatter than this at a game table, so every pawn on your second row stays readable over the pieces behind it
 const MAX_PHI = self.CB3D_MAXPHI || .74;
 const FITS = new Map();
@@ -950,7 +950,7 @@ class Board3D {
     w.side = this.o.orient === 'w' ? 0 : Math.PI;
     const place = this.o.venue || COACH_PLACE[this.o.coach] || 'park';
     if (w.rival){ w.scene.remove(w.rival); w.rival = null; }
-    if (this.o.coach && !this.o.preview && !this.o.backdrop && LOOK[this.o.coach]){ w.rival = makeRival(this.o.coach); w.scene.add(w.rival); }
+    if (this.o.coach && !this.o.preview && !this.o.backdrop && !this.o.faceClear && LOOK[this.o.coach]){ w.rival = makeRival(this.o.coach); w.scene.add(w.rival); }
     setPlace(place); applySide(w.side); Sound.start(PLACES[place].sound);
     w.glyph.material = mats().glyph[this.o.orient];
     w.view = { theta: this.o.backdrop ? w.view.theta : w.side, phi: this.homePhi(), zoom: this.o.backdrop ? 1.06 : 1 };
@@ -979,7 +979,7 @@ class Board3D {
     // a tall phone screen gets a wider lens, so you're close to the board instead of watching it from across the room
     w.cam.fov = (this.o.immersive || this.o.backdrop) && w.cam.aspect < .9 ? 60 : 46; w.cam.updateProjectionMatrix();
     this.readHud(); this.fit = null; this.placeCamera();
-    if (this.o.hud && !this.hudLater){ this.hudLater = true; setTimeout(() => { this.hudLater = false; const before = JSON.stringify(this.insets); this.readHud(); if (JSON.stringify(this.insets) !== before){ this.fit = null; this.placeCamera(); } }, 120); }
+    if (this.o.hud && !this.hudLater){ this.hudLater = true; setTimeout(() => { this.hudLater = false; if (!this.isActive()) return; const before = JSON.stringify(this.insets); this.readHud(); if (JSON.stringify(this.insets) !== before){ this.fit = null; this.placeCamera(); } }, 120); }
   }
   // Sits you at the table the way a player sits: eyes over the board, looking a little up so the place shows above it.
   placeCamera(){
@@ -990,6 +990,15 @@ class Board3D {
     const corners = [[-4.6, 0, -4.6], [4.6, 0, -4.6], [-4.6, 0, 4.6], [4.6, 0, 4.6], ...far].map(p => new T.Vector3(...p));
     const aim = (rad, lift) => { c.position.copy(pos(rad)); c.lookAt(target); c.rotateX(lift); c.updateMatrixWorld(); };
     const imm = this.o.immersive || this.o.backdrop;
+    // behind the home screen: eyes level with the table, so the place's skyline shows in the gap between the logo
+    // and the panel, instead of a close-up of the ground seen from high above
+    if (this.o.backdrop){
+      const Hpx = this.host.getBoundingClientRect().height || 600, ins = Object.assign({ top: 0, bottom: 0 }, this.insets);
+      const gt = Math.min(ins.top, Hpx * .5), gb = Math.max(gt + 60, Hpx - ins.bottom), want = gt + (gb - gt) * .62, ny = 1 - 2 * want / Hpx;
+      v.phi = BACK_PHI; const lift = (Math.PI / 2 - v.phi) - Math.atan(ny * Math.tan(c.fov * Math.PI / 360));
+      this.fit = { rad: 12.5, lift }; aim(this.fit.rad * v.zoom, lift);
+      W.camParams = { rad: this.fit.rad * v.zoom, theta: v.theta, phi: v.phi, lift, fov: c.fov }; return;
+    }
     if (!this.fit){
       // the same screen, panels and coach always get the same camera, so Safari's bar sliding in and out costs nothing
       const Hpx = this.host.getBoundingClientRect().height || 600, ins = Object.assign({ top: 0, bottom: 0 }, this.insets);
@@ -1005,7 +1014,7 @@ class Board3D {
       const low = this.o.preview ? -.6 : imm ? Math.min(.2, -1 + 2 * (ins.bottom + 10) / Hpx) : -.95;
       const topMax = imm ? Math.max(low + .3, 1 - 2 * (ins.top + 10) / Hpx) : .9;
       const tryRad = (rad, head) => {
-        let lo = 0, hi = c.fov * Math.PI / 360;
+        let lo = imm ? -.3 : 0, hi = c.fov * Math.PI / 360;
         for (let i = 0; i < 18; i++){ const mid = (lo + hi) / 2; aim(rad, mid); const minY = Math.min(...corners.map(p => p.clone().project(c).y)); if (minY >= low) lo = mid; else hi = mid; }
         aim(rad, lo);
         const ps = corners.map(p => p.clone().project(c));
@@ -1029,6 +1038,7 @@ class Board3D {
         for (const ph of [.6, .64, .68, .72, .76, .8, .84, .88, .9, .92, .94, .96].filter(x => x <= MAX_PHI)){ v.phi = ph; const a = search(null), f = a && search(head); if (f && f.rad <= a.rad * 1.02){ this.fit = f; break; } }
         if (!this.fit) v.phi = this.homePhi();
       }
+      if (!this.fit && this.o.faceClear && !self.CB3D_PHI) v.phi = self.CB3D_LESSON || .5;
       let found = this.fit || search(null);
       // otherwise the coach across the table keeps their face clear of the note at the top: the whole head if the
       // board only shrinks a little for it, else at least the eyes
@@ -1043,6 +1053,14 @@ class Board3D {
         // the board stays big and readable first: the coach's face only wins if it costs the board a little
         if (best && best.rad <= found.rad * (self.CB3D_HEADK || 1.12)){ v.phi = bestPh; found = best; } else v.phi = ph0;
       }
+      // a coach whose face would sit under the top panel or above the screen is only a headless body: leave them out,
+      // and look down more steeply instead, so every piece reads (their picture is in the bar at the top)
+      if (found && imm && hp && !self.CB3D_PHI && !this.o.faceClear){
+        w.rival.updateMatrixWorld(true); aim(found.rad, found.lift);
+        const face = hp.localToWorld(new T.Vector3(0, 0, 0)).project(c).y, show = face < topMax - .02 && face > low;
+        w.rival.visible = show;
+        if (!show){ v.phi = self.CB3D_NOFACE || .58; found = search(null) || found; }
+      } else if (w.rival) w.rival.visible = true;
       this.fit = found || { rad: 30, lift: .2 };
       if (hp){ aim(this.fit.rad, this.fit.lift); this._headY = hp.localToWorld(new T.Vector3(0, .12, 0)).project(c).y; this._topMax = topMax; }
       if (FITS.size > 60) FITS.clear();
@@ -1050,6 +1068,9 @@ class Board3D {
     }
     aim(this.fit.rad * v.zoom, this.fit.lift);
     W.camParams = { rad: this.fit.rad * v.zoom, theta: v.theta, phi: v.phi, lift: this.fit.lift, fov: c.fov };
+    // in a lesson the far ground past the table is a soft photo seen from above: fade it out so the table and board stay crisp
+    if (this.o.faceClear && this.host && this.host.style){ const Hh = this.host.getBoundingClientRect().height || 600, far = new T.Vector3(-Math.sin(W.side) * 8.2, -.3, -Math.cos(W.side) * 8.2).project(c);
+      this.host.style.setProperty('--tf', Math.max(0, Math.round((1 - far.y) / 2 * Hh)) + 'px'); this.host.classList.add('fade'); }
   }
   bindInput(cvs){
     const pts = new Map(); let start = null, pinch0 = 0, zoom0 = 1, moved = false, at = null;
@@ -1199,7 +1220,7 @@ class Board3D {
   // the rival across the table pulls a face to match what they say
   mood(m, ms){ const r = this.isActive() && W.rival && W.rival.userData.rival; if (!r) return; setRivalMood(r, m || 'idle'); r.until = m && m !== 'idle' ? performance.now() + (ms || 1500) : 0; }
   frame(t){
-    if (this.o.hud && this.fit && !this.flying && W.rival && t - (this._hudT || 0) > 250){
+    if (this.o.hud && this.fit && !this.flying && (W.rival || this.o.faceClear) && t - (this._hudT || 0) > 250){
       this._hudT = t; const was = this.insets ? this.insets.top : 0, wasB = this.insets ? this.insets.bottom : 0; this.readHud(); const now = this.insets.top, nowB = this.insets.bottom;
       if (now > was + 3 || now < was - 48 || nowB > wasB + 3 || nowB < wasB - 48){
         const a = { rad: this.fit.rad, lift: this.fit.lift, phi: W.view.phi }; this.fit = null; this.placeCamera();

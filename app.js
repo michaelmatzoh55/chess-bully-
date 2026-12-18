@@ -303,11 +303,11 @@ const SND = {
 function nudge(msg){ document.querySelectorAll('.toast.nudge').forEach(t => t.remove()); toast(msg, 'nudge'); }
 // a small dark-and-gold note that points at the thing you tapped (a locked rival, a locked league), then fades away.
 // It sits just below the button, or above it when there's no room below, and never covers the logo.
-function tip(el, msg){
+function tip(el, msg, ic = 'lock'){
   $$('.tip').forEach(t => t.remove());
   if (!el || !el.getBoundingClientRect){ toast(msg); return; }
   const r = el.getBoundingClientRect(), t = document.createElement('div'); t.className = 'tip';
-  t.innerHTML = `${A.icon('lock')}<span>${esc(msg)}</span>`; document.body.appendChild(t);
+  t.innerHTML = `${ic ? A.icon(ic) : ''}<span>${esc(msg)}</span>`; document.body.appendChild(t);
   const vw = innerWidth || 402, vh = innerHeight || 874, w = Math.min(t.offsetWidth || 240, vw - 20), h = t.offsetHeight || 40;
   const below = r.bottom + 10 + h < vh - 90; const top = below ? r.bottom + 10 : r.top - h - 10;
   const cx = r.left + r.width / 2, left = Math.max(10, Math.min(vw - 10 - w, cx - w / 2));
@@ -419,7 +419,7 @@ class Board2D {
   }
   drawArrows(){
     // big bright arrows with a dark edge, drawn over the pieces, and the start and end squares lit in the same color
-    const cols = { best:'#22d36a', hint:'#ff8a00', bad:'#ff2b3b', you:'#3fb6ff' };
+    const cols = { best:'#22d36a', hint:'#ff8a00', bad:'#ff2b3b', you:'#ff8a00' };
     let h = '';
     for (const a of this.arrowList || []){
       const c = cols[a.kind] || cols.hint;
@@ -754,7 +754,7 @@ VIEWS.home = () => {
     <div class="introPanel" id="introPanel">
       ${isNew ? `<div class="step"><span class="num">1</span>How good are you?</div>` : needsStart ? `<div class="step"><span class="num">1</span>Pick your league</div>` : `<div class="step lgstep"><span class="num">1</span><div class="lgseg" id="lgSeg">${lgTabs()}</div></div>`}
       <div class="strip${isNew || needsStart ? ' grid6' : ' grid5'}" id="lvlStrip">${isNew ? levelCards : needsStart ? startCards : rungCards(lg)}</div>
-      <div class="step"><span class="num">2</span>Pick where you wanna be</div>
+      <div class="step"><span class="num">2</span>Pick where you wanna be<em class="swipe">Swipe for more ›</em></div>
       <div class="strip pscroll" id="plStrip">${placeCards}</div>
       <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
       
@@ -768,9 +768,9 @@ VIEWS.home = () => {
     // a row you can swipe: the coach's own spot first, then every other place, then the full list
     $$('#plStrip .plc[data-p]').forEach(b => { if (b.dataset.p !== 'auto') b.hidden = b.dataset.p === own; b.setAttribute('aria-pressed', pk === b.dataset.p); });
     $('#autoImg').src = `places/${own}.jpg`; $('#autoName').innerHTML = plTwo(own);
-    if (needsStart){ $$('#lvlStrip [data-start]').forEach(b => b.setAttribute('aria-pressed', b.dataset.start === startPick)); $('#sitBtn').textContent = startPick ? `Start in the ${LEAGUE[startPick].name}` : 'Pick a league'; $('#sitBtn').disabled = !startPick; }
+    if (needsStart){ $$('#lvlStrip [data-start]').forEach(b => b.setAttribute('aria-pressed', b.dataset.start === startPick)); $('#sitBtn').textContent = startPick ? `Start in the ${LEAGUE[startPick].name}` : 'Pick a league'; $('#sitBtn').disabled = false; }
     else if (!isNew){ $("#quote").textContent = COACH[coach].tag || pick(COACH[coach].intro); $('#sitBtn').textContent = isTutor(coach) ? `Sit down with ${shortName(COACH[coach])}` : `Play ${COACH[coach].name}`; if ($('#colSeg')) $('#colSeg').hidden = isTutor(coach); }
-    else { $('#sitBtn').textContent = level === 'new' ? 'Start lesson one' : 'Sit down'; $('#sitBtn').disabled = !level; }
+    else { $('#sitBtn').textContent = level === 'new' ? 'Start lesson one' : 'Sit down'; $('#sitBtn').disabled = false; }
     backdrop(place());
   };
   const bindRungs = () => $$('#lvlStrip .cc').forEach(b => b.onclick = () => {
@@ -799,9 +799,9 @@ VIEWS.home = () => {
   $('#introGear').onclick = () => settingsSheet();
   bindGo();
   $('#sitBtn').onclick = () => {
-    if (needsStart){ if (!startPick) return; coach = startAt(D.COACHES.indexOf(COACH[LEAGUE[startPick].ids[0]])); INTRO.coach = coach; INTRO_LG.id = startPick; }
+    if (needsStart){ if (!startPick){ tip($('#lvlStrip'), 'Pick a league first', ''); $('#lvlStrip').classList.remove('nudge'); void $('#lvlStrip').offsetWidth; $('#lvlStrip').classList.add('nudge'); return; } coach = startAt(D.COACHES.indexOf(COACH[LEAGUE[startPick].ids[0]])); INTRO.coach = coach; INTRO_LG.id = startPick; }
     if (isNew){
-      if (!level) return;
+      if (!level){ tip($('#lvlStrip'), 'Pick how good you are first', ''); $('#lvlStrip').classList.remove('nudge'); void $('#lvlStrip').offsetWidth; $('#lvlStrip').classList.add('nudge'); return; }
       S.level = level;
       coach = startLadder(level); INTRO.coach = coach; INTRO_LG.id = COACH[coach].league;
       if (level === 'club' || level === 'pro' || level === 'master'){ S.settings.radar = false; S.settings.pause = false; }

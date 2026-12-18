@@ -466,7 +466,7 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3){position:relative}
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3)>.row:first-child{position:absolute;top:calc(12px + var(--safe-t));left:15px;margin:0;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:3}
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3)>.row:first-child h3{display:none}
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3)>.row:first-child .iconbtn{width:34px;height:34px;border-radius:50%;background:rgba(29,26,23,.08);color:#1d1a17}
-body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .avw{display:none}
+
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar{margin-top:0}
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{display:block;padding-left:40px;min-height:30px;line-height:30px}
 /* v50 home: more air. Smaller logo, no step numbers, no 0/5 until you've started, one-line start button, counts as badges */
@@ -638,7 +638,7 @@ body.imm .taphint{display:none!important}
 /* v75: in a lesson the coach's note is a speech bubble popping up from the coach, with a tail pointing down at them */
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar{margin-bottom:14px}
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble{border-radius:24px;padding:11px 40px 12px 16px;overflow:visible;transform-origin:50% 100%}
-body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble::after{content:"";position:absolute;left:50%;bottom:-13px;margin-left:-13px;border-style:solid;border-width:14px 13px 0;border-color:rgba(250,246,238,.97) transparent transparent;filter:drop-shadow(0 3px 2px rgba(0,0,0,.18))}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble::after{content:"";position:absolute;left:-11px;top:20px;border-style:solid;border-width:9px 12px 9px 0;border-color:transparent rgba(250,246,238,.97) transparent transparent;filter:drop-shadow(0 3px 2px rgba(0,0,0,.18))}
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble.pop{animation:bubpop .34s cubic-bezier(.2,1.5,.4,1)}
 @keyframes bubpop{0%{transform:scale(.82);opacity:.2}100%{transform:scale(1);opacity:1}}
 body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .bubble .tipline{background:none;border:0;padding:0;margin-top:5px;font:700 16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;color:#1d1a17}
@@ -1102,6 +1102,25 @@ header.top #gearBtn .ic{width:39px;height:39px;filter:drop-shadow(0 1px 2px rgba
 body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar{display:flex;align-items:center;gap:8px}
 body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .avw{display:block;width:42px;height:42px;flex:none;box-shadow:0 0 0 2px rgba(255,200,90,.8),0 3px 8px rgba(0,0,0,.4)}
 body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble{flex:1;min-width:0}
+.b3.fade{position:relative}
+.b3.fade::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(to bottom,#16120e 0,#16120e calc(var(--tf,0px) - 26px),rgba(22,18,14,.55) calc(var(--tf,0px) - 4px),rgba(22,18,14,0) calc(var(--tf,0px) + 18px))}
+/* home, full pass at 402 wide: level words wrap instead of cutting off, three place cards fit, a ready Sit down, a visible flame */
+.intro #lvlStrip.grid6 .cc.lvl{justify-content:flex-start;padding:9px 9px 10px}
+.intro #lvlStrip.grid6 .cc.lvl b{white-space:normal;overflow:visible;text-overflow:clip;font-size:15px;line-height:1.12;min-height:2.24em;display:flex;align-items:flex-end;word-break:normal;overflow-wrap:normal;hyphens:none}
+.intro #lvlStrip.grid6 .cc.lvl .lv{font-size:12px;line-height:1.2;white-space:normal}
+.intro #plStrip.pscroll:not(.pgrid) .plc{width:calc((100% - 12px) / 3)}
+.intro #plStrip .plc span{padding:5px 6px 6px}
+.intro #plStrip .plc span .pn{font-size:11.5px}
+.intro #plStrip .plc span .pp{font-size:10.5px}
+.intro .step .swipe{margin-left:auto;font:600 11px/1 Rubik,sans-serif;letter-spacing:.2px;text-transform:none;color:#ffe9b8;opacity:.95}
+.intro .btn.sit:disabled{opacity:1;filter:none}
+#lvlStrip.nudge{animation:nudge .45s ease}
+@keyframes nudge{0%,100%{transform:none}25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.intro .introBar .streakbtn:not(.lit) .ic,header.top #streakChip:not(.lit) .ic{filter:saturate(.5) brightness(1.12) drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.intro .introBar .streakbtn:not(.lit) b,header.top #streakChip:not(.lit) b{color:#fff;text-shadow:0 1px 2px #000}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar{align-items:flex-start;gap:9px}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .avw{width:48px;height:48px;margin-top:6px;box-shadow:0 0 0 2.5px #ffd23f,0 4px 10px rgba(0,0,0,.4)}
+body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble{flex:1;min-width:0}
 </style>
 </head>
 <body class="intro">
@@ -1118,7 +1137,7 @@ body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble{flex:1;min-wi
 </div>
 <script>
 {
-  const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612182301', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;
