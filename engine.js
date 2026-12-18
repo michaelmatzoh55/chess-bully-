@@ -242,14 +242,48 @@ function theme(fenBefore, moveUci, after, before){
 const THEME_NAMES = { 'hung-piece':'Hung a piece', 'missed-capture':'Missed a free piece', 'missed-mate':'Missed checkmate', 'walked-into-mate':'Walked into mate', 'other':'Positional slip' };
 
 /* Coach move choice from multipv lines (coach's perspective). */
+// A mistake a real person at this level would make, instead of a random move: a natural-looking move
+// (a capture, a check, a developing move, a pawn in the middle, a queen trip) that misses something.
+// How much it can give away depends on the level: beginners may drop a queen, club players only a pawn.
+const E_last = { slip: false };
+function humanSlip(ch, legal, lines, cfg, rnd){
+  const V = { p:1, n:3, b:3, r:5, q:9, k:0 }, me = ch.turn();
+  const maxLoss = cfg.p >= .3 ? 9 : cfg.p >= .15 ? 5 : cfg.p >= .07 ? 3 : 1;
+  const best = lines[0] && lines[0].uci, opts = [];
+  for (const m of legal){
+    if (m.from + m.to + (m.promotion || '') === best) continue;
+    let appeal = .6 + rnd() * 1.2;
+    if (m.captured) appeal += 1 + V[m.captured] * .35;
+    if (m.san.includes('+')) appeal += 1.4;
+    if ((m.piece === 'n' || m.piece === 'b') && (m.from[1] === '1' || m.from[1] === '8')) appeal += .9;
+    if (m.piece === 'p' && 'cdef'.includes(m.from[0])) appeal += .5;
+    if (m.piece === 'q') appeal += .5;
+    if (m.piece === 'k' && !m.flags.includes('k') && !m.flags.includes('q')) appeal -= 1.2;
+    ch.move(m);
+    const mate = ch.isCheckmate(), hang = hanging(ch, me);
+    const loss = hang.reduce((a, h) => Math.max(a, V[h.type] || 0), 0) - (m.captured ? V[m.captured] : 0);
+    ch.undo();
+    if (mate) continue;
+    if (loss > maxLoss) continue;
+    // a small loss is the most human slip: it looks fine and isn't
+    if (loss > 0) appeal += .8;
+    opts.push([m, Math.max(.05, appeal)]);
+  }
+  if (!opts.length) return null;
+  let r = rnd() * opts.reduce((a, o) => a + o[1], 0);
+  for (const [m, w] of opts){ r -= w; if (r <= 0) return m; }
+  return opts[0][0];
+}
 function pickMove(fen, lines, cfg, rnd=Math.random){
   const ch = new Chess(fen);
   const legal = ch.moves({ verbose:true });
   if (!lines.length) { const m = legal[Math.floor(rnd()*legal.length)]; return m.from+m.to+(m.promotion||''); }
   // never miss a mate in one or a free queen at any level above the first
   if (lines[0].mate === 1 && cfg.p < 0.15) return lines[0].uci;
+  E_last.slip = false;
   if (rnd() < cfg.p){
-    const m = legal[Math.floor(rnd()*legal.length)]; return m.from+m.to+(m.promotion||'');
+    const m = humanSlip(ch, legal, lines, cfg, rnd);
+    if (m){ E_last.slip = true; return m.from+m.to+(m.promotion||''); }
   }
   const top = lines.slice(0, cfg.K);
   const bestCp = top[0].cp;
@@ -260,5 +294,5 @@ function pickMove(fen, lines, cfg, rnd=Math.random){
   return top[0].uci;
 }
 
-self.CB_ENGINE = { UciEngine, MiniEngine, wp, moveAcc, judge, explain, theme, THEME_NAMES, pickMove, hanging, sanOf, uciToObj, pvSan, NAMES, MATE };
+self.CB_ENGINE = { lastPick: E_last, humanSlip, UciEngine, MiniEngine, wp, moveAcc, judge, explain, theme, THEME_NAMES, pickMove, hanging, sanOf, uciToObj, pvSan, NAMES, MATE };
 })();

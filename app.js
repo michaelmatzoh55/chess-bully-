@@ -301,6 +301,19 @@ const SND = {
 
 /* ---------------- UI helpers ---------------- */
 function nudge(msg){ document.querySelectorAll('.toast.nudge').forEach(t => t.remove()); toast(msg, 'nudge'); }
+// a small dark-and-gold note that points at the thing you tapped (a locked rival, a locked league), then fades away.
+// It sits just below the button, or above it when there's no room below, and never covers the logo.
+function tip(el, msg){
+  $$('.tip').forEach(t => t.remove());
+  if (!el || !el.getBoundingClientRect){ toast(msg); return; }
+  const r = el.getBoundingClientRect(), t = document.createElement('div'); t.className = 'tip';
+  t.innerHTML = `${A.icon('lock')}<span>${esc(msg)}</span>`; document.body.appendChild(t);
+  const vw = innerWidth || 402, vh = innerHeight || 874, w = Math.min(t.offsetWidth || 240, vw - 20), h = t.offsetHeight || 40;
+  const below = r.bottom + 10 + h < vh - 90; const top = below ? r.bottom + 10 : r.top - h - 10;
+  const cx = r.left + r.width / 2, left = Math.max(10, Math.min(vw - 10 - w, cx - w / 2));
+  t.style.left = left + 'px'; t.style.top = top + 'px'; t.style.setProperty('--ax', (cx - left) + 'px'); t.classList.add(below ? 'down' : 'up');
+  setTimeout(() => t.classList.add('out'), 2200); setTimeout(() => t.remove(), 2600);
+}
 function toast(msg, cls=''){ const t = document.createElement('div'); t.className = 'toast ' + cls; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2300); }
 function confetti(){
   const c = document.createElement('div'); c.className = 'confetti';
@@ -760,13 +773,13 @@ VIEWS.home = () => {
   const bindRungs = () => $$('#lvlStrip .cc').forEach(b => b.onclick = () => {
     if (needsStart){ startPick = b.dataset.start; coach = LEAGUE[startPick].ids[0]; SND.tap && SND.tap(); paint(); return; }
     if (isNew){ level = b.dataset.l; SND.tap && SND.tap(); paint(); return; }
-    const id = b.dataset.c; if (!coachRec(id).unlocked){ const i = D.COACHES.findIndex(c => c.id === id); toast(`Beat ${D.COACHES[i - 1].name} to unlock`); return; }
+    const id = b.dataset.c; if (!coachRec(id).unlocked){ const i = D.COACHES.findIndex(c => c.id === id); tip(b, `Beat ${D.COACHES[i - 1].name} to unlock`); return; }
     coach = INTRO.coach = id; paint();
   });
   bindRungs();
   $$('#lgSeg [data-lg]').forEach(b => b.onclick = () => {
     const l = LEAGUE[b.dataset.lg];
-    if (!leagueOpen(l)){ const prev = D.LEAGUES[D.LEAGUES.indexOf(l) - 1]; toast(`Beat ${COACH[prev.ids[4]].name}, the ${prev.short} boss, to move up`); return; }
+    if (!leagueOpen(l)){ const prev = D.LEAGUES[D.LEAGUES.indexOf(l) - 1]; tip(b, `Beat ${COACH[prev.ids[4]].name}, the ${prev.short} boss, to move up`); return; }
     lg = l; INTRO_LG.id = l.id; SND.tap && SND.tap();
     $$('#lgSeg [data-lg]').forEach(x => x.setAttribute('aria-pressed', x === b));
     $('#lvlStrip').innerHTML = rungCards(l); bindRungs();
@@ -908,7 +921,7 @@ VIEWS.coaches = () => {
       <p class="small mute">${esc(coachPlaceName(c.id))} · ${c.tutor ? 'Lessons ' + tutorSet(c.id).map(l => l.n).join(', ') : 'about ' + c.elo + ' rating'}</p><p class="small"><b>Teaches:</b> ${esc(c.skill)}</p>
       <p class="small mute">${lock ? `Beat ${esc(D.COACHES[i-1].name)} to unlock` : `Record ${r.w}-${r.l}${r.d ? '-' + r.d : ''}`}</p></div></button></div>`; }).join('')).join('');
   $$('[data-c]').forEach(b => b.onclick = () => { const id = b.dataset.c;
-    if (!coachRec(id).unlocked){ toast(`Beat ${D.COACHES[D.COACHES.indexOf(COACH[id]) - 1].name} first`); return; } pregame(id); });
+    if (!coachRec(id).unlocked){ tip(b, `Beat ${D.COACHES[D.COACHES.indexOf(COACH[id]) - 1].name} first`); return; } pregame(id); });
 };
 
 function pregame(id, again){
@@ -1060,7 +1073,10 @@ function coachGame(id, userColor, opt = {}){
       if (j.bestUci && j.loss >= 15) remember({ fen: fenBefore, best: j.bestUci, bestSan: E.sanOf(fenBefore, j.bestUci), played: mv.san, theme: th, coach: id, bestCp: j.bestCp });
     }
     const showLine = G.teach || j.cls !== 'good' || Math.random() < .5;
-    if (showLine || G.ch.isGameOver()) say(moodBy[j.cls], pick(lineBy[j.cls]), fact, j.cls);
+    const punished = G.slip && mv.captured && (j.cls === 'best' || j.cls === 'great' || j.cls === 'good') && c.oops;
+    G.slip = false;
+    if (punished && !G.ch.isGameOver()) say('mad', pick(c.oops), fact, j.cls);
+    else if (showLine || G.ch.isGameOver()) say(moodBy[j.cls], pick(lineBy[j.cls]), fact, j.cls);
     paint();
     if (G.ch.isGameOver()){ G.busy = false; return endCheck(); }
     if (j.cls === 'blunder' || j.cls === 'mistake'){
@@ -1092,8 +1108,11 @@ function coachGame(id, userColor, opt = {}){
     if (G.over) return;
     const t0 = Date.now();
     const fen = G.ch.fen();
-    let uci = bookMove() || E.pickMove(fen, s2.lines, PLAY);
+    const book = bookMove();
+    let uci = book || E.pickMove(fen, s2.lines, PLAY);
     if (G.recs.length === 0 && G.user === 'b' && !uci) uci = E.pickMove(fen, s2.lines, PLAY);
+    // a human-style slip by the coach: if you punish it next move, the coach reacts in their own voice
+    G.slip = !book && !!(E.lastPick && E.lastPick.slip);
     // with explanations on, your own move's verdict stays up a moment longer before the computer answers
     await sleep(Math.max(0, Math.max(G.explain ? 1500 : 0, PLAY.ms + Math.random()*300) - (Date.now() - t0)));
     if (G.over) return;
@@ -1116,7 +1135,9 @@ function coachGame(id, userColor, opt = {}){
       const hs = E.hanging(G.ch, G.user);
       if (hs.length) say('mad', 'RECRUIT!', `Your ${E.NAMES[hs[0].type]} on ${hs[0].square} is under attack and not properly guarded.`);
     }
-    if (mv.captured && Math.random() < .5 && c.id !== 'sarge') say('happy', pick(['Mine now.', 'Yoink.', 'Thank you very much.', 'I\'ll take that.']), `Took your ${E.NAMES[mv.captured]} on ${mv.to}.`);
+    // each coach talks in their own voice when they take a piece or give check
+    if (mv.captured && Math.random() < .6 && c.id !== 'sarge') say('happy', pick(c.grab || ['Mine now.', 'I\'ll take that.']), `Took your ${E.NAMES[mv.captured]} on ${mv.to}.`);
+    else if (G.ch.inCheck() && !G.ch.isGameOver() && c.check && Math.random() < .6) say('smug', pick(c.check), `Your king is in check. Move it, block, or take the checking piece.`);
     paint();
     if (G.ch.isGameOver()){ G.busy = false; return endCheck(); }
     await sleep(320);

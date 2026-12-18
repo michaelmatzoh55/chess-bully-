@@ -1087,6 +1087,15 @@ header.top #streakChip .ic{width:41px;height:41px;margin:-1px 0 0}
 .linkbtn.credlink{display:block;margin:8px auto 0;font-size:12px;font-weight:600;color:rgba(255,255,255,.55)}
 .credits{margin-top:8px;font-size:11.5px;line-height:1.4;color:rgba(255,255,255,.75);text-align:center;opacity:1}
 .credits p{margin:0 0 6px}.credits a{color:#f5c84c}
+.tip{position:fixed;z-index:61;display:flex;align-items:center;gap:7px;max-width:calc(100vw - 20px);width:max-content;padding:9px 14px;border-radius:14px;background:rgba(22,17,28,.97);border:1.5px solid #f5c84c;color:#fff;font:700 14px/1.25 Rubik,sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.55);pointer-events:none;animation:tipin .18s ease-out;transition:opacity .35s}
+.tip svg{width:15px;height:15px;flex:none;color:#f5c84c;fill:currentColor}
+.tip::before{content:"";position:absolute;left:calc(var(--ax) - 7px);width:12px;height:12px;background:rgba(22,17,28,.97);border:1.5px solid #f5c84c;transform:rotate(45deg)}
+.tip.down::before{top:-7.5px;border-right:0;border-bottom:0}
+.tip.up::before{bottom:-7.5px;border-left:0;border-top:0}
+.tip.out{opacity:0}
+@keyframes tipin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.toast{top:calc(var(--safe-t) + 10px);max-width:min(280px,calc(100vw - 124px));background:rgba(22,17,28,.97);color:#fff;border:1.5px solid #f5c84c;box-shadow:0 8px 22px rgba(0,0,0,.55);font-size:14px;padding:9px 16px}
+.toast.resp{background:rgba(22,17,28,.97);color:#ffd678}
 </style>
 </head>
 <body class="intro">
