@@ -613,7 +613,7 @@ const TABS = [['home','Home','home'],['coaches','Rivals','play'],['train','Learn
 const tabsNow = () => TABS.filter(t => t[0] !== 'board' && !(use3d() && t[0] === 'coaches')); // scores live behind the fist now
 function paintTabs(){ $('#tabs').innerHTML = tabsNow().map(([id,l,ic]) => `<button data-tab="${id}" ${cur.tab===id?'aria-current="page"':''}>${A.icon(ic)}${l}</button>`).join(''); }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) route(b.dataset.tab); });
-$('#gearBtn').innerHTML = A.icon('gearsoft'); $('#gearBtn').onclick = () => settingsSheet();
+$('#gearBtn').innerHTML = A.icon('gearflame'); $('#gearBtn').onclick = () => settingsSheet();
 $('#streakChip').onclick = () => { SND.tap && SND.tap(); todaySheet(); };
 $('#respChip').onclick = () => { SND.tap && SND.tap(); route('board'); };
 
@@ -745,7 +745,7 @@ VIEWS.home = () => {
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
-      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<button class="iconbtn glassbtn streakbtn${(S.streak || 0) > 0 ? ' lit' : ''}" id="homeStreak" aria-label="${S.streak || 0} day streak, ${qDone} of 3 done today">${A.icon('flamebold')}<b data-len="${streakLen(S.streak)}">${streakNum(S.streak || 0)}</b></button><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gearsoft')}</button></div>
+      <div class="introBar">${S.champ ? `<span class="chip champ" id="champChip">${A.icon('trophy')}<b>Champ</b></span>` : ''}<button class="iconbtn glassbtn streakbtn${(S.streak || 0) > 0 ? ' lit' : ''}" id="homeStreak" aria-label="${S.streak || 0} day streak, ${qDone} of 3 done today">${A.icon('flamebold')}<b data-len="${streakLen(S.streak)}">${streakNum(S.streak || 0)}</b></button><span class="grow"></span><button class="iconbtn glassbtn" id="introGear" aria-label="Settings">${A.icon('gearflame')}</button></div>
       <h1 class="biglogo">${logoSVG()}</h1><p class="tagline" id="quote">Sit down. Get roasted. Get good.</p><p class="here" id="hereTag"></p></div>
     <div class="gap"></div>
     <div class="introPanel" id="introPanel">
