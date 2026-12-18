@@ -220,7 +220,7 @@ const NEW_RIVALS = [
     blunder:[ "ERROR DETECTED. YOURS.", "BEEP BOOP. THANK YOU FOR THE PIECE." ],
     win:[ "TARGET DEFEATED. REBOOTING EGO.", "GAME OVER. INSERT BETTER HUMAN." ], lose:[ "ERROR. HUMAN TOO STRONG. RESPECT DOT EXE.", "SYSTEM FAILURE. YOU ARE IMPRESSIVE." ] }),
   /* ---- Beginner League: tutors who explain, then let you try it, then quiz you ---- */
-  rival({ id:'carla', name:'Crossing Guard Carla', place:'The park gate', elo:20, skill:'The board, the goal and the king', color:'#ff9f1c', voice:'glassy', rate:1.05, reward:25,
+  rival({ id:'carla', name:'Crossing Guard Carla', place:'The park gate', elo:20, skill:'The board, setting up and the pawn', color:'#ff9f1c', voice:'glassy', rate:1.05, reward:25,
     blurb:'Gets kids across the street and beginners across the board. Loud, patient, a little bossy.',
     tag:"Look both ways. Then attack.", intro:[ "Stop! Look both ways! Okay, now look at the board.", "Lesson one. Eyes up, phone down." ],
     win:[ "Look at you, all safe and sound.", "Gold star. Don't let it go to your head." ], lose:[ "Back to the curb. Try again." ],
@@ -240,9 +240,9 @@ const NEW_RIVALS = [
         { q:'How do you win a game of chess?', a:['Checkmate the enemy king', 'Take every enemy piece', 'Get a piece to the other side'] },
         { q:'How far can the king move?', a:['One square, any direction', 'As far as he likes', 'Two squares and one to the side'] },
       ] } }),
-  rival({ id:'mo', name:'Mailman Mo', place:'The mail route', elo:40, skill:'Rooks, bishops and capturing', color:'#2f5d9e', voice:'rounded', rate:1, reward:27,
-    blurb:'Delivers mail in straight lines and diagonals. Never late, never lost.',
-    tag:"Special delivery: checkmate.", intro:[ "Special delivery: two new pieces. Sign here.", "I walk this route every day. Straight lines and diagonals, baby." ],
+  rival({ id:'mo', name:'Mailman Mo', place:'The mail route', elo:40, skill:'The rook, the bishop and the knight', color:'#2f5d9e', voice:'rounded', rate:1, reward:27,
+    blurb:'Delivers mail in straight lines, diagonals and the odd L-shaped shortcut. Never late, never lost.',
+    tag:"Special delivery: checkmate.", intro:[ "Special delivery: three new pieces. Sign here.", "I walk this route every day. Straight lines and diagonals, baby." ],
     win:[ "Delivered. Signed, sealed, schooled.", "Package received. You're a natural." ], lose:[ "Return to sender. Try again." ],
     lesson:{
       slides:[
@@ -258,9 +258,9 @@ const NEW_RIVALS = [
         { q:'A bishop starts on a dark square. Where can it go?', a:['Only dark squares, all game', 'It switches color every move', 'Anywhere it likes'] },
         { q:'Which is worth more, a rook or a bishop?', a:['The rook', 'The bishop', 'They are worth the same'] },
       ] } }),
-  rival({ id:'fran', name:'Farmer Fran', place:'The farm stand', elo:60, skill:'The queen and the knight', color:'#3a7d44', voice:'buttery', rate:0.95, reward:29,
-    blurb:'Runs the farm stand. Knows horses, knows queens, sells the best peaches in the county.',
-    tag:"Fresh peaches. Fresh mates.", intro:[ "Howdy. Today you meet the horse and the boss lady.", "Pull up a hay bale. Class is in session." ],
+  rival({ id:'fran', name:'Farmer Fran', place:'The farm stand', elo:60, skill:'The queen, the king and taking pieces', color:'#3a7d44', voice:'buttery', rate:0.95, reward:29,
+    blurb:'Runs the farm stand. Knows queens, knows kings, sells the best peaches in the county.',
+    tag:"Fresh peaches. Fresh mates.", intro:[ "Howdy. Today you meet the boss lady and the king.", "Pull up a hay bale. Class is in session." ],
     win:[ "Well butter my biscuit. You got it.", "That's a blue ribbon right there." ], lose:[ "Back to the barn, partner. One more go." ],
     lesson:{
       slides:[
@@ -278,9 +278,9 @@ const NEW_RIVALS = [
         { q:'Which piece can jump over other pieces?', a:['The knight', 'The queen', 'The bishop'] },
         { q:'About how many pawns is a queen worth?', a:['9', '3', '1'] },
       ] } }),
-  rival({ id:'benny', name:'Baker Benny', place:'The corner bakery', elo:80, skill:'Pawns, check and the special rules', color:'#c98b4a', voice:'rounded', rate:1, reward:31,
-    blurb:'Up at 4 a.m. baking bread and explaining en passant to anyone who walks in.',
-    tag:"You're toast. Fresh baked.", intro:[ "Fresh out the oven: pawns and the special rules.", "Grab a donut. This lesson has a lot of layers." ],
+  rival({ id:'benny', name:'Baker Benny', place:'The corner bakery', elo:80, skill:'Check, checkmate and castling', color:'#c98b4a', voice:'rounded', rate:1, reward:31,
+    blurb:'Up at 4 a.m. baking bread and explaining checkmate to anyone who walks in.',
+    tag:"You're toast. Fresh baked.", intro:[ "Fresh out the oven: check and checkmate.", "Grab a donut. This lesson has a lot of layers." ],
     win:[ "Now that's baked all the way through.", "Perfect crust. You're ready for a real game." ], lose:[ "Little doughy. Back in the oven." ],
     lesson:{
       slides:[
@@ -300,8 +300,8 @@ const NEW_RIVALS = [
         { q:'You are in check. What do you have to do?', a:['Get out of check right away', 'Nothing, just keep playing', 'Give a check back'] },
         { q:'Not in check, but no legal move. What is that?', a:['Stalemate, a draw', 'Checkmate, a loss', 'You skip your turn'] },
       ] } }),
-  rival({ id:'brick', name:'Bouncer Brick', place:'The club door', elo:120, skill:'Your first real game', color:'#3b3b4f', voice:'rounded', rate:0.9, reward:40,
-    blurb:'Big guy at the door of the Rookie League. Nobody gets in without beating him.',
+  rival({ id:'brick', name:'Bouncer Brick', place:'The club door', elo:120, skill:'Pawn powers, draws and your first game', color:'#3b3b4f', voice:'rounded', rate:0.9, reward:40,
+    blurb:'Big guy at the door of the Rookie League. Teaches the last rules, then you play him for real.',
     tag:"Your name's not on the list.", intro:[ "You wanna get into the Rookie League? Gotta get past me.", "First real game. Get your pieces out, castle, and watch what's hanging." ],
     blunder:[ "I saw that. Everybody saw that.", "That piece was just standing there, man." ],
     win:[ "Not tonight. Come back when you're ready.", "Door's closed, kid." ], lose:[ "Alright, alright. You're on the list. Go on in.", "Respect. Welcome to the Rookie League." ] }),
@@ -516,60 +516,11 @@ const DAILY = {
   wrong: [ "That's not mate. That's a suggestion.", "Bold. Wrong, but bold.", "My grandma sees that one. Try again.", "The king just laughed at you. Again." ],
 };
 
-/* ---- Beginner League course: every lesson is done with real pieces. look = a picture and one idea, stars = reach every star in the
-   fewest moves, tap = find the right squares, move = make the one move that does the job, game = a mini-game against the tutor.
-   check:true marks a checkup. Black pieces never move except in a mini-game. ---- */
+/* ---- The Beginner League uses the Chess school's own lessons: each tutor hands you three of them, in order.
+   Learn and Play share the progress, so a lesson done in one place is done in both. ---- */
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const COURSES = {
-  carla: [
-    { k:'tap', fen:'8/8/8/8/8/8/8/8 w - - 0 1', ans:['e4'], glow:true, t:'Every square has a name', s:'Letter along the bottom, number up the side. The lit square is e4: column e, row 4.', do:'Tap e4.', no:'Find the lit square: column e, row 4.', why:'Now you can read any square. Coaches will say things like e4.' },
-    { k:'stars', p:'Pe2', stars:['e4'], glow:true, t:'The pawn', s:'The small one. You have 8. A pawn walks straight forward, and on its first move it may jump 2 squares.', do:'Move the pawn to the star.', why:'Pawns only go forward. They never step back.' },
-    { k:'stars', p:'Ra1', stars:['a6', 'f6'], glow:true, t:'The rook', s:'The castle tower. It slides straight up, down or sideways, as far as it likes.', do:'Reach both stars.', why:'Straight lines, any distance. That\'s the rook.' },
-    { k:'stars', p:'Bc1', stars:['f4', 'h6'], glow:true, t:'The bishop', s:'The one with the pointed hat. It slides on diagonals and always stays on one color.', do:'Reach both stars.', why:'Diagonals only. That\'s the bishop.' },
-    { k:'stars', p:'Nb1', stars:['c3', 'd5'], glow:true, t:'The knight', s:'The horse. It jumps in an L: 2 squares one way, then 1 to the side. It can jump over pieces.', do:'Reach both stars.', why:'The L jump. Nothing else moves like it.' },
-    { k:'stars', p:'Qd1', stars:['d5', 'h5'], glow:true, t:'The queen', s:'Your strongest piece. She moves like a rook and a bishop together: straight or diagonal, any distance.', do:'Reach both stars.', why:'Straight or diagonal. Don\'t lose her.' },
-    { k:'stars', p:'Ke2', stars:['d3', 'e4'], glow:true, t:'The king', s:'The tall one with the cross. He steps 1 square any way. Trap the other king and you win.', do:'Walk the king to both stars.', why:'One step at a time. Keep him safe.' },
-    { k:'tap', fen:START, ans:['d2', 'e2'], glow:true, t:'Ready to play', s:'Here\'s your whole army. Most games start by moving one of the two middle pawns forward.', do:'Tap the two middle pawns.', no:'Tap one of the lit-up pawns.', why:'You know every piece now. Time to play Carla.' },
-  ],
-  mo: [
-    { k:'stars', p:'Rd1 pd6 pa6 pa2', glow:true, stars:['d6', 'a6', 'a2'], t:'Taking pieces', s:'Land on an enemy piece to take it. You never take your own.', do:'Take all three pawns.', taunt:['Hey, that was my mail!', 'Return to sender!', 'That one had a stamp on it!'], why:'Three moves, three pawns gone.' },
-    { k:'stars', p:'Ra4 Pd4', mover:'r', stars:['h4'], glow:['a4'], t:'Blocked', s:'Only the knight can jump. Your own pawn on d4 is in the rook\'s way.', do:'Move the rook around the pawn to the star.', why:'Road blocked? Take another street.' },
-    { k:'tap', check:true, p:'Bd4 Pf6 pb2', from:'d4', ans:'auto', t:'Where can it go?', s:'Your own pawn on f6 blocks the bishop. The black pawn on b2 can be taken.', do:'Tap every square the bishop can move to.', no:'The bishop can\'t get there. Diagonals only, and it stops at the first piece.', why:'You saw the block and the capture.' },
-    { k:'move', check:true, fen:'7k/3q4/8/8/8/8/8/n2R2K1 w - - 0 1', want:'take', take:'q', glow:['d1'], t:'Take the big one', s:'Your rook on d1 can take the knight on a1 or the queen on d7. A knight is worth 3. The queen is worth 9.', do:'Take the piece that\'s worth the most.', why:'Always grab the biggest free piece.' },
-    { k:'game', p:'Ra1 Bf1 pb6 pc6 pf6 pg6', goal:'eat', depth:3, slack:6, mild:.4, t:'Mini-game: mail sorting', s:'Pawns take one square diagonally down, so don\'t stop on those squares.', do:'Take all 4 pawns before one reaches the red row.', why:'Rook and bishop together, working the lines. Nice.' },
-  ],
-  fran: [
-    { k:'stars', p:'Qd4 pa7 pg7 pb2 ph4 pd7', glow:true, stars:['a7', 'g7', 'b2', 'h4', 'd7'], t:'Queen feast', s:'Five pawns, one queen. Look for lines that reach a pawn in one move.', do:'Eat every pawn.', taunt:['My peaches!', 'Hey, that one wasn\'t ripe!', 'Leave some for the pie!'], why:'A queen loose on the board eats everything.' },
-    { k:'stars', p:'Nb1', glow:true, stars:['c3', 'e4', 'f6', 'h7'], t:'Ride the horse', s:'Every jump lands on the other color.', do:'Hop to every star in the fewest moves.', why:'You\'re thinking in L shapes now.' },
-    { k:'tap', check:true, p:'Ne4', from:'e4', ans:'auto', t:'Every jump', s:'A knight in the middle has 8 squares it can reach.', do:'Tap all 8 squares the knight can jump to.', no:'Not an L. Two one way, then one to the side.', why:'All 8. A knight in the middle is a strong knight.' },
-    { k:'move', fen:'r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1', ok:['Nc7+'], t:'The fork', s:'A fork is one piece attacking two at once. Black can only save one of them.', do:'Jump to the square that attacks the king and the rook together.', no:'That doesn\'t hit both. Find the square that attacks e8 and a8.', why:'Check and attack. The king must move, then you take the rook.' },
-    { k:'move', check:true, fen:'4k3/8/8/4p3/3Q4/8/8/4K3 w - - 0 1', want:'safe', from:'d4', fromMsg:'Your queen is the one in danger. Move her.', t:'Save the queen', s:'The black pawn on e5 attacks your queen. A pawn is worth 1, your queen 9.', do:'Move the queen to a square no black piece attacks.', why:'Before every move, check: is anything of mine being attacked?' },
-    { k:'game', p:'Qd1 pa6 pb6 pd6 pe6 pg6 ph6', goal:'eat', depth:3, slack:6, mild:.4, t:'Mini-game: the harvest', s:'One queen against six pawns. Pawns that stand side by side protect each other, so pick off the loose ones.', do:'Take all 6 pawns before one reaches the red row.', why:'Six pawns, one queen, and you cleared the field.' },
-  ],
-  benny: [
-    { k:'stars', p:'Pd3 pd4 pe4 pf5', glow:true, stars:['e4', 'f5'], t:'Pawns take diagonally', s:'A pawn takes one square diagonally forward. Straight ahead it\'s stuck if something is there.', do:'Take the pawns on e4 and f5.', why:'Pawns move straight but take diagonally. Beginners forget this all the time.' },
-    { k:'move', fen:'4k3/1P6/8/8/8/8/8/4K3 w - - 0 1', want:'promo', glow:['b7'], t:'Promotion', s:'A pawn that reaches the last row turns into a queen, rook, bishop or knight. Almost always a queen.', do:'Push the pawn to row 8 and pick a queen.', why:'A 1 point pawn just became a 9 point queen.' },
-    { k:'move', t:'Three ways out of check', s:'When your king is in check you can move him, block the line, or take the attacker.', rounds:[
-      { fen:'4k3/8/8/8/8/8/8/4K2r w - - 0 1', want:'escape', way:'move', do:'Way 1: move the king out of the rook\'s line.', why:'Moving away works.' },
-      { fen:'4k3/8/8/8/8/8/4B3/r3K3 w - - 0 1', want:'escape', way:'block', do:'Way 2: put your bishop in the way.', why:'Blocking works.' },
-      { fen:'4k3/R7/8/8/8/8/8/r3K3 w - - 0 1', want:'escape', way:'capture', do:'Way 3: take the rook that gives check.', why:'Taking the attacker is often the best way.' } ] },
-    { k:'move', fen:'4k3/8/8/1N6/8/8/8/4K3 w - - 0 1', want:'check', t:'Give a check', s:'Now you attack. A check forces the other side to deal with the king first.', do:'Jump the knight to a square that attacks the black king.', why:'Check. Black must answer it.' },
-    { k:'move', fen:'4k3/8/8/8/8/8/5PPP/4K2R w K - 0 1', want:'castle', glow:['e1'], t:'Castling', s:'Once a game, the king steps two squares toward a rook, and the rook hops over him. The king is safer.', do:'Drag the king two squares to the right.', why:'King safe, rook ready. Castle early in real games.' },
-    { k:'move', fen:'4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2', want:'ep', glow:['e5'], t:'En passant', s:'Black\'s pawn just jumped two squares, landing beside yours. Right now you can take it as if it moved one.', do:'Take the d5 pawn by moving to d6.', why:'En passant. Most beginners don\'t know this rule. You do.' },
-    { k:'move', check:true, fen:'4k3/8/8/8/1b6/8/8/1N2K3 w - - 0 1', want:'escape', t:'Checkup: out of check', s:'The bishop on b4 checks your king. Any of the three ways works.', do:'Get out of check.', why:'Move, block or take. You know all three.' },
-    { k:'game', p:'Pb2 Pc2 Pd2 pb7 pc7 pd7', goal:'race', depth:3, slack:10, t:'Mini-game: pawn wars', s:'Three pawns each. The first pawn to reach the far side wins. Pawns can take each other.', do:'Get one of your pawns to row 8 first.', why:'You won the race. Passed pawns win games.' },
-  ],
-};
-const WARMUPS = {
-  brick: [
-    { k:'move', fen:'6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', want:'mate', t:'Back row mate', s:'Checkmate wins the game: the king is attacked and can\'t get away. Here the black king is walled in by his own pawns.', do:'Checkmate in one move.', why:'Back row mate. Give your own king an escape square in real games.' },
-    { k:'move', fen:'6k1/R7/8/8/8/8/8/1R4K1 w - - 0 1', want:'mate', t:'The ladder', s:'One rook holds row 7. The other can finish on row 8.', do:'Checkmate in one move.', why:'Two rooks working together. Unstoppable.' },
-    { k:'move', check:true, fen:'7k/8/6K1/8/8/8/8/1Q6 w - - 0 1', want:'mate', t:'Queen and king', s:'Your king guards the squares next to the black king. Your queen does the rest.', do:'Checkmate in one move.', why:'Queen and king together. That\'s how most games end.' },
-    { k:'move', fen:'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', want:'mate', t:'Scholar\'s mate', s:'The f7 pawn is guarded only by the king. Your queen and bishop both aim at it.', do:'Checkmate in one move.', why:'Four move checkmate. Now you know how to stop it too: guard f7.' },
-    { k:'move', check:true, fen:'k7/8/1K6/8/8/8/8/2Q5 w - - 0 1', want:'mate', t:'Don\'t stalemate him', s:'If the king can\'t move but isn\'t in check, it\'s stalemate: only a draw.', do:'Find the checkmate, not the stalemate.', why:'Mate, not stalemate. Brick hates that.' },
-  ],
-};
-COACHES.forEach(c => { if (COURSES[c.id] && c.lesson) c.lesson.course = COURSES[c.id]; if (WARMUPS[c.id]) c.warmup = WARMUPS[c.id]; });
+const TUTOR_LESSONS = { carla:['s1', 's2', 's3'], mo:['s4', 's5', 's6'], fran:['s7', 's8', 's9'], benny:['s10', 's11', 's12'], brick:['s13', 's14', 's15'] };
+COACHES.forEach(c => { if (TUTOR_LESSONS[c.id]) c.tutor = TUTOR_LESSONS[c.id]; });
 
 /* lesson demos: a step that explains something also acts it out. demo is a list of frames played in a loop:
    m moves pieces ('c1-f4', 'e1-g1 h1-f1', 'xd5' takes a piece off, 'b8=q' turns it into a queen), mk lights squares,
@@ -631,6 +582,7 @@ const SCHOOL = [
     { k:'tap', check:true, p:'Pc2', from:'c2', ans:'auto', t:"Where can it go?", s:"This pawn hasn't moved yet.", do:"Tap every square this pawn can move to.", no:"Straight ahead only. 1 or 2 squares on its first move.", why:"c3 and c4." },
     { k:'tap', check:true, p:'Pd4 pd5 pc5', from:'d4', ans:'auto', t:"Blocked, but hungry", s:"Look ahead and look at the slants.", do:"Tap every square this pawn can move to.", no:"Straight ahead is blocked. Look on the slant.", why:"Only c5. It takes on a slant." },
     { k:'move', check:true, fen:'4k3/8/8/3p1n2/4P3/8/8/4K3 w - - 0 1', ok:['exf5'], glow:['e4'], t:"Take the knight", s:"Your pawn on e4 can take the pawn on d5 or the knight on f5.", do:"Take the knight on f5 with your pawn.", no:"That's the pawn. Take the knight, it's worth more.", why:"A pawn just ate a knight. Great trade." },
+    { k:'game', p:'Pb2 Pc2 Pd2 pb7 pc7 pd7', goal:'race', depth:3, slack:10, t:'Mini-game: pawn wars', s:'Three pawns each. The first pawn to reach the far side wins. Pawns can take each other.', do:'Get one of your pawns to row 8 first.', why:'You won the race. Passed pawns win games.' },
   ]},
   { id:'s4', part:'Beginner', t:'The rook', sub:'Straight lines, any distance', steps:[
     { k:'show', p:'Rd4', marks:{ d8:'goal', d1:'goal', a4:'goal', h4:'goal' }, arrows:[{ from:'d4', to:'d8' }, { from:'d4', to:'d1' }, { from:'d4', to:'a4' }, { from:'d4', to:'h4' }], t:"Meet the rook", s:"The rook slides straight: up, down, left or right. As far as it wants, in one move.", demo:[
@@ -666,6 +618,7 @@ const SCHOOL = [
     { k:'tap', check:true, p:'Bf1 Pg2 pc4', from:'f1', ans:'auto', t:"Where can it go?", s:"Your pawn blocks one slant. A black pawn sits on the other.", do:"Tap every square the bishop can reach.", no:"Slants only, and it stops at the first piece.", why:"e2, d3 and the take on c4." },
     { k:'move', check:true, fen:'k7/8/8/8/8/2n5/8/B3K3 w - - 0 1', want:'take', take:'n', glow:['a1'], t:"Snack time", s:"A black knight on c3 sits on the slant of your bishop on a1.", do:"Take the knight on c3 with your bishop.", why:"Slid right up and took it." },
     { k:'stars', check:true, p:'Bc1 pe3', stars:['h6'], t:"Fastest way", s:"The pawn on e3 blocks the slant. Taking it is one way through.", do:"Reach the star in as few moves as you can.", why:"Took the pawn on the way. Smart." },
+    { k:'game', p:'Ra1 Bf1 pb6 pc6 pf6 pg6', goal:'eat', depth:3, slack:6, mild:.4, t:'Mini-game: mail sorting', s:'Pawns take one square diagonally down, so don\'t stop on those squares.', do:'Take all 4 pawns before one reaches the red row.', why:'Rook and bishop together, working the lines. Nice.' },
   ]},
   { id:'s6', part:'Beginner', t:'The knight', sub:'The L jump over anything', steps:[
     { k:'show', p:'Ne4', marks:{ c3:'goal', c5:'goal', d2:'goal', d6:'goal', f2:'goal', f6:'goal', g3:'goal', g5:'goal' }, arrows:[{ from:'e4', to:'f6' }], t:"Meet the knight", s:"The knight jumps in an L: 2 squares, then 1 to the side.", demo:[
@@ -692,6 +645,7 @@ const SCHOOL = [
     { k:'move', check:true, fen:'1k6/8/8/7r/8/8/8/3QK3 w - - 0 1', want:'take', take:'r', glow:['d1'], t:"Long-range snack", s:"The black rook on h5 is on the slant of your queen on d1.", do:"Take the rook on h5 with your queen.", why:"She reaches across the whole board." },
     { k:'tap', check:true, p:'Qa1 Pa3 Pc1 pc3', from:'a1', ans:'auto', t:"Boxed in", s:"Your pawns block two lines. A black pawn sits on the slant.", do:"Tap every square the queen can reach.", no:"Straight or slant, stopping at the first piece.", why:"a2, b1, b2 and the take on c3." },
     { k:'move', check:true, fen:'4k3/8/2n5/8/3Q4/8/8/4K3 w - - 0 1', want:'safe', from:'d4', fromMsg:"Move the queen. She's the one in danger.", glow:['d4'], t:"Save the queen", s:"The black knight on c6 attacks your queen on d4. She's worth 9. Never leave her hanging.", do:"Move the queen to a square the knight can't reach.", why:"Before every move, ask: is anything of mine attacked?" },
+    { k:'game', p:'Qd1 pa6 pb6 pd6 pe6 pg6 ph6', goal:'eat', depth:3, slack:6, mild:.4, t:'Mini-game: the harvest', s:'One queen against six pawns. Pawns that stand side by side protect each other, so pick off the loose ones.', do:'Take all 6 pawns before one reaches the red row.', why:'Six pawns, one queen, and you cleared the field.' },
   ]},
   { id:'s8', part:'Beginner', t:'The king', sub:'One step, never into danger', steps:[
     { k:'show', p:'Ke4', marks:{ d3:'goal', d4:'goal', d5:'goal', e3:'goal', e5:'goal', f3:'goal', f4:'goal', f5:'goal' }, t:"Meet the king", s:"The king steps 1 square in any direction. Slow, but he's the piece the whole game is about.", demo:[
@@ -861,5 +815,5 @@ const SCHOOL = [
 
 SCHOOL.forEach((l, i) => { l.n = i + 1; l.coach = l.coach || 'bully'; });
 
-self.CB_DATA = { SCHOOL, COACHES, LEAGUES, FACTS, RIVALS, TITLES, BOOK, TRAPS, MATE1, TACTICS, LESSONS, OPENINGS, ENDGAMES, TAUNTS, DAILY };
+self.CB_DATA = { playAt, TUTOR_LESSONS, SCHOOL, COACHES, LEAGUES, FACTS, RIVALS, TITLES, BOOK, TRAPS, MATE1, TACTICS, LESSONS, OPENINGS, ENDGAMES, TAUNTS, DAILY };
 })();
