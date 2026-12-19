@@ -985,6 +985,8 @@ class Board3D {
   }
   isActive(){ return W && W.active === this && !this.impl; }
   // games are framed exactly like lessons, so the board is the same size on every screen; the coach takes what room is left
+  // this table's own lens; a tall phone screen gets a longer one: the far rows come out bigger and the board fills the space above it
+  lens(){ return (this.o.immersive || this.o.backdrop) && W.cam.aspect < .9 ? (this.o.backdrop ? 60 : (this.o.faceClear || this.sameAsLesson()) ? self.CB3D_LFOV || 40 : self.CB3D_FOV || 47) : 46; }
   sameAsLesson(){ return !!(this.o.immersive && (this.o.coach || this.o.captures) && !this.o.preview && !this.o.backdrop && !this.o.faceClear && self.CB3D_GLIKE !== 0); }
   resize(){
     if (!this.isActive()) return;
@@ -992,7 +994,7 @@ class Board3D {
     w.r.setSize(rect.width, rect.height, false);
     w.cam.aspect = rect.width / rect.height;
     // a tall phone screen gets a wider lens, so you're close to the board instead of watching it from across the room
-    w.cam.fov = (this.o.immersive || this.o.backdrop) && w.cam.aspect < .9 ? (this.o.backdrop ? 60 : (this.o.faceClear || this.sameAsLesson()) ? self.CB3D_LFOV || 40 : self.CB3D_FOV || 47) /* a longer lens: the far rows come out bigger and the board fills the space above it */ : 46; w.cam.updateProjectionMatrix();
+    w.cam.fov = this.lens(); w.cam.updateProjectionMatrix();
     this.readHud(); this.fit = null; this.placeCamera();
     if (this.o.hud && !this.hudLater){ this.hudLater = true; setTimeout(() => { this.hudLater = false; if (!this.isActive()) return; const before = JSON.stringify(this.insets); this.readHud(); if (JSON.stringify(this.insets) !== before){ this.fit = null; this.placeCamera(); } }, 120); }
   }
@@ -1257,10 +1259,13 @@ class Board3D {
     if (this.flying){
       // the camera glides from where it was down into your seat
       const f = this.flying, k = Math.min(1, (t - f.t0) / f.dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      // aim for this table's own lens, not whatever the camera holds mid-flight: reading it back from the camera kept the
+      // home screen's wide lens for the whole game, so every game after the fly-in came out a third smaller
+      const c0 = W.cam, want = this.lens(); if (c0.fov !== want){ c0.fov = want; c0.updateProjectionMatrix(); }
       this.placeCamera(); const to = W.camParams, a = f.from;
       let dth = (to.theta - a.theta) % (2 * Math.PI); if (dth > Math.PI) dth -= 2 * Math.PI; if (dth < -Math.PI) dth += 2 * Math.PI;
       setCam({ rad: a.rad + (to.rad - a.rad) * e + Math.sin(Math.PI * e) * 3, theta: a.theta + dth * e, phi: a.phi + (to.phi - a.phi) * e - Math.sin(Math.PI * e) * .12, lift: a.lift + (to.lift - a.lift) * e, fov: a.fov + (to.fov - a.fov) * e });
-      if (k >= 1){ this.flying = null; this.placeCamera(); this.o.onArrive && this.o.onArrive(); }
+      if (k >= 1){ this.flying = null; c0.fov = want; c0.updateProjectionMatrix(); this.placeCamera(); this.o.onArrive && this.o.onArrive(); }
       return;
     }
     if (this.o.backdrop){ v.theta = W.side + tt * BACK_SPIN; v.phi = this.homePhi(); this.placeCamera(); return; }
