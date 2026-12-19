@@ -1376,7 +1376,7 @@ function lessonChrome(){
 }
 /* lessons on an empty board */
 function lessonsMenu(){
-  main.innerHTML = backHead('How the pieces move') + D.LESSONS.map(l => `<div class="card"><button class="coachcard" data-l="${l.id}"><div class="avw" style="background:var(--card2);padding:6px">${A.piece(l.piece, 'w')}</div><div class="grow"><h3>${esc(l.name)}</h3><p class="small mute">${esc(l.text)}</p><p class="small">${'★'.repeat(S.lessons[l.id]||0)}${'☆'.repeat(3-(S.lessons[l.id]||0))}</p></div></button></div>`).join('');
+  main.innerHTML = backHead('How the pieces move') + D.LESSONS.map(l => `<div class="card"><button class="coachcard" data-l="${l.id}"><div class="avw" style="background:var(--card2);padding:6px">${A.piece(l.piece, 'w')}</div><div class="grow"><h3>${esc(l.name)}</h3><p class="small">${'★'.repeat(S.lessons[l.id]||0)}${'☆'.repeat(3-(S.lessons[l.id]||0))}</p></div></button></div>`).join('');
   bindBack(); $$('[data-l]').forEach(b => b.onclick = () => lessonView(D.LESSONS.find(l => l.id === b.dataset.l)));
 }
 function pieceDests(type, sq, occupied={}){
@@ -1982,7 +1982,7 @@ VIEWS.school = () => {
   main.innerHTML = backHead('Chess school', 'train') + `<div class="card schtop"><div class="schbar"><i style="width:${Math.round(100 * done / L.length)}%"></i></div><p class="small"><b>${done} of ${L.length}</b> lessons done</p><button class="btn pink full" id="schGo">${nx ? `${done ? 'Continue' : 'Start'}: Lesson ${nx.n}, ${esc(nx.t)}` : 'All done. Replay lesson 1'}</button></div>` +
     L.map(l => { const r = sRec(l.id), head = l.part !== part ? (part = l.part, `<h3 class="schpart">${esc(l.part)}</h3>`) : '';
       const tagR = r.done ? `<b class="schok" aria-label="done"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b>` : r.at ? `<b class="schmid">Step ${r.at + 1}</b>` : l === nx ? '<b class="schnow">Next</b>' : D.SCHOOL.indexOf(l) < planFrom() ? '<b class="schopt">Optional</b>' : '';
-      return head + `<button class="schrow${r.done ? ' done' : ''}${l === nx ? ' now' : ''}" data-sl="${l.n}"><span class="schn">${l.n}</span><span class="grow schtx"><b>${esc(l.t)}</b><small>${esc(l.sub)}</small></span>${tagR}</button>`; }).join('');
+      return head + `<button class="schrow${r.done ? ' done' : ''}${l === nx ? ' now' : ''}" data-sl="${l.n}"><span class="schn">${l.n}</span><span class="grow schtx"><b>${esc(l.t)}</b></span>${tagR}</button>`; }).join('');
   bindBack('train'); $('#schGo').onclick = () => schoolLesson(nx ? nx.n : 1);
   $$('[data-sl]').forEach(b => b.onclick = () => schoolLesson(+b.dataset.sl));
 };
@@ -2011,13 +2011,28 @@ function courseDone(id){
 }
 
 /* ---------------- the rule book and fun facts ---------------- */
+/* How chess works: four topic cards, each rule a small tap-to-open chip (no paragraphs, no flat boards).
+   Tapping a rule shows its one line and a button into the lesson that teaches it. */
+const RULE_GROUPS = [
+  ['Board and setup', [['Welcome to chess', 1], ['The board', 1], ['Square names', 1], ['Setting up', 2], ['How you win', 1]]],
+  ['The pieces', [['The pawn', 3], ['Pawn captures', 3], ['The rook', 4], ['Blocked', 4], ['The bishop', 5], ['Two bishops', 5], ['The knight', 6], ['The jumper', 6], ['The queen', 7], ['Keep her safe', 7], ['The king', 8]]],
+  ['Taking pieces', [['Capturing', 9], ['What pieces are worth', 9], ['The fork', 17], ['Your first moves', 16]]],
+  ['Special rules', [['Check', 10], ['Checkmate and stalemate', 11], ['Castling', 12], ['Promotion', 13], ['En passant', 13], ['Other draws', 14]]],
+];
+const RULE_NAME = { 'Welcome to chess': 'The players', 'What pieces are worth': 'Piece values', 'Checkmate and stalemate': 'Checkmate', 'Keep her safe': 'Queen safety', 'Your first moves': 'First moves' };
+function ruleSlides(){ const all = {}; D.COACHES.forEach(c => c.lesson && c.lesson.slides.forEach(sl => { all[sl.t] = all[sl.t] || sl; })); return all; }
 function rulebookView(){
-  // one short card per topic, rules as plain rows (no flat boards), and a button into the real 3D lessons
-  const tutors = D.COACHES.filter(c => c.lesson);
-  main.innerHTML = backHead('How chess works') + tutors.map((c, ci) => { const L = tutorSet(c.id), f = L[0], z = L[L.length - 1];
-    return `<div class="card rulecard"><h3>${ci + 1}. ${esc(c.skill)}</h3><ol class="rulelist">${c.lesson.slides.map((sl, k) => `<li><span><b>${esc(sl.t)}</b>${esc(sl.s)}</span></li>`).join('')}</ol>${f ? `<button class="btn ghost full" data-rl="${f.n}">Play lesson${f === z ? ' ' + f.n : 's ' + f.n + ' to ' + z.n}</button>` : ''}</div>`; }).join('');
-  $$('[data-rl]', main).forEach(b => b.onclick = () => schoolLesson(+b.dataset.rl));
+  const all = ruleSlides();
+  main.innerHTML = backHead('How chess works') + RULE_GROUPS.map(([h, rs]) => `<div class="card rulecard"><h3>${esc(h)}</h3><div class="rchips">${rs.filter(([t]) => all[t]).map(([t]) => `<button class="rchip" data-rule="${esc(t)}">${esc(RULE_NAME[t] || t)}</button>`).join('')}</div></div>`).join('');
+  $$('[data-rule]', main).forEach(b => b.onclick = () => ruleSheet(b.dataset.rule));
   bindBack();
+}
+function ruleSheet(t){
+  const sl = ruleSlides()[t]; if (!sl) return; const n = RULE_GROUPS.flatMap(g => g[1]).find(([x]) => x === t)[1], L = D.SCHOOL[n - 1];
+  const line = sl.s.replace(/\s*(Like here|Here [^.]*)\.\s*$/, '');
+  sheet(`<h2>${esc(RULE_NAME[t] || t)}</h2><p class="ruleline">${esc(line)}</p><button class="btn pink full" id="rlGo">Play lesson ${n}: ${esc(L.t)}</button>`, (el, close) => {
+    $('#rlGo', el).onclick = () => { close(); schoolLesson(n); };
+  });
 }
 function readFact(fid){ S.facts = S.facts || {}; if (S.facts[fid]) return false; S.facts[fid] = 1; save(); return true; }
 /* ---------------- stories, read like a storybook, with legend cards to collect ----------------
@@ -2239,7 +2254,7 @@ function trapView(T = trapToday()){
 
 /* opening school */
 function openingsMenu(){
-  main.innerHTML = backHead('Opening school') + `<p class="mute">Play the book moves. Get one wrong and the coach shows you why the book move is better.</p>` + D.OPENINGS.map(o => `<div class="card"><button class="coachcard" data-o="${o.id}"><div class="grow"><h3>${esc(o.name)}</h3><p class="small mute">${o.side === 'w' ? 'As White' : 'As Black'} · ${esc(o.level)} · ${Math.ceil(o.moves.length/2)} moves</p><p class="small">${S.openings[o.id] ? '★'.repeat(S.openings[o.id]) + '☆'.repeat(3-S.openings[o.id]) : 'Not learned yet'}</p></div></button></div>`).join('');
+  main.innerHTML = backHead('Opening school') + D.OPENINGS.map(o => `<div class="card"><button class="coachcard" data-o="${o.id}"><div class="grow"><h3>${esc(o.name)}</h3><p class="small mute">${o.side === 'w' ? 'As White' : 'As Black'} · ${Math.ceil(o.moves.length/2)} moves</p><p class="small">${'★'.repeat(S.openings[o.id] || 0)}${'☆'.repeat(3 - (S.openings[o.id] || 0))}</p></div></button></div>`).join('');
   bindBack(); $$('[data-o]').forEach(b => b.onclick = () => openingView(D.OPENINGS.find(o => o.id === b.dataset.o)));
 }
 function openingView(O){
@@ -2275,7 +2290,7 @@ function openingView(O){
 
 /* endgame gym */
 function endgameMenu(){
-  main.innerHTML = backHead('Endgame gym') + `<div class="coachbar">${av('madame','idle')}<div class="bubble">Openings win games. Endgames win tournaments. I defend at full strength.</div></div>` + D.ENDGAMES.map(g => `<div class="card"><button class="coachcard" data-g="${g.id}"><div class="grow"><h3>${esc(g.name)}</h3><p class="small mute">${g.goal === 'mate' ? 'Checkmate' : 'Make a queen'} within ${g.limit} moves</p><p class="small">${S.endgames[g.id] ? 'Cleared' : 'Not cleared yet'}</p></div></button></div>`).join('');
+  main.innerHTML = backHead('Endgame gym') + `<div class="coachbar">${av('madame','idle')}<div class="bubble">Openings win games. Endgames win tournaments. I defend at full strength.</div></div>` + D.ENDGAMES.map(g => `<div class="card"><button class="coachcard" data-g="${g.id}"><div class="grow"><h3>${esc(g.name)}</h3><p class="small mute">${g.goal === 'mate' ? 'Checkmate' : 'Make a queen'} within ${g.limit} moves</p>${S.endgames[g.id] ? '<p class="small">Cleared ✓</p>' : ''}</div></button></div>`).join('');
   bindBack(); $$('[data-g]').forEach(b => b.onclick = () => endgameView(D.ENDGAMES.find(g => g.id === b.dataset.g)));
 }
 function endgameView(Gm){
