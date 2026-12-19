@@ -1326,36 +1326,27 @@ VIEWS.train = () => {
   const step = (l) => { const r = sRec(l.id), now = l === sNx; return `<button class="lstep${r.done ? ' done' : ''}${now ? ' now' : ''}" data-sl="${l.n}"><span class="schn">${r.done ? tick : l.n}</span><span class="grow schtx"><b>${esc(l.t)}</b>${now ? `<small>${r.at ? `You're on step ${r.at + 1}` : 'Up next'}</small>` : ''}</span></button>`; };
   const tile = (id, ic, t, sub, a, b) => `<button class="tile ltile" id="${id}"><span class="lico">${ic}</span><span class="big">${t}</span>${sub ? `<span class="small">${sub}</span>` : ''}${b != null ? `<span class="lcnt"><b>${a}</b> of ${b}</span>${bar(a, b)}` : ''}</button>`;
   const pc = (t, c) => A.piece(t, c || 'w');
+  const cnt = (a, b) => `${a} of ${b}`;
+  const pt = (id, ic, t, sub) => `<button class="ptile" ${id === 'trap' ? 'data-go="trap"' : `id="${id}"`}><span class="lico">${ic}</span><span class="grow"><b>${t}</b><small>${sub}</small></span></button>`;
   main.innerHTML = `<div class="lhead"><h1>Learn</h1></div>
   <div class="card schcard lcourse"><div class="lctop">${av('bully', 'talk', 'sm')}<p class="lmeta grow">${sDone} of ${L.length} lessons done</p></div>${bar(sDone, L.length)}
     <h2>${sNx ? `Lesson ${sNx.n}: ${esc(sNx.t)}` : 'Every lesson done'}</h2><p class="lsub">${sNx ? esc(sNx.sub) : 'Replay any lesson to sharpen up.'}</p>
     <button class="btn pink full" id="tSchool">${sNx ? (sRec(sNx.id).at ? `Continue lesson ${sNx.n}` : `Start lesson ${sNx.n}`) : 'Replay'}</button>
     <div class="lpath">${near.map(step).join('')}</div>
     <button class="btn ghost full" id="tSchoolAll">See all ${L.length} lessons</button>${sNx && sNx.n > 1 ? '<button class="linkbtn" id="tFrom1">Start from lesson 1</button>' : ''}</div>
-  <div class="card ltoday"><div class="ltrow"><span class="lico">${A.icon('trophy')}</span><div class="grow"><p class="lkick">Trap of the day</p><h3>${esc(t.name)}</h3><p class="small">${S.traps[dayKey()] ? 'Done today.' : 'Watch it, then play it. +25 points.'}</p></div></div>
-  <button class="btn yel full" data-go="trap">${S.traps[dayKey()] ? 'Replay the trap' : 'Learn the trap'}</button></div>
   <h3 class="lsec">Practice</h3>
-  <div class="grid2">
-    ${tile('tRules', A.icon('board'), 'How chess works', 'All the rules')}
-    ${tile('tLessons', pc('n'), 'How the pieces move', '', lessonsDone, D.LESSONS.length)}
-    ${tile('tMate1', pc('k'), 'Mate in one', '', S.puzzles.m1.length, D.MATE1.length)}
-    ${tile('tFacts', A.icon('book'), 'Stories and cards', '', Object.keys(S.facts || {}).length, D.FACTS.length)}
-  </div>
-  <h3 class="lsec">Getting good</h3>
-  <div class="grid2">
-    <button class="tile ltile" data-go="rehab"><span class="lico">${A.icon('revenge')}</span><span class="big">Revenge</span><span class="small">Fix your own mistakes</span>${due ? `<span class="lcnt"><b>${due} to fix</b></span>` : ''}</button>
-    ${tile('tTac', A.icon('swordsbold'), 'Tactics', 'Forks, pins, skewers', S.puzzles.tac.length, D.TACTICS.length)}
-  </div>
-  <h3 class="lsec">Advanced</h3>
-  <div class="grid2">
-    ${tile('tOpen', pc('p'), 'Opening school', 'The best first moves', Object.keys(S.openings).length, D.OPENINGS.length)}
-    ${tile('tEnd', pc('r'), 'Endgame gym', 'Win with few pieces left', Object.keys(S.endgames).length, D.ENDGAMES.length)}
+  <div class="grid2 pgrid">
+    ${pt('trap', A.icon('trophy'), 'Trap of the day', S.traps[dayKey()] ? 'Done today ✓' : '+25 points')}
+    ${pt('tMate1', pc('k'), 'Mate in one', cnt(S.puzzles.m1.length, D.MATE1.length))}
+    ${pt('tTac', A.icon('swordsbold'), 'Tricks', cnt(S.puzzles.tac.length, D.TACTICS.length))}
+    ${pt('tOpen', pc('p'), 'Openings', cnt(Object.keys(S.openings).length, D.OPENINGS.length))}
+    ${pt('tEnd', pc('r'), 'Endgames', cnt(Object.keys(S.endgames).length, D.ENDGAMES.length))}
+    ${pt('tRules', A.icon('book'), 'All the rules', 'Look one up')}
   </div>`;
   $$('#main .lstep').forEach(b => b.onclick = () => schoolLesson(+b.dataset.sl));
   bindGo();
   $('#tSchool').onclick = () => schoolLesson(sNx ? sNx.n : 1); $('#tSchoolAll').onclick = () => route('school'); const f1 = $('#tFrom1'); if (f1) f1.onclick = () => { S.startOne = true; save(); schoolLesson(1); };
-  $('#tRules').onclick = rulebookView; $('#tFacts').onclick = () => factsView();
-  $('#tLessons').onclick = lessonsMenu; $('#tMate1').onclick = () => mate1View(); $('#tTac').onclick = () => tacticView();
+  $('#tRules').onclick = rulebookView; $('#tMate1').onclick = () => mate1View(); $('#tTac').onclick = () => tacticView();
   $('#tOpen').onclick = openingsMenu; $('#tEnd').onclick = endgameMenu;
 };
 // marks a lesson screen: on the 3D table the note sits up top in one compact card so the coach's face stays clear
@@ -2023,7 +2014,7 @@ const RULE_NAME = { 'Welcome to chess': 'The players', 'What pieces are worth': 
 function ruleSlides(){ const all = {}; D.COACHES.forEach(c => c.lesson && c.lesson.slides.forEach(sl => { all[sl.t] = all[sl.t] || sl; })); return all; }
 function rulebookView(){
   const all = ruleSlides();
-  main.innerHTML = backHead('How chess works') + RULE_GROUPS.map(([h, rs]) => `<div class="card rulecard"><h3>${esc(h)}</h3><div class="rchips">${rs.filter(([t]) => all[t]).map(([t]) => `<button class="rchip" data-rule="${esc(t)}">${esc(RULE_NAME[t] || t)}</button>`).join('')}</div></div>`).join('');
+  main.innerHTML = backHead('All the rules') + RULE_GROUPS.map(([h, rs]) => `<div class="card rulecard"><h3>${esc(h)}</h3><div class="rchips">${rs.filter(([t]) => all[t]).map(([t]) => `<button class="rchip" data-rule="${esc(t)}">${esc(RULE_NAME[t] || t)}</button>`).join('')}</div></div>`).join('');
   $$('[data-rule]', main).forEach(b => b.onclick = () => ruleSheet(b.dataset.rule));
   bindBack(); try { window.scrollTo(0, 0); } catch (e) {}
 }
@@ -2170,7 +2161,7 @@ function mate1View(i){
 function tacticView(i){
   if (i == null){ i = D.TACTICS.findIndex((_, k) => !S.puzzles.tac.includes(k)); if (i < 0) i = 0; }
   const P = D.TACTICS[i]; const ch = new Chess(P.fen); const side = ch.turn(); let best = null;
-  main.innerHTML = backHead('Tactics', 'train', `<span class="tag">${i+1}/${D.TACTICS.length}</span>`) + `<div class="coachbar" id="cbar">${av('prodigy','talk')}<div class="bubble"><b>${esc(P.name)}.</b> ${side === 'w' ? 'White' : 'Black'} wins something here. ${esc(P.tip)}</div></div><div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="pv">Previous</button><button class="btn ghost grow" id="nx">Skip</button></div><p class="load" id="ld"><span class="spin"></span> Checking with the engine</p>`;
+  main.innerHTML = backHead('Tricks', 'train', `<span class="tag">${i+1}/${D.TACTICS.length}</span>`) + `<div class="coachbar" id="cbar">${av('prodigy','talk')}<div class="bubble"><b>${esc(P.name)}.</b> ${side === 'w' ? 'White' : 'Black'} wins something here. ${esc(P.tip)}</div></div><div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="pv">Previous</button><button class="btn ghost grow" id="nx">Skip</button></div><p class="load" id="ld"><span class="spin"></span> Checking with the engine</p>`;
   bindBack();
   engine().then(async () => { const a = await ENG.analyse(P.fen, { depth: 14, multipv: 1, movetime: 2000 }); best = a.lines[0]; const l = $('#ld'); if (l) l.remove(); });
   const board = new Board($('#bw'), { coach: 'prodigy', orient: side, movable: () => best ? side : null, dests: destsFn(() => ch), onMove: async (f, t, p) => {
@@ -2196,9 +2187,9 @@ function trapView(T = trapToday()){
   let k = 0, wrong = 0, run = 0, busy = false;
   const side = T.side === 'w' ? 'White' : 'Black';
   const done = S.traps['t:' + T.name] || (T === today && S.traps[dayKey()]);
-  main.innerHTML = backHead(T === today ? 'Trap of the day' : 'Traps', 'home') + `<div class="row trapnav" style="align-items:center;gap:8px;margin:2px 0 4px">
+  main.innerHTML = backHead(T === today ? 'Trap of the day' : 'Traps', 'train') + `<div class="row trapnav" style="align-items:center;gap:8px;margin:2px 0 4px">
       <button class="iconbtn" id="tPrev" aria-label="Previous trap">${A.icon('back')}</button>
-      <div class="grow center"><h2 style="margin:0">${esc(T.name)}</h2><p class="small" style="margin:2px 0 0;font-weight:700">${T === today ? '<span style="color:#ffd23f">Trap of the day</span> · ' : ''}${idx + 1} of ${L.length}${done ? ' · <span style="color:#3fb874">Cracked</span>' : ''}</p></div>
+      <div class="grow center"><h2 style="margin:0">${esc(T.name)}</h2><p class="small" style="margin:2px 0 0;font-weight:700">${idx + 1} of ${L.length}${done ? ' · <span style="color:#3fb874">Cracked</span>' : ''}</p></div>
       <button class="iconbtn" id="tNext" aria-label="Next trap" style="transform:scaleX(-1)">${A.icon('back')}</button></div>
     <div class="coachbar" id="cbar">${av('gertie','talk')}<div class="bubble" id="bub"><b>Watch the first moves, dear.</b><span class="fact">Then it's your turn. You play ${side}.</span></div></div>
     <div class="boardwrap" id="bw"></div><div class="row" id="tBtns"><button class="btn ghost grow" id="tAgain">Watch again</button><button class="btn yel grow" id="tShow">Show me</button></div>`;
@@ -2254,7 +2245,7 @@ function trapView(T = trapToday()){
 
 /* opening school */
 function openingsMenu(){
-  main.innerHTML = backHead('Opening school') + D.OPENINGS.map(o => `<div class="card"><button class="coachcard" data-o="${o.id}"><div class="grow"><h3>${esc(o.name)}</h3><p class="small mute">${o.side === 'w' ? 'As White' : 'As Black'} · ${Math.ceil(o.moves.length/2)} moves</p><p class="small">${'★'.repeat(S.openings[o.id] || 0)}${'☆'.repeat(3 - (S.openings[o.id] || 0))}</p></div></button></div>`).join('');
+  main.innerHTML = backHead('Openings') + D.OPENINGS.map(o => `<div class="card"><button class="coachcard" data-o="${o.id}"><div class="grow"><h3>${esc(o.name)}</h3><p class="small mute">${o.side === 'w' ? 'As White' : 'As Black'} · ${Math.ceil(o.moves.length/2)} moves</p><p class="small">${'★'.repeat(S.openings[o.id] || 0)}${'☆'.repeat(3 - (S.openings[o.id] || 0))}</p></div></button></div>`).join('');
   bindBack(); $$('[data-o]').forEach(b => b.onclick = () => openingView(D.OPENINGS.find(o => o.id === b.dataset.o)));
 }
 function openingView(O){
@@ -2290,7 +2281,7 @@ function openingView(O){
 
 /* endgame gym */
 function endgameMenu(){
-  main.innerHTML = backHead('Endgame gym') + `<div class="coachbar">${av('madame','idle')}<div class="bubble">Openings win games. Endgames win tournaments. I defend at full strength.</div></div>` + D.ENDGAMES.map(g => `<div class="card"><button class="coachcard" data-g="${g.id}"><div class="grow"><h3>${esc(g.name)}</h3><p class="small mute">${g.goal === 'mate' ? 'Checkmate' : 'Make a queen'} within ${g.limit} moves</p>${S.endgames[g.id] ? '<p class="small">Cleared ✓</p>' : ''}</div></button></div>`).join('');
+  main.innerHTML = backHead('Endgames') + `<div class="coachbar">${av('madame','idle')}<div class="bubble">Openings win games. Endgames win tournaments. I defend at full strength.</div></div>` + D.ENDGAMES.map(g => `<div class="card"><button class="coachcard" data-g="${g.id}"><div class="grow"><h3>${esc(g.name)}</h3><p class="small mute">${g.goal === 'mate' ? 'Checkmate' : 'Make a queen'} within ${g.limit} moves</p>${S.endgames[g.id] ? '<p class="small">Cleared ✓</p>' : ''}</div></button></div>`).join('');
   bindBack(); $$('[data-g]').forEach(b => b.onclick = () => endgameView(D.ENDGAMES.find(g => g.id === b.dataset.g)));
 }
 function endgameView(Gm){
