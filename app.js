@@ -570,7 +570,7 @@ function chessMarks(ch, extra={}){
 /* the computer says what it just did and why, in one short line, so a beginner learns from both sides of the board.
    Auto: on in lessons and the first 4 leagues, off in Pro and Master. Settings can turn it on or off for everyone. */
 const EXPLAIN_LEAGUES = ['beginner', 'rookie', 'street', 'club'];
-const EXPLAIN_NOTE = { auto: 'Auto: on in lessons and the first 4 leagues, off in Pro and Master. Never in games against a real person.', on: 'On: in every game against the computer, Master Class too.', off: 'Off: the computer just moves.' };
+const EXPLAIN_NOTE = { auto: 'Auto: on while you learn, off in Pro and Master.', on: 'On: in every game against the computer.', off: 'Off: the computer just moves.' };
 function explainOn(c, lesson){ const s = S.settings.explain; if (s === 'on') return true; if (s === 'off') return false; return !!lesson || !c || EXPLAIN_LEAGUES.includes(c.league); }
 function whyMove(before, mv, after, ply = 99){
   const N = E.NAMES, V = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }, me = mv.color, you = me === 'w' ? 'b' : 'w', nm = N[mv.piece];
@@ -1323,39 +1323,37 @@ VIEWS.train = () => {
   const near = L.slice(Math.max(0, Math.min(k - 1, L.length - 3)), Math.max(0, Math.min(k - 1, L.length - 3)) + 3);
   const bar = (a, b) => `<span class="lbar"><i style="width:${b ? Math.round(100 * a / b) : 0}%"></i></span>`;
   const tick = '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const step = (l) => { const r = sRec(l.id), now = l === sNx; return `<button class="lstep${r.done ? ' done' : ''}${now ? ' now' : ''}" data-sl="${l.n}"><span class="schn">${r.done ? tick : l.n}</span><span class="grow schtx"><b>${esc(l.t)}</b><small>${now ? (r.at ? `You're on step ${r.at + 1}` : 'Up next') : r.done ? 'Done' : esc(l.sub)}</small></span></button>`; };
-  const tile = (id, ic, t, sub, a, b) => `<button class="tile ltile" id="${id}"><span class="lico">${ic}</span><span class="big">${t}</span><span class="small">${sub}</span>${b != null ? `<span class="lcnt"><b>${a}</b> of ${b}</span>${bar(a, b)}` : ''}</button>`;
+  const step = (l) => { const r = sRec(l.id), now = l === sNx; return `<button class="lstep${r.done ? ' done' : ''}${now ? ' now' : ''}" data-sl="${l.n}"><span class="schn">${r.done ? tick : l.n}</span><span class="grow schtx"><b>${esc(l.t)}</b><small>${now ? (r.at ? `You're on step ${r.at + 1}` : 'Up next') : r.done ? '' : esc(l.sub)}</small></span></button>`; };
+  const tile = (id, ic, t, sub, a, b) => `<button class="tile ltile" id="${id}"><span class="lico">${ic}</span><span class="big">${t}</span>${sub ? `<span class="small">${sub}</span>` : ''}${b != null ? `<span class="lcnt"><b>${a}</b> of ${b}</span>${bar(a, b)}` : ''}</button>`;
   const pc = (t, c) => A.piece(t, c || 'w');
-  main.innerHTML = `<div class="lhead"><h1>Learn</h1><p>Your chess course, step by step.</p></div>
-  <div class="card schcard lcourse"><div class="lctop">${av('bully', 'talk', 'sm')}<div class="grow"><p class="lkick">Chess school</p><p class="lmeta">${sDone} of ${L.length} lessons done</p></div><b class="lpct">${pct}%</b></div>${bar(sDone, L.length)}
+  main.innerHTML = `<div class="lhead"><h1>Learn</h1></div>
+  <div class="card schcard lcourse"><div class="lctop">${av('bully', 'talk', 'sm')}<p class="lmeta grow">${sDone} of ${L.length} lessons done</p></div>${bar(sDone, L.length)}
     <h2>${sNx ? `Lesson ${sNx.n}: ${esc(sNx.t)}` : 'Every lesson done'}</h2><p class="lsub">${sNx ? esc(sNx.sub) : 'Replay any lesson to sharpen up.'}</p>
-    <p class="lplan"><span class="grow"><b>Your plan:</b> ${esc(planLine())}</span><button class="linkbtn" id="tPlan">Change</button></p>
     <button class="btn pink full" id="tSchool">${sNx ? (sRec(sNx.id).at ? `Continue lesson ${sNx.n}` : `Start lesson ${sNx.n}`) : 'Replay'}</button>
     <div class="lpath">${near.map(step).join('')}</div>
     <button class="btn ghost full" id="tSchoolAll">See all ${L.length} lessons</button></div>
-  <h3 class="lsec">Today</h3>
-  <div class="card ltoday"><div class="ltrow"><span class="lico">${A.icon('trophy')}</span><div class="grow"><p class="lkick">Trap of the day</p><h3>${esc(t.name)}</h3><p class="small">${S.traps[dayKey()] ? 'Cracked today. Replay it any time.' : 'Watch it, then spring it yourself. +25 points.'}</p></div></div>
+  <div class="card ltoday"><div class="ltrow"><span class="lico">${A.icon('trophy')}</span><div class="grow"><p class="lkick">Trap of the day</p><h3>${esc(t.name)}</h3><p class="small">${S.traps[dayKey()] ? 'Done today.' : 'Watch it, then play it. +25 points.'}</p></div></div>
   <button class="btn yel full" data-go="trap">${S.traps[dayKey()] ? 'Replay the trap' : 'Learn the trap'}</button></div>
   <h3 class="lsec">Practice</h3>
   <div class="grid2">
-    ${tile('tRules', A.icon('board'), 'How chess works', 'The board, the pieces, special moves')}
-    ${tile('tLessons', pc('n'), 'How the pieces move', 'Collect the stars', lessonsDone, D.LESSONS.length)}
-    ${tile('tMate1', pc('k'), 'Mate in one', 'Finish the king off', S.puzzles.m1.length, D.MATE1.length)}
-    ${tile('tFacts', A.icon('book'), 'Stories and cards', 'Read stories, collect legends', Object.keys(S.facts || {}).length, D.FACTS.length)}
+    ${tile('tRules', A.icon('board'), 'How chess works', 'All the rules')}
+    ${tile('tLessons', pc('n'), 'How the pieces move', '', lessonsDone, D.LESSONS.length)}
+    ${tile('tMate1', pc('k'), 'Mate in one', '', S.puzzles.m1.length, D.MATE1.length)}
+    ${tile('tFacts', A.icon('book'), 'Stories and cards', '', Object.keys(S.facts || {}).length, D.FACTS.length)}
   </div>
   <h3 class="lsec">Getting good</h3>
   <div class="grid2">
-    <button class="tile ltile" data-go="rehab"><span class="lico">${A.icon('revenge')}</span><span class="big">Revenge</span><span class="small">Fix your own mistakes</span><span class="lcnt"><b>${due ? `${due} due` : `${S.blunders.length} on file`}</b></span></button>
+    <button class="tile ltile" data-go="rehab"><span class="lico">${A.icon('revenge')}</span><span class="big">Revenge</span><span class="small">Fix your own mistakes</span>${due ? `<span class="lcnt"><b>${due} to fix</b></span>` : ''}</button>
     ${tile('tTac', A.icon('swordsbold'), 'Tactics', 'Forks, pins, skewers', S.puzzles.tac.length, D.TACTICS.length)}
   </div>
   <h3 class="lsec">Advanced</h3>
   <div class="grid2">
-    ${tile('tOpen', pc('p'), 'Opening school', 'Play the book moves', Object.keys(S.openings).length, D.OPENINGS.length)}
-    ${tile('tEnd', pc('r'), 'Endgame gym', 'Win the won games', Object.keys(S.endgames).length, D.ENDGAMES.length)}
+    ${tile('tOpen', pc('p'), 'Opening school', 'The best first moves', Object.keys(S.openings).length, D.OPENINGS.length)}
+    ${tile('tEnd', pc('r'), 'Endgame gym', 'Win with few pieces left', Object.keys(S.endgames).length, D.ENDGAMES.length)}
   </div>`;
   $$('#main .lstep').forEach(b => b.onclick = () => schoolLesson(+b.dataset.sl));
   bindGo();
-  $('#tSchool').onclick = () => schoolLesson(sNx ? sNx.n : 1); $('#tSchoolAll').onclick = () => route('school'); $('#tPlan').onclick = () => { SND.tap && SND.tap(); planSheet(); };
+  $('#tSchool').onclick = () => schoolLesson(sNx ? sNx.n : 1); $('#tSchoolAll').onclick = () => route('school');
   $('#tRules').onclick = rulebookView; $('#tFacts').onclick = () => factsView();
   $('#tLessons').onclick = lessonsMenu; $('#tMate1').onclick = () => mate1View(); $('#tTac').onclick = () => tacticView();
   $('#tOpen').onclick = openingsMenu; $('#tEnd').onclick = endgameMenu;
@@ -1781,7 +1779,7 @@ function courseView(id, at, sc){
     if (st.k === 'move'){
       const rounds = st.rounds || [st]; let r = 0, miss = 0, ch, hintA = null;
       const R = () => Object.assign({}, st, rounds[r]);
-      const load = () => { ch = new Chess(R().fen, { skipValidation: true }); hintA = null; prog(r / rounds.length); COURSE_ACT.want = (() => { try { const fr = new Set(ch.moves({ verbose: true }).filter(x => { const af = new Chess(ch.fen(), { skipValidation: true }); af.move({ from: x.from, to: x.to, promotion: x.promotion }); return judge(x, af) === ''; }).map(x => x.from)); return fr.size === 1 ? [...fr][0] : null; } catch(e){ return null; } })(); const bm = rounds[r].bm; paint(bm ? { from: bm.slice(0, 2), to: bm.slice(2, 4), bm: true } : undefined); say(esc(R().t || st.t), esc(R().s || st.s), esc(R().do || st.do)); cnt(rounds.length > 1 ? `Part ${r + 1} of ${rounds.length}` : ''); };
+      const load = () => { ch = new Chess(R().fen, { skipValidation: true }); hintA = null; prog(r / rounds.length); COURSE_ACT.want = (() => { try { const fr = new Set(ch.moves({ verbose: true }).filter(x => { const af = new Chess(ch.fen(), { skipValidation: true }); af.move({ from: x.from, to: x.to, promotion: x.promotion }); return judge(x, af) === ''; }).map(x => x.from)); return fr.size === 1 ? [...fr][0] : null; } catch(e){ return null; } })(); const bm = rounds[r].bm; paint(bm ? { from: bm.slice(0, 2), to: bm.slice(2, 4), bm: true } : undefined); say(esc(R().t || st.t), esc(R().s || st.s), esc(R().do || st.do)); cnt(''); };
       const paint = (last) => { const g = last && !last.bm ? [] : glowOf(ch, []); const m = lit({}, g); if (ch.inCheck()){ for (const row of ch.board()) for (const x of row) if (x && x.type === 'k' && x.color === ch.turn()) m[x.square] = 'bad'; } if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } if (hintA) m[hintA.to] = 'goal'; board.set(cBoard(ch), { marks: m, glow: g, last, animate: !!last && !last.bm, labels: R().labels || null, arrows: hintA ? [hintA] : [] }); };
       const rightOne = () => ch.moves({ verbose: true }).find(m => { if (m.promotion && m.promotion !== 'q') return false; const a = new Chess(ch.fen(), { skipValidation: true }); a.move({ from: m.from, to: m.to, promotion: m.promotion ? 'q' : undefined }); return !judge(m, a); });
       const showHint = () => { const m = rightOne(); if (!m) return paint(); hintA = { from: m.from, to: m.to, kind: 'hint' }; paint(); say('Here\'s a hint.', '', `Follow the arrow: move the ${E.NAMES[m.piece]} to ${m.to}.`); };
@@ -1908,7 +1906,7 @@ function planLine(){ const f = planFrom(); return f ? `You start at lesson ${f +
 function planSheet(){
   sheet(`<h2>How good are you?</h2><p class="small mute" style="margin:4px 0 10px">This sets where your lessons start.</p>
     <div class="planpick">${LEVELS.map(([k, t]) => `<button class="setrow" data-l="${k}" aria-pressed="${(S.level || 'new') === k}"><div class="grow"><b>${esc(t)}</b><small>${PLAN_FROM[k] ? 'Start at lesson ' + (PLAN_FROM[k] + 1) : 'Start at lesson 1'}</small></div><span>${(S.level || 'new') === k ? '✓' : ''}</span></button>`).join('')}</div>`, (el, close) => {
-    $$('[data-l]', el).forEach(b => b.onclick = () => { S.level = b.dataset.l; save(); SND.tap && SND.tap(); close(); route('train'); });
+    $$('[data-l]', el).forEach(b => b.onclick = () => { S.level = b.dataset.l; save(); SND.tap && SND.tap(); close(); settingsSheet(); });
   });
 }
 /* Beginner League tutors teach the school's own lessons. A lesson done in Learn is done here too, and the other way round. */
@@ -1977,7 +1975,7 @@ function tutorDone(sc, tu, o){
 }
 VIEWS.school = () => {
   const L = D.SCHOOL, done = L.filter(l => sRec(l.id).done).length, nx = schoolNext(); let part = '';
-  main.innerHTML = backHead('Chess school', 'train') + `<div class="card schtop"><p class="small">Chess from zero, taught by the Bully. Tiny steps, points for every one, and a quiz after each lesson.</p><div class="schbar"><i style="width:${Math.round(100 * done / L.length)}%"></i></div><p class="small"><b>${done} of ${L.length}</b> lessons done</p><button class="btn pink full" id="schGo">${nx ? `${done ? 'Continue' : 'Start'}: Lesson ${nx.n}, ${esc(nx.t)}` : 'All done. Replay lesson 1'}</button></div>` +
+  main.innerHTML = backHead('Chess school', 'train') + `<div class="card schtop"><div class="schbar"><i style="width:${Math.round(100 * done / L.length)}%"></i></div><p class="small"><b>${done} of ${L.length}</b> lessons done</p><button class="btn pink full" id="schGo">${nx ? `${done ? 'Continue' : 'Start'}: Lesson ${nx.n}, ${esc(nx.t)}` : 'All done. Replay lesson 1'}</button></div>` +
     L.map(l => { const r = sRec(l.id), head = l.part !== part ? (part = l.part, `<h3 class="schpart">${esc(l.part)}</h3>`) : '';
       const tagR = r.done ? `<b class="schok" aria-label="done"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b>` : r.at ? `<b class="schmid">Step ${r.at + 1}</b>` : l === nx ? '<b class="schnow">Next</b>' : D.SCHOOL.indexOf(l) < planFrom() ? '<b class="schopt">Optional</b>' : '';
       return head + `<button class="schrow${r.done ? ' done' : ''}${l === nx ? ' now' : ''}" data-sl="${l.n}"><span class="schn">${l.n}</span><span class="grow schtx"><b>${esc(l.t)}</b><small>${esc(l.sub)}</small></span>${tagR}</button>`; }).join('');
@@ -2305,13 +2303,13 @@ function endgameView(Gm){
 
 /* ---------------- versus ---------------- */
 VIEWS.versus = () => {
-  main.innerHTML = `<h1 style="margin:8px 0 4px">Versus</h1><p class="mute">Real people, no coaches. Bragging rights only.</p>
-  <div class="card vlv"><div class="row"><b class="grow">Your level: ${esc(levelWord(myLv()))}</b><b class="vlvn">${myLv()}</b></div><p class="small">Quick match and tournaments put you with players close to your level. It goes up when you win and down when you lose.</p></div>
-  <div class="card"><button class="coachcard" id="vPass">${A.player('#c8102e').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Pass and play</h3><p class="small mute">Two players, one phone. Pick your names, faces and table.</p></div></button></div>
-  <div class="card"><button class="coachcard" id="vLive">${A.player('#3fb6ff').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Challenge a friend</h3><p class="small mute">Send a link by text. They tap it and you play.</p></div></button></div>
-  <div class="card"><button class="coachcard" id="vQuick">${A.player('#7fbf3f').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Quick match</h3><p class="small mute">Get paired with the player nearest your level who's looking for a game now.</p></div></button></div>
-  <div class="card"><button class="coachcard" id="vTour">${A.player('#ffd23f').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>${TOUR ? 'Your tournament' : 'Tournament'}</h3><p class="small mute">${TOUR ? 'Your bracket is live. Tap to go back to it.' : 'Send one link. 4 or 8 friends, each on their own phone. Winner gets the crown.'}</p></div></button></div>
-  <p class="small mute">Versus record: ${S.versus.won} wins from ${S.versus.played} games.</p>`;
+  main.innerHTML = `<h1 style="margin:8px 0 12px">Versus</h1>
+  <div class="card vlv"><div class="row"><b class="grow">Your level: ${esc(levelWord(myLv()))}</b><b class="vlvn">${myLv()}</b></div></div>
+  <div class="card"><button class="coachcard" id="vPass">${A.player('#c8102e').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Pass and play</h3><p class="small mute">Two players, one phone.</p></div></button></div>
+  <div class="card"><button class="coachcard" id="vLive">${A.player('#3fb6ff').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Challenge a friend</h3><p class="small mute">Send a link. They tap it to play.</p></div></button></div>
+  <div class="card"><button class="coachcard" id="vQuick">${A.player('#7fbf3f').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Quick match</h3><p class="small mute">Play someone near your level now.</p></div></button></div>
+  <div class="card"><button class="coachcard" id="vTour">${A.player('#ffd23f').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>${TOUR ? 'Your tournament' : 'Tournament'}</h3><p class="small mute">${TOUR ? 'Tap to go back to your bracket.' : '4 or 8 friends, one link.'}</p></div></button></div>
+  ${S.versus.played ? `<p class="small mute">Record: ${S.versus.won} wins from ${S.versus.played} games.</p>` : ''}`;
   $('#vPass').onclick = passSetup;
   $('#vLive').onclick = liveMenu; $('#vQuick').onclick = quickMatch; $('#vTour').onclick = tourneySetup;
 };
@@ -2975,19 +2973,20 @@ VIEWS.board = () => {
 const BAD = ['fuck','shit','bitch','cunt','nigg','fag','dick','pussy','whore','slut','rape','nazi','cock','penis','vagina'];
 function cleanNick(v){ v = String(v || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 16); const low = v.toLowerCase().replace(/[^a-z]/g, ''); return BAD.some(b => low.includes(b)) ? '' : v; }
 function settingsSheet(){
-  const sw = (k, l, d) => `<button class="switch" role="switch" aria-checked="${!!S.settings[k]}" data-s="${k}"><span><b>${l}</b><br><span class="small mute">${d}</span></span><i></i></button>`;
+  const sw = (k, l, d) => `<button class="switch" role="switch" aria-checked="${!!S.settings[k]}" data-s="${k}"><span><b>${l}</b>${d ? `<br><span class="small mute">${d}</span>` : ''}</span><i></i></button>`;
   const has3d = !!(self.CB_3D && CB_3D.ok());
   const helpMore = S.settings.radar !== false || S.settings.pause !== false;
   sheet(`<h2>Settings</h2>
     <button class="setrow pfrow" id="pfRow"><span class="avw sm">${meAv()}</span><b class="grow">${S.nick ? esc(S.nick) : 'Add your name and picture'}</b><span>Edit ›</span></button>
-    ${sw('sound','Sounds','Moves, wins and the sounds of each place')}
-    ${has3d ? sw('three','3D table','Turn it off if an older phone runs slow') : ''}
+    ${sw('sound','Sounds','')}
+    ${has3d ? sw('three','3D table','Turn off if your phone runs slow') : ''}
     <p class="setlbl">Coach help</p><div class="seg" id="helpSeg"><button data-h="more" aria-pressed="${helpMore}">More</button><button data-h="less" aria-pressed="${!helpMore}">Less</button></div>
-    <p class="small mute" style="margin-top:6px">More: red outlines on pieces in danger, and the coach stops you after a blunder.</p>
+    <p class="small mute" style="margin-top:6px">More: pieces in danger glow red, and the coach stops you after a big mistake.</p>
     <p class="setlbl">Explain the computer's moves</p><div class="seg" id="expSeg">${[['auto','Auto'],['on','On'],['off','Off']].map(([k,l]) => `<button data-x="${k}" aria-pressed="${(S.settings.explain || 'auto') === k}">${l}</button>`).join('')}</div>
     <p class="small mute expl" id="expNote">${EXPLAIN_NOTE[S.settings.explain || 'auto']}</p>
     ${!has3d || !S.settings.three ? `<p class="setlbl">Board colors</p><div class="seg" id="skinSeg">${[['park','Park'],['chalk','Chalk'],['sunset','Sunset']].map(([k,l]) => `<button data-k="${k}" aria-pressed="${S.settings.skin===k}">${l}</button>`).join('')}</div>` : ''}
     ${has3d && S.settings.three !== false ? `<p class="setlbl">Board style</p><div class="bstyles" id="bsGrid">${BSTYLES.map(([k, l, d, a, b, f, pw, pb]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}"><img class="bsimg" src="boards/${k}.jpg" alt=""><b>${l}</b><small>${d}</small></button>`).join('')}</div>` : ''}
+    <button class="setrow" id="planRow"><b>Lessons start at</b><span>Lesson ${planFrom() + 1} ›</span></button>
     <button class="setrow" id="rem"><b>Daily reminder</b><span>${niceTime(S.settings.remind || '19:00')} ›</span></button>
     <button class="btn pink full" id="ok" style="margin-top:14px">Done</button>
     <button class="linkbtn" id="rst">Start over</button>
@@ -3000,6 +2999,7 @@ function settingsSheet(){
       $$('#skinSeg button', el).forEach(b => b.onclick = () => { S.settings.skin = b.dataset.k; applySettings(); save(); $$('#skinSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $$('#bsGrid button', el).forEach(b => b.onclick = () => { S.settings.board = b.dataset.bs; applySettings(); save(); $$('#bsGrid button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $('#rem', el).onclick = () => { close(); remindSheet(); };
+      $('#planRow', el).onclick = () => { close(); planSheet(); };
       $('#pfRow', el).onclick = () => { close(); profileSheet(); };
       $('#rst', el).onclick = async () => { close(); if (await confirmSheet('Erase all your progress on this device?', 'Erase', 'Keep it')){ S = fresh(); save(); applySettings(); paintTop(); route('home'); if (!use3d()) onboarding(); } };
       $('#ok', el).onclick = () => { save(); close(); route(cur.tab); };

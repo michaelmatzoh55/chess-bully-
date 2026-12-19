@@ -1160,6 +1160,9 @@ body.imm #main:has(>#cbar):has(>.boardwrap.w3):not(:has(>.ls3m))>.row:first-chil
 body.imm #main:has(>#cbar):has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar{margin-left:50px;margin-top:2px}
 body.imm #main:has(>#cbar):has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble::before{content:var(--nm,"") ": ";font-weight:800;color:#1d1a17}
 body.imm #main:has(>.boardwrap.w3.rv):not(:has(>.ls3m)) #cbar .avw{display:none}
+
+.lcourse .lctop .lmeta{margin:0;font:700 17px/1.25 Rubik,sans-serif;color:inherit}
+.lhead h1{margin-bottom:12px}
 </style>
 </head>
 <body class="intro">
@@ -1176,7 +1179,7 @@ body.imm #main:has(>.boardwrap.w3.rv):not(:has(>.ls3m)) #cbar .avw{display:none}
 </div>
 <script>
 {
-  const V = '202612190136', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612190253', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;
