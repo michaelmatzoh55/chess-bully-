@@ -130,10 +130,10 @@ function glyphCanvas(side){
   for (let i = 0; i < 8; i++){
     if (side === 'w') g(FILES[i], m + sq * (i + .5), S - m / 2, 0); else g(FILES[i], m + sq * (i + .5), m / 2, Math.PI);
   }
-  // the rank numbers sit in the corner of the first square of each row, so the board can run edge to edge on a phone
-  x.font = `800 ${Math.round(sq * .27)}px -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`; x.lineWidth = Math.round(sq * .07);
+  // the row numbers hug the squares, so the board can run nearly edge to edge on a phone and they still show
+  x.font = `800 ${Math.round(m * .62)}px -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`; x.lineWidth = Math.round(m * .13);
   for (let i = 0; i < 8; i++){
-    if (side === 'w') g(String(i + 1), m + sq * .15, S - m - sq * (i + .3), 0); else g(String(i + 1), S - m - sq * .15, S - m - sq * (i + .7), Math.PI);
+    if (side === 'w') g(String(i + 1), m * .7, S - m - sq * (i + .5), 0); else g(String(i + 1), S - m * .7, S - m - sq * (i + .5), Math.PI);
   }
   return c;
 }
@@ -545,13 +545,13 @@ const LOOK = {
 const RIVAL_S = 12;          // meters to board units (a square is about 7.4 cm here)
 const RIVAL_Z = self.CB3D_RZ || 13.4;          // how far back the chair is from the middle of the board
 const RIVAL_Y = self.CB3D_RY != null ? self.CB3D_RY : .36;           // lifts them so their forearms rest on the table top
-const GAME_PHI = .64;           // games: steep enough that every front pawn shows, with the coach across the table
+const GAME_PHI = .6;           // games: steep enough that every front pawn shows, with the coach across the table
 const SEAT_Z = 9.2;            // games: the coach's chair, just past the table's edge
 // the coach at a given size, chin just above the table top, so their face shows over the far edge
 function seatRival(k, lift = .5){
   const r = W.rival; if (!r) return; r.scale.setScalar(r.userData.baseS * k);
   r.userData.seat = { y: 0, z: SEAT_Z }; applySide(W.side); r.updateMatrixWorld(true);
-  const hp = r.userData.rival && r.userData.rival.head, chin = hp ? new T.Box3().setFromObject(hp).min.y : 2.29 * k;
+  const hp = r.userData.rival && r.userData.rival.head, chin = hp ? hp.localToWorld(new T.Vector3(0, -.1, 0)).y : 2.29 * k; // the chin, whatever the hair does
   r.userData.seat = { y: lift - chin, z: SEAT_Z }; r.userData.seatK = [k, lift]; applySide(W.side);
 }
 function rivalMats(L){
@@ -990,7 +990,7 @@ class Board3D {
     w.r.setSize(rect.width, rect.height, false);
     w.cam.aspect = rect.width / rect.height;
     // a tall phone screen gets a wider lens, so you're close to the board instead of watching it from across the room
-    w.cam.fov = (this.o.immersive || this.o.backdrop) && w.cam.aspect < .9 ? 60 : 46; w.cam.updateProjectionMatrix();
+    w.cam.fov = (this.o.immersive || this.o.backdrop) && w.cam.aspect < .9 ? (this.o.backdrop || this.o.faceClear ? 60 : self.CB3D_FOV || 50) : 46; w.cam.updateProjectionMatrix();
     this.readHud(); this.fit = null; this.placeCamera();
     if (this.o.hud && !this.hudLater){ this.hudLater = true; setTimeout(() => { this.hudLater = false; if (!this.isActive()) return; const before = JSON.stringify(this.insets); this.readHud(); if (JSON.stringify(this.insets) !== before){ this.fit = null; this.placeCamera(); } }, 120); }
   }
@@ -1031,7 +1031,7 @@ class Board3D {
         for (let i = 0; i < 18; i++){ const mid = (lo + hi) / 2; aim(rad, mid); const minY = Math.min(...corners.map(p => p.clone().project(c).y)); if (minY >= low) lo = mid; else hi = mid; }
         aim(rad, lo);
         const ps = corners.map(p => p.clone().project(c));
-        const sx = imm ? [[-4, 0, 4], [4, 0, 4], [-4, 0, -4], [4, 0, -4]].map(p => new T.Vector3(...p).project(c)).every(q => Math.abs(q.x) < .985) && ps.every(q => Math.abs(q.x) < (self.CB3D_XLIM || 1.2)) : ps.every(q => Math.abs(q.x) < .97);
+        const sx = imm ? [[-4, 0, 4], [4, 0, 4], [-4, 0, -4], [4, 0, -4]].map(p => new T.Vector3(...p).project(c)).every(q => Math.abs(q.x) < .985) && [[-4.18, 0, 3.5], [4.18, 0, 3.5], [-4.18, 0, -3.5], [4.18, 0, -3.5]].map(p => new T.Vector3(...p).project(c)).every(q => Math.abs(q.x) < .965) && ps.every(q => Math.abs(q.x) < (self.CB3D_XLIM || 1.2)) : ps.every(q => Math.abs(q.x) < .97);
         return sx && ps.every(q => q.y < topMax && q.y >= low - .02) && (!head || [].concat(head).every(h => h.clone().project(c).y < topMax)) ? { rad, lift: lo } : null;
       };
       // a coarse pass first, then a fine one just before the first distance that fits: a quarter of the work on a phone
@@ -1071,9 +1071,9 @@ class Board3D {
       if (found && imm && hp && !self.CB3D_PHI && !this.o.faceClear){
         v.phi = self.CB3D_GAMEPHI || GAME_PHI; found = search(null) || found; aim(found.rad, found.lift);
         let ok = false;
-        for (const [k, lift] of [.78, .72, .66, .6, .55, .5, .46].flatMap(k => [[k, 1.7], [k, 1.1], [k, .5]])){
+        for (const [k, lift] of [.78, .72, .66, .6, .55, .5, .46, .42].flatMap(k => [[k, 1.7], [k, 1.1], [k, .5]])){
           seatRival(k, lift); w.rival.updateMatrixWorld(true);
-          const hb = new T.Box3().setFromObject(hp), top = new T.Vector3((hb.min.x + hb.max.x) / 2, hb.min.y + (hb.max.y - hb.min.y) * .8, (hb.min.z + hb.max.z) / 2).project(c).y; // the face and most of the hair; a hat's tip may tuck under the note
+          const top = hp.localToWorld(new T.Vector3(0, .1, 0)).project(c).y; // the top of the head itself; a tall hat or hair may tuck under the note
           if (top < topMax - .012){ ok = true; break; }
         }
         w.rival.visible = ok; this.el && this.el.classList.toggle('rv', ok);
