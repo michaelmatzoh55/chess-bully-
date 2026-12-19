@@ -2012,10 +2012,11 @@ function courseDone(id){
 
 /* ---------------- the rule book and fun facts ---------------- */
 function rulebookView(){
+  // one short card per topic, rules as plain rows (no flat boards), and a button into the real 3D lessons
   const tutors = D.COACHES.filter(c => c.lesson);
-  main.innerHTML = backHead('How chess works') + `<p class="lintro">Every rule of the game, one card at a time.</p>` +
-    tutors.map((c, ci) => `<h3 class="lsec">${ci + 1}. ${esc(c.skill)}</h3>` +
-      c.lesson.slides.map((sl, k) => `<div class="card rule"><p class="lkick">${ci + 1}.${k + 1}</p><h3>${esc(sl.t)}</h3><p>${esc(sl.s)}</p>${sl.d ? miniBoard(sl.d) : ''}</div>`).join('')).join('');
+  main.innerHTML = backHead('How chess works') + tutors.map((c, ci) => { const L = tutorSet(c.id), f = L[0], z = L[L.length - 1];
+    return `<div class="card rulecard"><h3>${ci + 1}. ${esc(c.skill)}</h3><ol class="rulelist">${c.lesson.slides.map((sl, k) => `<li><span><b>${esc(sl.t)}</b>${esc(sl.s)}</span></li>`).join('')}</ol>${f ? `<button class="btn ghost full" data-rl="${f.n}">Play lesson${f === z ? ' ' + f.n : 's ' + f.n + ' to ' + z.n}</button>` : ''}</div>`; }).join('');
+  $$('[data-rl]', main).forEach(b => b.onclick = () => schoolLesson(+b.dataset.rl));
   bindBack();
 }
 function readFact(fid){ S.facts = S.facts || {}; if (S.facts[fid]) return false; S.facts[fid] = 1; save(); return true; }
