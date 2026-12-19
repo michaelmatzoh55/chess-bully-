@@ -53,10 +53,13 @@ const LEAGUE = Object.fromEntries(D.LEAGUES.map(l => [l.id, l]));
 const leagueOf = (id) => LEAGUE[(D.COACHES.find(c => c.id === id) || D.COACHES[0]).league];
 const leagueDone = (l) => l.ids.filter(id => coachRec(id).w).length;
 const leagueOpen = (l) => true;
-/* rivals in a league are played in order: each one opens when you beat the one before. Anyone you already beat
-   stays open for a rematch, and every league's first rival is always open */
-function inOrder(){ D.LEAGUES.forEach(l => l.ids.forEach((id, k) => { const r = coachRec(id); r.unlocked = k === 0 || r.w > 0 || l.ids.slice(0, k).every(x => coachRec(x).w > 0); })); }
-{ inOrder(); S.champ = !!coachRec(D.COACHES[D.COACHES.length - 1].id).w; }
+/* rivals in a league are played in order: each one opens when you beat the one before, and every league's first
+   rival is always open. Anyone you beat in order stays open for a rematch */
+function inOrder(){ D.LEAGUES.forEach(l => { let open = true; l.ids.forEach((id, k) => { const r = coachRec(id);
+  // a win from before this rule, past someone you haven't beaten yet, doesn't count: that rival waits their turn again
+  if (!open && r.w){ r.w = 0; r.promoted = false; }
+  r.unlocked = open; if (!r.w) open = false; }); }); }
+{ inOrder(); try { save(); } catch(e){} S.champ = !!coachRec(D.COACHES[D.COACHES.length - 1].id).w; }
 /* Any league is open any time. Inside a league you climb: rivals 1 to 5 in order, then the boss sends you up. */
 function startAt(at){
   inOrder();
@@ -975,7 +978,7 @@ function coachGame(id, userColor, opt = {}){
   const G = { c, ch: new Chess(), user: userColor, teach: !!opt.practice || c.league === 'beginner' || c.league === 'rookie', recs: [], s1p: null, s1: null, busy: false, over: false, pausing: null, explain: explainOn(c, opt.practice), clock: PLAY.clock ? 300000 : 0, tick: null, takebacks: 0 };
   main.innerHTML = `
     <div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><h3 class="grow">${esc(c.name)}</h3><span class="load" id="engLoad"><span class="spin"></span> Waking the coach</span>${G.clock ? '<span class="clock" id="clk">5:00</span>' : ''}</div>
-    <div class="coachbar" id="cbar">${av(id, 'idle')}<div class="bubble" id="bub">${esc(pick(c.intro))}</div></div>
+    <div class="coachbar" id="cbar" style="--nm:${esc(JSON.stringify(c.name))}">${av(id, 'idle')}<div class="bubble" id="bub">${esc(pick(c.intro))}</div></div>
     ${S.settings.eval ? '<div class="evalbar"><i id="evi" style="width:50%"></i></div>' : ''}
     <div class="boardwrap" id="bw"></div>
     ${(S.tapHints || 0) < 3 ? `<div class="taphint" id="tapHint">${A.icon('play')}<span>Tap one of your pieces, then tap where it goes</span></div>` : ''}

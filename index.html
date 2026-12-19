@@ -1149,6 +1149,17 @@ header.top #gearBtn .ic{width:41px;height:41px;filter:drop-shadow(0 1px 2px rgba
 .intro #introGear,header.top #gearBtn{padding:0;display:grid;place-items:center}
 .intro #introGear .ic,header.top #gearBtn .ic{margin:0;display:block}
 body.world .stk .stkpts .row b.stknum{color:#ffd23f}body.world .stk .stkpz small{color:#ffe9b8}body.world .stk .stkok{color:#7be3a4}
+/* 3D games: one slim strip at the top, so the coach across the table shows under it. The back button (and the clock)
+   sit at the left of the coach's note, and the note opens with the coach's name */
+body.imm #main:has(>#cbar):has(>.boardwrap.w3):not(:has(>.ls3m)){position:relative}
+body.imm #main:has(>#cbar):has(>.boardwrap.w3):not(:has(>.ls3m))>.row:first-child{position:absolute;top:calc(8px + var(--safe-t));left:10px;width:42px;margin:0;padding:0;flex-direction:column;align-items:center;gap:6px;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:3}
+body.imm #main:has(>#cbar):has(>.boardwrap.w3):not(:has(>.ls3m))>.row:first-child h3{display:none}
+body.imm #main:has(>#cbar):has(>.boardwrap.w3):not(:has(>.ls3m))>.row:first-child #backBtn{width:42px;height:42px;border-radius:50%;background:rgba(16,13,22,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);color:#fff}
+body.imm #main:has(>#cbar):has(>.boardwrap.w3):not(:has(>.ls3m))>.row:first-child .load{font-size:0;gap:0}
+body.imm #main:has(>#cbar):has(>.boardwrap.w3):not(:has(>.ls3m))>.row:first-child .clock,body.imm #main:has(>#cbar):has(>.boardwrap.w3):not(:has(>.ls3m))>.row:first-child .tag{font-size:12px;padding:3px 6px}
+body.imm #main:has(>#cbar):has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar{margin-left:50px;margin-top:2px}
+body.imm #main:has(>#cbar):has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble::before{content:var(--nm,"") ": ";font-weight:800;color:#1d1a17}
+body.imm #main:has(>.boardwrap.w3.rv):not(:has(>.ls3m)) #cbar .avw{display:none}
 </style>
 </head>
 <body class="intro">
@@ -1165,7 +1176,7 @@ body.world .stk .stkpts .row b.stknum{color:#ffd23f}body.world .stk .stkpz small
 </div>
 <script>
 {
-  const V = '202612182301', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612190043', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;
