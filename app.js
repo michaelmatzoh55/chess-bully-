@@ -1331,7 +1331,7 @@ VIEWS.train = () => {
     <h2>${sNx ? `Lesson ${sNx.n}: ${esc(sNx.t)}` : 'Every lesson done'}</h2><p class="lsub">${sNx ? esc(sNx.sub) : 'Replay any lesson to sharpen up.'}</p>
     <button class="btn pink full" id="tSchool">${sNx ? (sRec(sNx.id).at ? `Continue lesson ${sNx.n}` : `Start lesson ${sNx.n}`) : 'Replay'}</button>
     <div class="lpath">${near.map(step).join('')}</div>
-    <button class="btn ghost full" id="tSchoolAll">See all ${L.length} lessons</button></div>
+    <button class="btn ghost full" id="tSchoolAll">See all ${L.length} lessons</button>${sNx && sNx.n > 1 ? '<button class="linkbtn" id="tFrom1">Start from lesson 1</button>' : ''}</div>
   <div class="card ltoday"><div class="ltrow"><span class="lico">${A.icon('trophy')}</span><div class="grow"><p class="lkick">Trap of the day</p><h3>${esc(t.name)}</h3><p class="small">${S.traps[dayKey()] ? 'Done today.' : 'Watch it, then play it. +25 points.'}</p></div></div>
   <button class="btn yel full" data-go="trap">${S.traps[dayKey()] ? 'Replay the trap' : 'Learn the trap'}</button></div>
   <h3 class="lsec">Practice</h3>
@@ -1353,7 +1353,7 @@ VIEWS.train = () => {
   </div>`;
   $$('#main .lstep').forEach(b => b.onclick = () => schoolLesson(+b.dataset.sl));
   bindGo();
-  $('#tSchool').onclick = () => schoolLesson(sNx ? sNx.n : 1); $('#tSchoolAll').onclick = () => route('school');
+  $('#tSchool').onclick = () => schoolLesson(sNx ? sNx.n : 1); $('#tSchoolAll').onclick = () => route('school'); const f1 = $('#tFrom1'); if (f1) f1.onclick = () => { S.startOne = true; save(); schoolLesson(1); };
   $('#tRules').onclick = rulebookView; $('#tFacts').onclick = () => factsView();
   $('#tLessons').onclick = lessonsMenu; $('#tMate1').onclick = () => mate1View(); $('#tTac').onclick = () => tacticView();
   $('#tOpen').onclick = openingsMenu; $('#tEnd').onclick = endgameMenu;
@@ -1901,12 +1901,16 @@ function schoolNext(){ const S2 = S.school || {}, from = planFrom(), open = (l) 
 /* The study plan follows the level you picked: never played starts at lesson 1, knowing the moves starts at check, anyone stronger at the next steps.
    The lessons before your start stay open as an optional refresher. */
 const PLAN_FROM = { new: 0, moves: 9, casual: 15, club: 15, pro: 15, master: 15 };
-const planFrom = () => PLAN_FROM[S.level] || 0;
+const planFrom = () => S.startOne ? 0 : PLAN_FROM[S.level] || 0;
 function planLine(){ const f = planFrom(); return f ? `You start at lesson ${f + 1}. Lessons 1 to ${f} are there if you want a refresher.` : 'Every lesson, in order, starting at lesson 1.'; }
+/* Settings level picker: only the three choices that change anything here (where lessons start). A stronger player keeps the level they picked at sign-up. */
+const PLAN_PICK = [['new','Never played'],['moves','Know the moves'],['casual','Play games already']];
+const planKey = () => (!S.level || S.level === 'new') ? 'new' : S.level === 'moves' ? 'moves' : 'casual';
+const planName = () => PLAN_PICK.find(([k]) => k === planKey())[1];
 function planSheet(){
-  sheet(`<h2>How good are you?</h2><p class="small mute" style="margin:4px 0 10px">This sets where your lessons start.</p>
-    <div class="planpick">${LEVELS.map(([k, t]) => `<button class="setrow" data-l="${k}" aria-pressed="${(S.level || 'new') === k}"><div class="grow"><b>${esc(t)}</b><small>${PLAN_FROM[k] ? 'Start at lesson ' + (PLAN_FROM[k] + 1) : 'Start at lesson 1'}</small></div><span>${(S.level || 'new') === k ? '✓' : ''}</span></button>`).join('')}</div>`, (el, close) => {
-    $$('[data-l]', el).forEach(b => b.onclick = () => { S.level = b.dataset.l; save(); SND.tap && SND.tap(); close(); settingsSheet(); });
+  sheet(`<h2>How good are you?</h2>
+    <div class="planpick">${PLAN_PICK.map(([k, t]) => `<button class="setrow" data-l="${k}" aria-pressed="${planKey() === k}"><b>${esc(t)}</b><span>${planKey() === k ? '✓' : ''}</span></button>`).join('')}</div>`, (el, close) => {
+    $$('[data-l]', el).forEach(b => b.onclick = () => { const k = b.dataset.l; if (planKey() !== k) S.level = k; S.startOne = false; save(); SND.tap && SND.tap(); close(); settingsSheet(); });
   });
 }
 /* Beginner League tutors teach the school's own lessons. A lesson done in Learn is done here too, and the other way round. */
@@ -2986,7 +2990,7 @@ function settingsSheet(){
     <p class="small mute expl" id="expNote">${EXPLAIN_NOTE[S.settings.explain || 'auto']}</p>
     ${!has3d || !S.settings.three ? `<p class="setlbl">Board colors</p><div class="seg" id="skinSeg">${[['park','Park'],['chalk','Chalk'],['sunset','Sunset']].map(([k,l]) => `<button data-k="${k}" aria-pressed="${S.settings.skin===k}">${l}</button>`).join('')}</div>` : ''}
     ${has3d && S.settings.three !== false ? `<p class="setlbl">Board style</p><div class="bstyles" id="bsGrid">${BSTYLES.map(([k, l, d, a, b, f, pw, pb]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}"><img class="bsimg" src="boards/${k}.jpg" alt=""><b>${l}</b><small>${d}</small></button>`).join('')}</div>` : ''}
-    <button class="setrow" id="planRow"><b>Lessons start at</b><span>Lesson ${planFrom() + 1} ›</span></button>
+    <button class="setrow" id="planRow"><b>Your level</b><span>${planName()} ›</span></button>
     <button class="setrow" id="rem"><b>Daily reminder</b><span>${niceTime(S.settings.remind || '19:00')} ›</span></button>
     <button class="btn pink full" id="ok" style="margin-top:14px">Done</button>
     <button class="linkbtn" id="rst">Start over</button>
