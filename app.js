@@ -1704,6 +1704,8 @@ function courseView(id, at, sc){
       COURSE_ACT.missed = true;
       if (why === 'stuck' && b.pos[sq]) return say(`Your ${E.NAMES[b.pos[sq].type]} stays put.`, '', todoNow || (p ? `Move your ${E.NAMES[p.type]}.` : ''));
       if (p) return say(`The ${E.NAMES[p.type]} can't go to ${sq}.`, '', todoNow || 'Tap a green dot.');
+      // when the step has one right move, name that one piece and where it stands, and light only it
+      const w = COURSE_ACT.want; if (w && b.pos[w]){ const n = E.NAMES[b.pos[w].type]; if (COURSE_ACT.glowMine) COURSE_ACT.glowMine([w]); else if (use3d() && !b.impl) b.glow = [w]; return say(`First, tap your ${n} on ${w}.`, '', todoNow || 'Then tap a green dot.'); }
       const side = b.o.movable(), mine = Object.keys(b.pos).filter(q => b.pos[q].color === side && b.o.dests(q).length);
       const names = [...new Set(mine.map(q => E.NAMES[b.pos[q].type]))];
       const list = names.length === 1 && mine.length > 1 ? `one of your ${names[0]}s` : 'your ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0] || 'piece');
@@ -1779,7 +1781,7 @@ function courseView(id, at, sc){
     if (st.k === 'move'){
       const rounds = st.rounds || [st]; let r = 0, miss = 0, ch, hintA = null;
       const R = () => Object.assign({}, st, rounds[r]);
-      const load = () => { ch = new Chess(R().fen, { skipValidation: true }); hintA = null; prog(r / rounds.length); const bm = rounds[r].bm; paint(bm ? { from: bm.slice(0, 2), to: bm.slice(2, 4), bm: true } : undefined); say(esc(R().t || st.t), esc(R().s || st.s), esc(R().do || st.do)); cnt(rounds.length > 1 ? `Part ${r + 1} of ${rounds.length}` : ''); };
+      const load = () => { ch = new Chess(R().fen, { skipValidation: true }); hintA = null; prog(r / rounds.length); COURSE_ACT.want = (() => { try { const fr = new Set(ch.moves({ verbose: true }).filter(x => { const af = new Chess(ch.fen(), { skipValidation: true }); af.move({ from: x.from, to: x.to, promotion: x.promotion }); return judge(x, af) === ''; }).map(x => x.from)); return fr.size === 1 ? [...fr][0] : null; } catch(e){ return null; } })(); const bm = rounds[r].bm; paint(bm ? { from: bm.slice(0, 2), to: bm.slice(2, 4), bm: true } : undefined); say(esc(R().t || st.t), esc(R().s || st.s), esc(R().do || st.do)); cnt(rounds.length > 1 ? `Part ${r + 1} of ${rounds.length}` : ''); };
       const paint = (last) => { const g = last && !last.bm ? [] : glowOf(ch, []); const m = lit({}, g); if (ch.inCheck()){ for (const row of ch.board()) for (const x of row) if (x && x.type === 'k' && x.color === ch.turn()) m[x.square] = 'bad'; } if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } if (hintA) m[hintA.to] = 'goal'; board.set(cBoard(ch), { marks: m, glow: g, last, animate: !!last && !last.bm, labels: R().labels || null, arrows: hintA ? [hintA] : [] }); };
       const rightOne = () => ch.moves({ verbose: true }).find(m => { if (m.promotion && m.promotion !== 'q') return false; const a = new Chess(ch.fen(), { skipValidation: true }); a.move({ from: m.from, to: m.to, promotion: m.promotion ? 'q' : undefined }); return !judge(m, a); });
       const showHint = () => { const m = rightOne(); if (!m) return paint(); hintA = { from: m.from, to: m.to, kind: 'hint' }; paint(); say('Here\'s a hint.', '', `Follow the arrow: move the ${E.NAMES[m.piece]} to ${m.to}.`); };

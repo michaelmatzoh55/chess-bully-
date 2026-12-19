@@ -990,7 +990,7 @@ class Board3D {
     w.r.setSize(rect.width, rect.height, false);
     w.cam.aspect = rect.width / rect.height;
     // a tall phone screen gets a wider lens, so you're close to the board instead of watching it from across the room
-    w.cam.fov = (this.o.immersive || this.o.backdrop) && w.cam.aspect < .9 ? (this.o.backdrop || this.o.faceClear ? 60 : self.CB3D_FOV || 50) : 46; w.cam.updateProjectionMatrix();
+    w.cam.fov = (this.o.immersive || this.o.backdrop) && w.cam.aspect < .9 ? (this.o.backdrop ? 60 : this.o.faceClear ? self.CB3D_LFOV || 40 : self.CB3D_FOV || 47) /* a longer lens: the far rows come out bigger and the board fills the space above it */ : 46; w.cam.updateProjectionMatrix();
     this.readHud(); this.fit = null; this.placeCamera();
     if (this.o.hud && !this.hudLater){ this.hudLater = true; setTimeout(() => { this.hudLater = false; if (!this.isActive()) return; const before = JSON.stringify(this.insets); this.readHud(); if (JSON.stringify(this.insets) !== before){ this.fit = null; this.placeCamera(); } }, 120); }
   }
@@ -1245,7 +1245,7 @@ class Board3D {
         if (Math.abs(a.rad - b.rad) + Math.abs(a.phi - b.phi) > .01) W.tweens.push({ t0: t, dur: 420, step: (e) => { if (this.fit !== keep && !this._easing) return; this._easing = true; this.fit = { rad: a.rad + (b.rad - a.rad) * e, lift: a.lift + (b.lift - a.lift) * e }; W.view.phi = a.phi + (b.phi - a.phi) * e; this.placeCamera(); }, done: () => { if (this._easing){ this.fit = keep; W.view.phi = b.phi; this._easing = false; this.placeCamera(); } } });
       } else if (this.insets.top !== was || this.insets.bottom !== wasB) this.insets = Object.assign({}, this.insets, { top: was, bottom: wasB });
     }
-    for (const [sq, g] of Object.entries(this.meshes)){ if (!g.userData.moving){ const want = sq === this.sel ? .3 : this.glow && this.glow.includes(sq) ? .17 + Math.sin(t / 220) * .11 : 0; g.position.y += (want - g.position.y) * .25; } }
+    for (const [sq, g] of Object.entries(this.meshes)){ if (!g.userData.moving){ const want = sq === this.sel ? .1 : 0; g.position.y += (want - g.position.y) * .25; } }
     mats().mark.goal.opacity = .5 + Math.sin(t / 200) * .3; // the square to go to next breathes, so it's easy to spot
     mats().edge.goal.opacity = .72 + Math.sin(t / 200) * .26;
     W.extras.children.forEach((s, i) => { if (s.userData.star){ s.quaternion.copy(W.cam.quaternion); s.rotateZ(Math.sin(t / 500 + i) * .18); s.position.y = 1.4 + Math.sin(t / 400 + i) * .05; } if (s.userData.pulse) s.material.opacity = .4 + Math.sin(t / 180) * .25; });
