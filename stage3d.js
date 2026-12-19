@@ -984,13 +984,15 @@ class Board3D {
     setPlace(id); applySide(W.side); Sound.start(PLACES[id].sound); this.render3d(false);
   }
   isActive(){ return W && W.active === this && !this.impl; }
+  // games are framed exactly like lessons, so the board is the same size on every screen; the coach takes what room is left
+  sameAsLesson(){ return !!(this.o.immersive && (this.o.coach || this.o.captures) && !this.o.preview && !this.o.backdrop && !this.o.faceClear && self.CB3D_GLIKE !== 0); }
   resize(){
     if (!this.isActive()) return;
     const w = W, rect = this.host.getBoundingClientRect(); if (!rect.width || !rect.height) return;
     w.r.setSize(rect.width, rect.height, false);
     w.cam.aspect = rect.width / rect.height;
     // a tall phone screen gets a wider lens, so you're close to the board instead of watching it from across the room
-    w.cam.fov = (this.o.immersive || this.o.backdrop) && w.cam.aspect < .9 ? (this.o.backdrop ? 60 : this.o.faceClear ? self.CB3D_LFOV || 40 : self.CB3D_FOV || 47) /* a longer lens: the far rows come out bigger and the board fills the space above it */ : 46; w.cam.updateProjectionMatrix();
+    w.cam.fov = (this.o.immersive || this.o.backdrop) && w.cam.aspect < .9 ? (this.o.backdrop ? 60 : (this.o.faceClear || this.sameAsLesson()) ? self.CB3D_LFOV || 40 : self.CB3D_FOV || 47) /* a longer lens: the far rows come out bigger and the board fills the space above it */ : 46; w.cam.updateProjectionMatrix();
     this.readHud(); this.fit = null; this.placeCamera();
     if (this.o.hud && !this.hudLater){ this.hudLater = true; setTimeout(() => { this.hudLater = false; if (!this.isActive()) return; const before = JSON.stringify(this.insets); this.readHud(); if (JSON.stringify(this.insets) !== before){ this.fit = null; this.placeCamera(); } }, 120); }
   }
@@ -999,7 +1001,7 @@ class Board3D {
     const w = W, v = w.view, c = w.cam;
     const target = new T.Vector3(0, 0, 0);
     const pos = (rad) => new T.Vector3(rad * Math.sin(v.phi) * Math.sin(v.theta), rad * Math.cos(v.phi), rad * Math.sin(v.phi) * Math.cos(v.theta));
-    const far = [[-4.4, .9, -4.4], [4.4, .9, -4.4], ...(this.o.captures ? [[-4.2, .7, -5.6], [4.2, .7, -5.6]] : [])].map(([x, y, z]) => [x * Math.cos(W.side) + z * Math.sin(W.side), y, -x * Math.sin(W.side) + z * Math.cos(W.side)]);
+    const far = [[-4.4, .9, -4.4], [4.4, .9, -4.4], ...(this.o.captures && !this.sameAsLesson() ? [[-4.2, .7, -5.6], [4.2, .7, -5.6]] : [])].map(([x, y, z]) => [x * Math.cos(W.side) + z * Math.sin(W.side), y, -x * Math.sin(W.side) + z * Math.cos(W.side)]);
     const corners = [[-4.6, 0, -4.6], [4.6, 0, -4.6], [-4.6, 0, 4.6], [4.6, 0, 4.6], ...far].map(p => new T.Vector3(...p));
     const aim = (rad, lift) => { c.position.copy(pos(rad)); c.lookAt(target); c.rotateX(lift); c.updateMatrixWorld(); };
     const imm = this.o.immersive || this.o.backdrop;
@@ -1052,10 +1054,11 @@ class Board3D {
         if (!this.fit) v.phi = this.homePhi();
       }
       if (!this.fit && this.o.faceClear && !self.CB3D_PHI) v.phi = self.CB3D_LESSON || .5;
+      if (!this.fit && this.sameAsLesson() && !self.CB3D_PHI) v.phi = self.CB3D_GLPHI || .6; // a touch less steep than a lesson, so the coach shows across the table; the board is the same width
       let found = this.fit || search(null);
       // otherwise the coach across the table keeps their face clear of the note at the top: the whole head if the
       // board only shrinks a little for it, else at least the eyes
-      if (!this.fit && found && imm && hp && ins.top > 0 && !self.CB3D_PHI){
+      if (!this.fit && found && imm && hp && ins.top > 0 && !self.CB3D_PHI && !this.sameAsLesson()){
         w.rival.updateMatrixWorld(true); const head = headBox(hp), ph0 = v.phi;
         // first try the usual view; if the board would shrink much for the head, look a little more or less steeply
         // and keep whichever view gives the biggest board with the whole head showing
@@ -1069,7 +1072,7 @@ class Board3D {
       // games: look down steeply so every piece reads, and seat the coach just across the table, a little smaller,
       // so their whole face shows between the note at the top and the board. If no seat fits, they sit out
       if (found && imm && hp && !self.CB3D_PHI && !this.o.faceClear){
-        v.phi = self.CB3D_GAMEPHI || GAME_PHI; found = search(null) || found; aim(found.rad, found.lift);
+        if (!this.sameAsLesson()){ v.phi = self.CB3D_GAMEPHI || GAME_PHI; found = search(null) || found; } aim(found.rad, found.lift);
         let ok = false;
         for (const [k, lift] of [.78, .72, .66, .6, .55, .5, .46, .42].flatMap(k => [[k, 1.7], [k, 1.1], [k, .5]])){
           seatRival(k, lift); w.rival.updateMatrixWorld(true);
@@ -1112,7 +1115,7 @@ class Board3D {
         W.tweens.push({ spring: true, t0: performance.now() + 700, dur: 650, step: (e, k) => { if (k < 0 || !this.isActive()) return; v.theta = th0 + (W.side - th0) * e; v.phi = ph0 + (fp - ph0) * e; this.placeCamera(); } }); }
       if (pts.size === 0) start = null; };
     const wheel = (e) => { e.preventDefault(); W.view.zoom = Math.max(.75, Math.min(1.5, W.view.zoom * (1 + Math.sign(e.deltaY) * .08))); this.placeCamera(); };
-    const dbl = () => { if (lock()) return; W.view.theta = W.side; W.view.zoom = 1; if (this.o.faceClear) this.fit = null; else W.view.phi = this.homePhi(); this.placeCamera(); };
+    const dbl = () => { if (lock()) return; W.view.theta = W.side; W.view.zoom = 1; if (this.o.faceClear || this.sameAsLesson()) this.fit = null; else W.view.phi = this.homePhi(); this.placeCamera(); };
     cvs.addEventListener('pointerdown', down); cvs.addEventListener('pointermove', move); cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up); cvs.addEventListener('wheel', wheel, { passive: false }); cvs.addEventListener('dblclick', dbl);
     this.unbind = () => { cvs.removeEventListener('pointerdown', down); cvs.removeEventListener('pointermove', move); cvs.removeEventListener('pointerup', up); cvs.removeEventListener('pointercancel', up); cvs.removeEventListener('wheel', wheel); cvs.removeEventListener('dblclick', dbl); };
   }
