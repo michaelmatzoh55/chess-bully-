@@ -1323,7 +1323,7 @@ VIEWS.train = () => {
   const near = L.slice(Math.max(0, Math.min(k - 1, L.length - 3)), Math.max(0, Math.min(k - 1, L.length - 3)) + 3);
   const bar = (a, b) => `<span class="lbar"><i style="width:${b ? Math.round(100 * a / b) : 0}%"></i></span>`;
   const tick = '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const step = (l) => { const r = sRec(l.id), now = l === sNx; return `<button class="lstep${r.done ? ' done' : ''}${now ? ' now' : ''}" data-sl="${l.n}"><span class="schn">${r.done ? tick : l.n}</span><span class="grow schtx"><b>${esc(l.t)}</b><small>${now ? (r.at ? `You're on step ${r.at + 1}` : 'Up next') : r.done ? '' : esc(l.sub)}</small></span></button>`; };
+  const step = (l) => { const r = sRec(l.id), now = l === sNx; return `<button class="lstep${r.done ? ' done' : ''}${now ? ' now' : ''}" data-sl="${l.n}"><span class="schn">${r.done ? tick : l.n}</span><span class="grow schtx"><b>${esc(l.t)}</b>${now ? `<small>${r.at ? `You're on step ${r.at + 1}` : 'Up next'}</small>` : ''}</span></button>`; };
   const tile = (id, ic, t, sub, a, b) => `<button class="tile ltile" id="${id}"><span class="lico">${ic}</span><span class="big">${t}</span>${sub ? `<span class="small">${sub}</span>` : ''}${b != null ? `<span class="lcnt"><b>${a}</b> of ${b}</span>${bar(a, b)}` : ''}</button>`;
   const pc = (t, c) => A.piece(t, c || 'w');
   main.innerHTML = `<div class="lhead"><h1>Learn</h1></div>
@@ -1981,7 +1981,7 @@ VIEWS.school = () => {
   const L = D.SCHOOL, done = L.filter(l => sRec(l.id).done).length, nx = schoolNext(); let part = '';
   main.innerHTML = backHead('Chess school', 'train') + `<div class="card schtop"><div class="schbar"><i style="width:${Math.round(100 * done / L.length)}%"></i></div><p class="small"><b>${done} of ${L.length}</b> lessons done</p><button class="btn pink full" id="schGo">${nx ? `${done ? 'Continue' : 'Start'}: Lesson ${nx.n}, ${esc(nx.t)}` : 'All done. Replay lesson 1'}</button></div>` +
     L.map(l => { const r = sRec(l.id), head = l.part !== part ? (part = l.part, `<h3 class="schpart">${esc(l.part)}</h3>`) : '';
-      const tagR = r.done ? `<b class="schok" aria-label="done"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b>` : r.at ? `<b class="schmid">Step ${r.at + 1}</b>` : l === nx ? '<b class="schnow">Next</b>' : D.SCHOOL.indexOf(l) < planFrom() ? '<b class="schopt">Optional</b>' : '';
+      const tagR = r.done ? `<b class="schok" aria-label="done"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b>` : r.at ? `<b class="schmid">Step ${r.at + 1}</b>` : l === nx ? '<b class="schnow">Next</b>' : '';
       return head + `<button class="schrow${r.done ? ' done' : ''}${l === nx ? ' now' : ''}" data-sl="${l.n}"><span class="schn">${l.n}</span><span class="grow schtx"><b>${esc(l.t)}</b></span>${tagR}</button>`; }).join('');
   bindBack('train'); $('#schGo').onclick = () => schoolLesson(nx ? nx.n : 1);
   $$('[data-sl]').forEach(b => b.onclick = () => schoolLesson(+b.dataset.sl));
@@ -2025,7 +2025,7 @@ function rulebookView(){
   const all = ruleSlides();
   main.innerHTML = backHead('How chess works') + RULE_GROUPS.map(([h, rs]) => `<div class="card rulecard"><h3>${esc(h)}</h3><div class="rchips">${rs.filter(([t]) => all[t]).map(([t]) => `<button class="rchip" data-rule="${esc(t)}">${esc(RULE_NAME[t] || t)}</button>`).join('')}</div></div>`).join('');
   $$('[data-rule]', main).forEach(b => b.onclick = () => ruleSheet(b.dataset.rule));
-  bindBack();
+  bindBack(); try { window.scrollTo(0, 0); } catch (e) {}
 }
 function ruleSheet(t){
   const sl = ruleSlides()[t]; if (!sl) return; const n = RULE_GROUPS.flatMap(g => g[1]).find(([x]) => x === t)[1], L = D.SCHOOL[n - 1];
