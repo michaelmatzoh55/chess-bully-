@@ -316,7 +316,27 @@ function tip(el, msg, ic = 'lock'){
   t.style.left = left + 'px'; t.style.top = top + 'px'; t.style.setProperty('--ax', (cx - left) + 'px'); t.classList.add(below ? 'down' : 'up');
   setTimeout(() => t.classList.add('out'), 2200); setTimeout(() => t.remove(), 2600);
 }
-function toast(msg, cls=''){ const t = document.createElement('div'); t.className = 'toast ' + cls; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2300); }
+/* a pop-up over the 3D table goes where nothing is: under the note at the top if the board leaves room there,
+   else over the step line under the board, else in the gap between the board and the buttons, else at the very top */
+function placePop(t){
+  const H = innerHeight || 800, h = Math.max(36, t.offsetHeight || 38);
+  const rects = (sel) => $$(sel).filter(e => !e.hidden && e.offsetParent !== null || e.getBoundingClientRect().height).map(e => e.getBoundingClientRect()).filter(r => r.height > 0);
+  const top = rects('#main .coachbar, #main .hudcard, #main>.row:first-child').filter(r => r.top < H * .45);
+  const below = top.length ? Math.max(...top.map(r => r.bottom)) : 0;
+  const box = self.CB_3D && CB_3D.boardBox && CB_3D.boardBox();
+  const low = rects('#main .tipbar, #main .gbar, #main #lsBtns, #main .lsfoot, #main .movelist:not(:empty), #main .lscnt, #main .cprog').filter(r => r.top > H * .45);
+  const lowTop = low.length ? Math.min(...low.map(r => r.top)) : H;
+  let y = null;
+  if (box && box.top - below >= h + 12) y = below + (box.top - below - h) / 2;
+  else if ($('#main .lscnt') && $('#main .lscnt').getBoundingClientRect().height){ const r = $('#main .lscnt').getBoundingClientRect(); y = r.top + (r.height - h) / 2; }
+  else if (box && lowTop - box.bottom >= h + 8) y = box.bottom + (lowTop - box.bottom - h) / 2;
+  if (y != null) t.style.top = Math.round(y) + 'px';
+}
+function toast(msg, cls=''){ const t = document.createElement('div'); t.className = 'toast ' + cls; t.textContent = msg; document.body.appendChild(t);
+  // over the 3D table the top of the screen holds the coach's note: the pop-up goes just under it, in the open space
+  // above the board, so it never covers the note, the board or the buttons
+  if (document.body.classList.contains('imm') && $('#main .boardwrap.w3')) placePop(t);
+  setTimeout(() => t.remove(), 2300); }
 function confetti(){
   const c = document.createElement('div'); c.className = 'confetti';
   const cols = ['#c8102e','#ffd23f','#3fb6ff','#7fbf3f','#b88cff','#ff8a3d'];
@@ -1655,9 +1675,12 @@ function courseView(id, at, sc){
   const go = (k) => { if (k >= C.length) return sc ? schoolDone(sc) : courseDone(id); i = k; rec.at = k; save(); show(); };
   const show = () => {
     const st = C[i], n = C.filter((s, k) => k <= i && s.check).length;
+    // the bar tracks what the label counts: the steps while you learn, then the quiz, and it moves with every part
+    const progAt = (f) => { const ph = sc ? C.filter(s => !!s.check === !!st.check) : C, k = ph.indexOf(st); return Math.round(100 * Math.min(1, (k + f) / Math.max(1, ph.length))); };
+    const prog = (f) => { const b = $('#main .cprog i'); if (b) b.style.width = progAt(f) + '%'; };
     const tag = st.check ? `${sc ? 'Quiz' : 'Checkup'} ${n} of ${checks}` : st.k === 'game' ? 'Mini-game' : sc ? `Step ${C.filter((s, k) => k <= i && !s.check).length} of ${C.length - checks}` : `Step ${i + 1} of ${C.length}`;
     main.innerHTML = backHead(title, home) + LS3 + `<div class="coachbar">${av(cid, 'talk')}<div class="bubble" id="bub"></div></div><div class="boardwrap" id="bw"></div>
-      <div class="cprog"><i style="width:${Math.round(100 * i / C.length)}%"></i></div><p class="center small lscnt" id="cnt"></p><div class="row" id="lsBtns"></div>${!sc && !c.boss && coachRec(id).w ? `<button class="btn ghost full sm" id="skipPlay">Skip to a real game with ${esc(c.name.split(' ').pop())}</button>` : ''}`;
+      <div class="cprog"><i style="width:${progAt(0)}%"></i></div><p class="center small lscnt" id="cnt"></p><div class="row" id="lsBtns"></div>${!sc && !c.boss && coachRec(id).w ? `<button class="btn ghost full sm" id="skipPlay">Skip to a real game with ${esc(c.name.split(' ').pop())}</button>` : ''}`;
     bindBack(home);
     if ($('#skipPlay')) $('#skipPlay').onclick = () => { ARRIVE = true; coachGame(id, 'w', { practice: true }); };
     lessonChrome();
@@ -1756,7 +1779,7 @@ function courseView(id, at, sc){
     if (st.k === 'move'){
       const rounds = st.rounds || [st]; let r = 0, miss = 0, ch, hintA = null;
       const R = () => Object.assign({}, st, rounds[r]);
-      const load = () => { ch = new Chess(R().fen, { skipValidation: true }); hintA = null; const bm = rounds[r].bm; paint(bm ? { from: bm.slice(0, 2), to: bm.slice(2, 4), bm: true } : undefined); say(esc(R().t || st.t), esc(R().s || st.s), esc(R().do || st.do)); cnt(rounds.length > 1 ? `Part ${r + 1} of ${rounds.length}` : ''); };
+      const load = () => { ch = new Chess(R().fen, { skipValidation: true }); hintA = null; prog(r / rounds.length); const bm = rounds[r].bm; paint(bm ? { from: bm.slice(0, 2), to: bm.slice(2, 4), bm: true } : undefined); say(esc(R().t || st.t), esc(R().s || st.s), esc(R().do || st.do)); cnt(rounds.length > 1 ? `Part ${r + 1} of ${rounds.length}` : ''); };
       const paint = (last) => { const g = last && !last.bm ? [] : glowOf(ch, []); const m = lit({}, g); if (ch.inCheck()){ for (const row of ch.board()) for (const x of row) if (x && x.type === 'k' && x.color === ch.turn()) m[x.square] = 'bad'; } if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } if (hintA) m[hintA.to] = 'goal'; board.set(cBoard(ch), { marks: m, glow: g, last, animate: !!last && !last.bm, labels: R().labels || null, arrows: hintA ? [hintA] : [] }); };
       const rightOne = () => ch.moves({ verbose: true }).find(m => { if (m.promotion && m.promotion !== 'q') return false; const a = new Chess(ch.fen(), { skipValidation: true }); a.move({ from: m.from, to: m.to, promotion: m.promotion ? 'q' : undefined }); return !judge(m, a); });
       const showHint = () => { const m = rightOne(); if (!m) return paint(); hintA = { from: m.from, to: m.to, kind: 'hint' }; paint(); say('Here\'s a hint.', '', `Follow the arrow: move the ${E.NAMES[m.piece]} to ${m.to}.`); };
@@ -3038,5 +3061,5 @@ else if (LINK){ markActive(); route('versus'); joinFromLink(LINK.c, LINK.from); 
 else if (!S.nick && !S.level) { route('home'); if (!use3d()) onboarding(); } else { markActive(); route('home'); }
 capsInit();
 setTimeout(() => engine(), 1500);
-self.__CB = { coachGame, whyMove, explainOn, factsView, cardsView, CARDS, schoolDone, tutorView, tutorLesson, tutorSet, planFrom, myLv, rateGame, fairPlay, fairEase, schoolNext, schoolLesson, joinFromLink, challengeLink, get S(){ return S; }, set S(v){ S = v; }, addRespect, ledger, setBoardRows: (r) => { BOARD_ROWS = r; SB.loadedAt = Date.now() + 1e9; }, weekKey, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourneySetup, joinTourFromLink, get TOUR(){ return TOUR; }, setNoShow: (ms) => { TOUR_NOSHOW = ms; }, CAP };
+self.__CB = { toast, addRespect, coachGame, whyMove, explainOn, factsView, cardsView, CARDS, schoolDone, tutorView, tutorLesson, tutorSet, planFrom, myLv, rateGame, fairPlay, fairEase, schoolNext, schoolLesson, joinFromLink, challengeLink, get S(){ return S; }, set S(v){ S = v; }, addRespect, ledger, setBoardRows: (r) => { BOARD_ROWS = r; SB.loadedAt = Date.now() + 1e9; }, weekKey, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourneySetup, joinTourFromLink, get TOUR(){ return TOUR; }, setNoShow: (ms) => { TOUR_NOSHOW = ms; }, CAP };
 }

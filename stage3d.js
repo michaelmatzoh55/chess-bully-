@@ -1391,5 +1391,12 @@ class Board3D {
   }
 }
 
-self.CB_3D = { _W: () => W, _M: () => M, Board3D, ok: () => !broken && webglOK(), load: loadThree, COACH_PLACE, PLACES, PLACE_ORDER, sound: (on) => Sound.setOn(on), setStyle, STYLES: BOARD_STYLES };
+// where the board and its pieces sit on screen, top and bottom in page pixels, so pop-ups can go in the open space
+function boardBox(){
+  const b = W && W.active; if (!b || !b.host || !W.cam || b.o.backdrop) return null;
+  const r = b.host.getBoundingClientRect(); if (!r.height) return null;
+  const ys = [[-4.6, 0, -4.6], [4.6, 0, -4.6], [-4.6, 0, 4.6], [4.6, 0, 4.6], [-4, 1.3, -4], [4, 1.3, -4], [-4, 1.3, 4], [4, 1.3, 4]].map(p => r.top + (1 - new T.Vector3(...p).project(W.cam).y) / 2 * r.height);
+  return { top: Math.min(...ys), bottom: Math.max(...ys) };
+}
+self.CB_3D = { _W: () => W, _M: () => M, Board3D, boardBox, ok: () => !broken && webglOK(), load: loadThree, COACH_PLACE, PLACES, PLACE_ORDER, sound: (on) => Sound.setOn(on), setStyle, STYLES: BOARD_STYLES };
 })();
