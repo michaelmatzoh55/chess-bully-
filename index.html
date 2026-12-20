@@ -893,6 +893,7 @@ body.world.scrolled header.top{background:rgba(12,10,16,.96);box-shadow:0 1px 0 
 .fo-side{display:flex;flex-direction:column;align-items:center;gap:2px}
 .fo-pic{width:150px;height:150px;display:block;filter:drop-shadow(0 8px 20px rgba(0,0,0,.6))}
 .fo-pic svg,.fo-pic img{width:100%;height:100%;display:block;border-radius:50%}
+.fo-pic .avw{width:100%;height:100%;display:block;border:0;margin:0}
 .fo-side b{font:28px/1.15 Bungee,Rubik,sans-serif;text-shadow:0 3px 0 rgba(0,0,0,.5);max-width:90vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fo-side small{font-weight:800;font-size:14px;opacity:.9;letter-spacing:2px;text-transform:uppercase}
 .fo-w{animation:foL .5s cubic-bezier(.2,1.4,.4,1) both}
@@ -1206,12 +1207,13 @@ body:has(#main .boardwrap.fl) .btn{color:#15131a}body:has(#main .boardwrap.fl) .
 body:has(#main .boardwrap.fl) .small,body:has(#main .boardwrap.fl) .mute{color:#eee8f5}
 body:has(#main .boardwrap.fl) .taphint{display:none!important}
 .boardwrap.fl{max-width:min(560px,calc(100svh - 252px));margin:10px auto}
-.plate{display:flex;align-items:center;gap:7px;max-width:var(--bwmax,560px);margin:8px auto -2px;padding:4px 10px;min-height:32px;border-radius:12px;background:rgba(20,17,27,.78);border:1px solid rgba(255,255,255,.14);transition:border-color .2s,box-shadow .2s}
+.plate{display:flex;align-items:center;gap:7px;max-width:calc(var(--bwmax,560px) + 12px);margin:8px auto -2px;padding:4px 10px;min-height:32px;border-radius:12px;background:rgba(20,17,27,.78);border:1px solid rgba(255,255,255,.14);transition:border-color .2s,box-shadow .2s}
 .plate+.boardwrap.fl{margin-top:6px}.boardwrap.fl+.plate{margin:-2px auto 8px}
 .plate.on{border-color:var(--yel,#f5c542);box-shadow:0 0 0 1px var(--yel,#f5c542),0 0 14px rgba(245,197,66,.35)}
-.plate .pk{width:22px;height:22px;flex:none}.plate .pk svg{width:100%;height:100%}
+.plate .pk{width:24px;height:24px;flex:none;border-radius:50%;background:#efe7d6;padding:2px;box-shadow:0 1px 3px rgba(0,0,0,.5)}.plate .pk svg{width:100%;height:100%;display:block}
 .plate b{font:14px/1 Bungee,Rubik,sans-serif;letter-spacing:.3px;color:#fff;white-space:nowrap}
 .plate .caps{display:flex;flex-wrap:wrap;flex:1;min-width:0;margin-left:4px}.plate .caps i{width:17px;height:17px;margin-right:-5px}.plate .caps svg{width:100%;height:100%}
+.plate .tm{flex:none;font:800 11px Rubik,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#15131a;background:var(--yel,#f5c542);padding:3px 8px;border-radius:99px}
 .plate em{font:800 13px Rubik,sans-serif;font-style:normal;color:#7fe3a0;flex:none}
 .boardwrap.fl[style*="--rc"] .bd{outline:3px solid var(--rc);outline-offset:3px}
 .fl .bd{--ft:clamp(7px,2.2vw,10px);--fb:clamp(15px,4.3vw,19px);padding:0;border-radius:16px;overflow:visible;background:var(--fr);background:linear-gradient(150deg,color-mix(in srgb,var(--fr) 62%,#fff) 0%,var(--fr) 26%,var(--fr2) 100%);box-shadow:0 16px 36px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.35)}
@@ -1278,7 +1280,7 @@ body:not(.world) .setrow{background:var(--card2);border-color:var(--line)}body:n
 </div>
 <script>
 {
-  const V = '202612202353', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612202357', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;

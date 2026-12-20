@@ -1088,8 +1088,8 @@ function coachGame(id, userColor, opt = {}){
     const side = (who, col, nm, got, up) => `<span class="pk">${A.piece('k', col)}</span><b>${esc(nm)}</b><span class="caps">${got.h}</span>${up > 0 ? `<em>+${up}</em>` : ''}`;
     const turn = G.over ? null : G.ch.turn();
     const top = $('#plTop'), bot = $('#plBot');
-    top.innerHTML = side('them', opp, shortName(c), theirs, -lead); top.classList.toggle('on', turn === opp);
-    bot.innerHTML = side('you', G.user, (S.nick || 'You').slice(0, 14), mine, lead); bot.classList.toggle('on', turn === G.user);
+    top.innerHTML = side('them', opp, shortName(c), theirs, -lead) + (turn === opp ? '<span class="tm">Thinking</span>' : ''); top.classList.toggle('on', turn === opp);
+    bot.innerHTML = side('you', G.user, (S.nick || 'You').slice(0, 14), mine, lead) + (turn === G.user ? '<span class="tm">Your move</span>' : ''); bot.classList.toggle('on', turn === G.user);
   };
   paint();
   // a rival game opens like a real match: both players, who has White, who moves first
@@ -1276,7 +1276,7 @@ function coachGame(id, userColor, opt = {}){
   }
   END_GAME = finish;
   function finish(res, why){
-    if (G.over) return; G.over = true; clearInterval(G.tick);
+    if (G.over) return; G.over = true; clearInterval(G.tick); plates();
     const r = coachRec(id);
     const accs = G.recs.map(x => E.moveAcc(x.loss)); const acc = accs.length ? Math.round(accs.reduce((a,b)=>a+b,0)/accs.length) : 0;
     const cnt = k => G.recs.filter(x => x.cls === k).length;
