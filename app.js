@@ -2134,16 +2134,21 @@ function dailyView(pk = dailyPick()){
   $('#dpReset').onclick = () => { ch.load(P.fen); stage = 0; busy = false; solved = false; board.setFen(ch.fen(), {}); $('#dpHint').textContent = 'Hint'; $('#dpHint').onclick = () => say('talk', `<b>Hint:</b> ${esc(P.hint)}`); intro(); };
 }
 
+// a move in plain words: "Rook to d8", "Knight to f7, taking the pawn"
+const moveWords = (m) => { const n = E.NAMES[m.piece]; return n[0].toUpperCase() + n.slice(1) + ' to ' + m.to + (m.captured ? ', taking the ' + E.NAMES[m.captured] : '') + (m.promotion ? ' and it becomes a ' + E.NAMES[m.promotion] : ''); };
 function mate1View(i){
   if (i == null){ i = D.MATE1.findIndex((_, k) => !S.puzzles.m1.includes(k)); if (i < 0) i = 0; }
   const P = D.MATE1[i]; const ch = new Chess(P.fen); const side = ch.turn();
-  main.innerHTML = backHead('Mate in one', 'train', `<span class="tag">${i+1}/${D.MATE1.length}</span>`) + `<div class="coachbar" id="cbar">${av('gertie','talk')}<div class="bubble"><b>${esc(P.name)}.</b> ${side === 'w' ? 'White' : 'Black'} to move. Find checkmate in one move, dear.</div></div><div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="pv">Previous</button><button class="btn ghost grow" id="nx">Skip</button></div>`;
+  main.innerHTML = backHead('Mate in one', 'train', `<span class="tag">${i+1}/${D.MATE1.length}</span>`) + `<div class="coachbar" id="cbar">${av('gertie','talk')}<div class="bubble"><b>${esc(P.name)}.</b> ${side === 'w' ? 'White' : 'Black'} to move. Find checkmate in one move, dear.</div></div><div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="pv">Previous</button><button class="btn ghost grow" id="m1Show">Show me</button><button class="btn ghost grow" id="nx">Skip</button></div>`;
   bindBack();
+  // the answer, so Show me can play it
+  const answer = () => { const c2 = new Chess(P.fen); return c2.moves({ verbose: true }).filter(m => !m.promotion || m.promotion === 'q').find(m => { c2.move(m); const ok = c2.isCheckmate(); c2.undo(); return ok; }); };
+  let shown = false;
   const board = new Board($('#bw'), { coach: 'gertie', orient: side, movable: () => side, dests: destsFn(() => ch), onMove: (f, t, p) => {
     let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
     board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) });
     if (ch.isCheckmate()){
-      SND.win(); confetti();
+      SND.win(); confetti(); $('#m1Show').disabled = true;
       if (!S.puzzles.m1.includes(i)){ S.puzzles.m1.push(i); addRespect(10, 'puzzle'); }
       questProgress('puzzle');
       $('#cbar').innerHTML = av('gertie','happy') + `<div class="bubble"><span class="cls best">Mate</span><b>${esc(pick(COACH.gertie.best))}</b></div>`;
@@ -2155,26 +2160,43 @@ function mate1View(i){
     }
   }});
   board.setFen(ch.fen(), {});
+  // Show me: Gertie plays the mate herself and says why it works. No points for this one, but Next moves on
+  $('#m1Show').onclick = () => {
+    if (shown || ch.isCheckmate()) return;
+    const m = answer(); if (!m) return; shown = true;
+    const mv = ch.move({ from: m.from, to: m.to, promotion: m.promotion }); board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch), animate: true });
+    SND.move && SND.move();
+    $('#cbar').innerHTML = av('gertie','talk') + `<div class="bubble"><span class="cls best">Mate</span><b>${esc(moveWords(mv))}.</b><span class="fact">It's check, and the king has no safe square left: nothing can block it or take the ${esc(E.NAMES[mv.promotion || mv.piece])}.</span></div>`;
+    $('#m1Show').disabled = true; $('#nx').textContent = 'Next';
+  };
   $('#nx').onclick = () => mate1View((i+1) % D.MATE1.length);
   $('#pv').onclick = () => mate1View((i-1+D.MATE1.length) % D.MATE1.length);
 }
 function tacticView(i){
   if (i == null){ i = D.TACTICS.findIndex((_, k) => !S.puzzles.tac.includes(k)); if (i < 0) i = 0; }
-  const P = D.TACTICS[i]; const ch = new Chess(P.fen); const side = ch.turn(); let best = null;
-  main.innerHTML = backHead('Tricks', 'train', `<span class="tag">${i+1}/${D.TACTICS.length}</span>`) + `<div class="coachbar" id="cbar">${av('prodigy','talk')}<div class="bubble"><b>${esc(P.name)}.</b> ${side === 'w' ? 'White' : 'Black'} wins something here. ${esc(P.tip)}</div></div><div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="pv">Previous</button><button class="btn ghost grow" id="nx">Skip</button></div><p class="load" id="ld"><span class="spin"></span> Checking with the engine</p>`;
+  const P = D.TACTICS[i]; const ch = new Chess(P.fen); const side = ch.turn(); let best = null, solved = false;
+  main.innerHTML = backHead('Tricks', 'train', `<span class="tag">${i+1}/${D.TACTICS.length}</span>`) + `<div class="coachbar" id="cbar">${av('prodigy','talk')}<div class="bubble"><b>${esc(P.name)}.</b> ${side === 'w' ? 'White' : 'Black'} wins something here. ${esc(P.tip)}</div></div><div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="pv">Previous</button><button class="btn ghost grow" id="tcShow"${P.ans ? '' : ' disabled'}>Show me</button><button class="btn ghost grow" id="nx">Skip</button></div><p class="load" id="ld"><span class="spin"></span> Checking with the engine</p>`;
   bindBack();
-  engine().then(async () => { const a = await ENG.analyse(P.fen, { depth: 14, multipv: 1, movetime: 2000 }); best = a.lines[0]; const l = $('#ld'); if (l) l.remove(); });
+  engine().then(async () => { const a = await ENG.analyse(P.fen, { depth: 14, multipv: 1, movetime: 2000 }); best = a.lines[0]; const l = $('#ld'); if (l) l.remove(); const sb = $('#tcShow'); if (sb && best && !solved) sb.disabled = false; });
   const board = new Board($('#bw'), { coach: 'prodigy', orient: side, movable: () => best ? side : null, dests: destsFn(() => ch), onMove: async (f, t, p) => {
     let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
     board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) });
     const uci = mv.from + mv.to + (mv.promotion || '');
     let ok = uci === best.uci;
     if (!ok){ const a = await ENG.analyse(ch.fen(), { depth: 12, multipv: 1, movetime: 1500 }); ok = E.wp(best.cp) - E.wp(a.lines[0] ? -a.lines[0].cp : 0) < 5; }
-    if (ok){ SND.win(); confetti(); if (!S.puzzles.tac.includes(i)){ S.puzzles.tac.push(i); addRespect(15, 'tactic'); } questProgress('puzzle');
+    if (ok){ solved = true; $('#tcShow').disabled = true; SND.win(); confetti(); if (!S.puzzles.tac.includes(i)){ S.puzzles.tac.push(i); addRespect(15, 'tactic'); } questProgress('puzzle');
       $('#cbar').innerHTML = av('prodigy','mad') + `<div class="bubble"><span class="cls best">Solved</span><b>${esc(pick(COACH.prodigy.best))}</b><span class="fact">Engine line: ${esc(E.pvSan(P.fen, best.pv, 4).join(' '))}</span></div>`; $('#nx').textContent = 'Next'; }
     else { SND.bad(); $('#cbar').innerHTML = av('prodigy','happy') + `<div class="bubble"><span class="cls mistake">Nope</span><b>${esc(pick(COACH.prodigy.mistake))}</b><span class="fact">Try again.</span></div>`; setTimeout(() => { ch.undo(); board.setFen(ch.fen(), {}); }, 1000); }
   }});
   board.setFen(ch.fen(), {});
+  // Show me: the prodigy plays the winning move and says what it wins. No points, but Next moves on
+  $('#tcShow').onclick = () => {
+    const u = P.ans || (best && best.uci); if (solved || !u) return; solved = true;
+    let mv; try { mv = ch.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' }); } catch(e){ return; }
+    board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch), animate: true }); SND.move && SND.move();
+    $('#cbar').innerHTML = av('prodigy','talk') + `<div class="bubble"><span class="cls best">The move</span><b>${esc(moveWords(mv))}.</b><span class="fact">${esc(P.why || P.tip)}</span></div>`;
+    $('#tcShow').disabled = true; $('#nx').textContent = 'Next';
+  };
   $('#nx').onclick = () => tacticView((i+1) % D.TACTICS.length);
   $('#pv').onclick = () => tacticView((i-1+D.TACTICS.length) % D.TACTICS.length);
 }
