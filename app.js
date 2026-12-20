@@ -385,13 +385,13 @@ const BSTYLES = [
 // the flat board in each board style: squares, frame, a gold rim, and pieces with a soft shine on top.
 // black pieces always get a light edge, so they never sink into a dark square
 const FLATS = {
-  kid:    { lt:'#fff1b8', dk:'#43a447', fr:'#d9363e', fr2:'#8f1b22', rim:'#ffd23f', pw:'#fff6ea', pwh:'#ffffff', pws:'#1c1a24', pb:'#1f3a9e', pbh:'#4f6fd8', pbs:'#0c1640', pbl:'#cfe0ff' },
-  cocky:  { lt:'#f1ece3', dk:'#4a4250', fr:'#e2b54c', fr2:'#7a5a12', rim:'#fff1b8', pw:'#f0c75a', pwh:'#fff3c4', pws:'#3a2a06', pb:'#17151c', pbh:'#4a4452', pbs:'#e2b54c', pbl:'#e2b54c' },
-  pro:    { lt:'#ecd3a3', dk:'#a86f43', fr:'#4a2a16', fr2:'#1e0f06', rim:'#d9a95a', pw:'#f8e8c8', pwh:'#ffffff', pws:'#2a1a12', pb:'#2a1a12', pbh:'#5a3d2a', pbs:'#120a06', pbl:'#e9c99a' },
-  master: { lt:'#f1ecd6', dk:'#3f8150', fr:'#1f1f22', fr2:'#050506', rim:'#c9b27a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2' },
+  kid:    { lt:'#fff1b8', dk:'#43a447', fr:'#d9363e', fr2:'#8f1b22', rim:'#ffd23f', pw:'#fff6ea', pwh:'#ffffff', pws:'#1c1a24', pb:'#1f3a9e', pbh:'#4f6fd8', pbs:'#0c1640', pbl:'#cfe0ff' , co:'#fff6ea' },
+  cocky:  { lt:'#f1ece3', dk:'#4a4250', fr:'#e2b54c', fr2:'#7a5a12', rim:'#fff1b8', pw:'#f0c75a', pwh:'#fff3c4', pws:'#3a2a06', pb:'#17151c', pbh:'#4a4452', pbs:'#e2b54c', pbl:'#e2b54c' , co:'#3a2a06' },
+  pro:    { lt:'#ecd3a3', dk:'#a86f43', fr:'#4a2a16', fr2:'#1e0f06', rim:'#d9a95a', pw:'#f8e8c8', pwh:'#ffffff', pws:'#2a1a12', pb:'#2a1a12', pbh:'#5a3d2a', pbs:'#120a06', pbl:'#e9c99a' , co:'#f1d9a6' },
+  master: { lt:'#f1ecd6', dk:'#3f8150', fr:'#1f1f22', fr2:'#050506', rim:'#c9b27a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2' , co:'#e8dfc4' },
 };
 const flatStyle = () => FLATS[S.settings.board] ? S.settings.board : 'pro';
-function flatVars(k){ const f = FLATS[k || flatStyle()]; return `--lt:${f.lt};--dk:${f.dk};--fr:${f.fr};--fr2:${f.fr2};--rim:${f.rim};--pwf:${f.pw};--pwh:${f.pwh};--pws:${f.pws};--pbf:${f.pb};--pbh:${f.pbh};--pbs:${f.pbs};--pbl:${f.pbl}`; }
+function flatVars(k){ const f = FLATS[k || flatStyle()]; return `--lt:${f.lt};--dk:${f.dk};--fr:${f.fr};--fr2:${f.fr2};--rim:${f.rim};--pwf:${f.pw};--pwh:${f.pwh};--pws:${f.pws};--pbf:${f.pb};--pbh:${f.pbh};--pbs:${f.pbs};--pbl:${f.pbl};--co:${f.co}`; }
 // the shine on flat pieces: one shared gradient per color, made once
 function flatDefs(){
   if (document.getElementById('flatDefs')) return;
@@ -416,7 +416,7 @@ const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.4 4.6 1.7 7.3L1
 class Board2D {
   constructor(el, o){
     this.el = el; this.o = Object.assign({ orient:'w', movable:()=>null, dests:()=>[], onMove:()=>{}, coords:true }, o);
-    el.innerHTML = `<div class="bd"><div class="sqs"></div><div class="pcs"></div><svg class="arrows" viewBox="0 0 8 8"></svg></div>`;
+    el.innerHTML = `<div class="bd"><div class="frco" aria-hidden="true"></div><div class="sqs"></div><div class="pcs"></div><svg class="arrows" viewBox="0 0 8 8"></svg></div>`;
     el.classList.add('fl'); flatDefs();
     { const pl = this.o.venue || (this.o.coach && self.CB_3D && CB_3D.COACH_PLACE[this.o.coach]) || (typeof effectivePlace === 'function' ? effectivePlace() : 'park');
       if (self.CB_3D && CB_3D.PLACES && CB_3D.PLACES[pl]) document.body.style.setProperty('--fbg', `url(places/bg/${pl}.jpg)`); }
@@ -434,11 +434,13 @@ class Board2D {
       const file = o === 'w' ? f : 7-f, rank = o === 'w' ? 7-r : r;
       const sq = FILES[file] + (rank+1);
       const dark = (file + rank) % 2 === 0;
-      let co = '';
-      if (this.o.coords){ if (r === 7) co += `<span class="co f">${FILES[file]}</span>`; if (f === 0) co += `<span class="co r">${rank+1}</span>`; }
-      h += `<div class="sq${dark?' d':''}" data-sq="${sq}">${co}</div>`;
+      h += `<div class="sq${dark?' d':''}" data-sq="${sq}"></div>`;
     }
     this.sqs.innerHTML = h;
+    // the row numbers and column letters sit on the frame, never on top of a piece
+    let c = '';
+    if (this.o.coords) for (let i = 0; i < 8; i++){ c += `<span class="r" style="--i:${i}">${o === 'w' ? 8 - i : i + 1}</span><span class="f" style="--i:${i}">${FILES[o === 'w' ? i : 7 - i]}</span>`; }
+    $('.frco', this.bd).innerHTML = c;
   }
   setOrient(o){ if (o === this.o.orient) return; this.o.orient = o; this.buildSquares(); this.draw(null); }
   xy(sq){ const f = FILES.indexOf(sq[0]), r = +sq[1]-1; return this.o.orient === 'w' ? [f, 7-r] : [7-f, r]; }
@@ -2199,8 +2201,17 @@ function dailyView(pk = dailyPick()){
     setTimeout(() => { ch.undo(); board.setFen(ch.fen(), {}); busy = false; }, 1000);
   }});
   board.setFen(ch.fen(), {});
-  $('#dpHint').onclick = () => say('talk', `<b>Hint:</b> ${esc(P.hint)}`);
-  $('#dpReset').onclick = () => { ch.load(P.fen); stage = 0; busy = false; solved = false; board.setFen(ch.fen(), {}); $('#dpHint').textContent = 'Hint'; $('#dpHint').onclick = () => say('talk', `<b>Hint:</b> ${esc(P.hint)}`); intro(); };
+  // the hint shows on the board too: the square that matters glows, and arrows come from the pieces that do the work.
+  // after his reply in a mate in two, only the square where the mate lands glows
+  const hint = () => {
+    if (busy || solved) return;
+    let sh = P.show, words = P.hint;
+    if (stage){ const m = ch.moves({ verbose: true }).find(x => { ch.move(x); const ok = ch.isCheckmate(); ch.undo(); return ok; }); sh = m ? { mk: { [m.to]: 'goal' }, ar: [] } : null; words = 'One move finishes it. The mate lands on the glowing square.'; }
+    say('talk', `<b>Hint:</b> ${esc(words)}`);
+    if (sh) board.setFen(ch.fen(), { animate: false, marks: Object.assign(chessMarks(ch), sh.mk), arrows: (sh.ar || []).map(a => { const [ft, k] = a.split(':'), [from, to] = ft.split('-'); return { from, to, kind: k === 'bad' ? 'bad' : 'hint' }; }) });
+  };
+  $('#dpHint').onclick = hint;
+  $('#dpReset').onclick = () => { ch.load(P.fen); stage = 0; busy = false; solved = false; board.setFen(ch.fen(), {}); $('#dpHint').textContent = 'Hint'; $('#dpHint').onclick = hint; intro(); };
 }
 
 // a move in plain words: "Rook to d8", "Knight to f7, taking the pawn"
