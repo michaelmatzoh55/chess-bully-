@@ -823,7 +823,7 @@ function world(){
     requestAnimationFrame(loop);
     const a = W.active;
     if (!a || !a.host.isConnected || document.hidden){ if (a && !a.host.isConnected && Sound.cur) Sound.fadeOut(); return; }
-    if (a.o.backdrop && W.holdUntil > t){ W.last = t; return; } // the page is scrolling: keep the last frame, no repaint
+    if (a.o.backdrop && (W.holdUntil > t || W.paused)){ W.last = t; return; } // the page is scrolling: keep the last frame, no repaint
     const gap = t - W.last, dt = Math.min(.05, gap / 1000); W.last = t;
     tick(t, dt); a.frame(t, dt);
     r.render(scene, cam);
@@ -1412,5 +1412,5 @@ function boardBox(){
   const ys = [[-4.6, 0, -4.6], [4.6, 0, -4.6], [-4.6, 0, 4.6], [4.6, 0, 4.6], [-4, 1.3, -4], [4, 1.3, -4], [-4, 1.3, 4], [4, 1.3, 4]].map(p => r.top + (1 - new T.Vector3(...p).project(W.cam).y) / 2 * r.height);
   return { top: Math.min(...ys), bottom: Math.max(...ys) };
 }
-self.CB_3D = { _W: () => W, _M: () => M, Board3D, boardBox, ok: () => !broken && webglOK(), load: loadThree, COACH_PLACE, PLACES, PLACE_ORDER, sound: (on) => Sound.setOn(on), setStyle, STYLES: BOARD_STYLES };
+self.CB_3D = { _W: () => W, _M: () => M, Board3D, boardBox, ok: () => !broken && webglOK(), load: loadThree, COACH_PLACE, PLACES, PLACE_ORDER, sound: (on) => Sound.setOn(on), pause: (on) => { if (W) W.paused = !!on; }, setStyle, STYLES: BOARD_STYLES };
 })();

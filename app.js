@@ -382,8 +382,27 @@ const BSTYLES = [
   ['pro', 'Professional', 'Classic wood', '#e9cf9f', '#7a4a2a', '#3d2414', '#ecd3a5', '#2a1a12'],
   ['master', 'Tournament', 'Green match board', '#f1ecd6', '#3a774a', '#1a1a1a', '#f3f0e8', '#151515'],
 ];
+// the flat board in each board style: squares, frame, a gold rim, and pieces with a soft shine on top.
+// black pieces always get a light edge, so they never sink into a dark square
+const FLATS = {
+  kid:    { lt:'#fff1b8', dk:'#43a447', fr:'#d9363e', fr2:'#8f1b22', rim:'#ffd23f', pw:'#fff6ea', pwh:'#ffffff', pws:'#1c1a24', pb:'#1f3a9e', pbh:'#4f6fd8', pbs:'#0c1640', pbl:'#cfe0ff' },
+  cocky:  { lt:'#f1ece3', dk:'#4a4250', fr:'#e2b54c', fr2:'#7a5a12', rim:'#fff1b8', pw:'#f0c75a', pwh:'#fff3c4', pws:'#3a2a06', pb:'#17151c', pbh:'#4a4452', pbs:'#e2b54c', pbl:'#e2b54c' },
+  pro:    { lt:'#ecd3a3', dk:'#a86f43', fr:'#4a2a16', fr2:'#1e0f06', rim:'#d9a95a', pw:'#f8e8c8', pwh:'#ffffff', pws:'#2a1a12', pb:'#2a1a12', pbh:'#5a3d2a', pbs:'#120a06', pbl:'#e9c99a' },
+  master: { lt:'#f1ecd6', dk:'#3f8150', fr:'#1f1f22', fr2:'#050506', rim:'#c9b27a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2' },
+};
+const flatStyle = () => FLATS[S.settings.board] ? S.settings.board : 'pro';
+function flatVars(k){ const f = FLATS[k || flatStyle()]; return `--lt:${f.lt};--dk:${f.dk};--fr:${f.fr};--fr2:${f.fr2};--rim:${f.rim};--pwf:${f.pw};--pwh:${f.pwh};--pws:${f.pws};--pbf:${f.pb};--pbh:${f.pbh};--pbs:${f.pbs};--pbl:${f.pbl}`; }
+// the shine on flat pieces: one shared gradient per color, made once
+function flatDefs(){
+  if (document.getElementById('flatDefs')) return;
+  const d = document.createElement('div'); d.id = 'flatDefs'; d.setAttribute('aria-hidden', 'true');
+  d.innerHTML = '<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="fgw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sw1"/><stop offset=".55" class="sw2"/></linearGradient><linearGradient id="fgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sb1"/><stop offset=".6" class="sb2"/></linearGradient></defs></svg>';
+  document.body.appendChild(d);
+}
 function applySettings(){
   document.documentElement.dataset.skin = S.settings.skin;
+  if (S.settings.three === false){ S.settings.three = true; S.settings.flat = true; } // the old 3D table switch is now the Flat board choice
+  document.documentElement.style.cssText = flatVars();
   self.CB3D_STYLE = S.settings.board || 'pro'; if (self.CB_3D && CB_3D.setStyle) CB_3D.setStyle(self.CB3D_STYLE);
   if (self.CB_3D && CB_3D.sound) CB_3D.sound(S.settings.sound !== false && S.settings.ambient !== false);
   const w3 = typeof use3d === 'function' && use3d();
@@ -398,6 +417,9 @@ class Board2D {
   constructor(el, o){
     this.el = el; this.o = Object.assign({ orient:'w', movable:()=>null, dests:()=>[], onMove:()=>{}, coords:true }, o);
     el.innerHTML = `<div class="bd"><div class="sqs"></div><div class="pcs"></div><svg class="arrows" viewBox="0 0 8 8"></svg></div>`;
+    el.classList.add('fl'); flatDefs();
+    { const pl = this.o.venue || (this.o.coach && self.CB_3D && CB_3D.COACH_PLACE[this.o.coach]) || (typeof effectivePlace === 'function' ? effectivePlace() : 'park');
+      if (self.CB_3D && CB_3D.PLACES && CB_3D.PLACES[pl]) document.body.style.setProperty('--fbg', `url(places/bg/${pl}.jpg)`); }
     this.bd = el.firstElementChild; this.sqs = $('.sqs', this.bd); this.pcs = $('.pcs', this.bd); this.svg = $('.arrows', this.bd);
     this.pos = {}; this.marks = {}; this.sel = null; this.stars = [];
     this.buildSquares();
@@ -420,9 +442,9 @@ class Board2D {
   }
   setOrient(o){ if (o === this.o.orient) return; this.o.orient = o; this.buildSquares(); this.draw(null); }
   xy(sq){ const f = FILES.indexOf(sq[0]), r = +sq[1]-1; return this.o.orient === 'w' ? [f, 7-r] : [7-f, r]; }
-  sqAt(e){ const b = this.bd.getBoundingClientRect(); const x = Math.floor((e.clientX-b.left)/b.width*8), y = Math.floor((e.clientY-b.top)/b.height*8); if (x<0||y<0||x>7||y>7) return null; return this.o.orient === 'w' ? FILES[x]+(8-y) : FILES[7-x]+(y+1); }
+  sqAt(e){ const b = this.sqs.getBoundingClientRect(); const x = Math.floor((e.clientX-b.left)/b.width*8), y = Math.floor((e.clientY-b.top)/b.height*8); if (x<0||y<0||x>7||y>7) return null; return this.o.orient === 'w' ? FILES[x]+(8-y) : FILES[7-x]+(y+1); }
   /* pos: {sq:{type,color}} */
-  set(pos, opt={}){ this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.sel = this.autoPick(); this.slow = !!opt.slow; this.draw(opt.last ? opt.last : null, opt.animate !== false); }
+  set(pos, opt={}){ this.prev = this.pos; this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.sel = this.autoPick(); this.slow = !!opt.slow; this.draw(opt.last ? opt.last : null, opt.animate !== false); }
   autoPick(){ if (!this.o.autoSel) return null; const side = this.o.movable(); if (!side) return null;
     const mine = Object.keys(this.pos).filter(q => this.pos[q].color === side && this.o.dests(q).length); return mine.length === 1 ? mine[0] : null; }
   setFen(fen, opt={}){ const c = new Chess(fen); const pos = {}; for (const row of c.board()) for (const x of row) if (x) pos[x.square] = { type:x.type, color:x.color }; this.set(pos, opt); }
@@ -430,12 +452,16 @@ class Board2D {
     $$('.sq', this.sqs).forEach(s => { const sq = s.dataset.sq; s.className = 'sq' + (((FILES.indexOf(sq[0]) + +sq[1]-1) % 2 === 0) ? ' d' : '') + (this.marks[sq] ? ' ' + this.marks[sq] : '') + (this.sel === sq ? ' sel' : ''); $$('.dot', s).forEach(d => d.remove()); });
     if (this.sel) for (const t of this.o.dests(this.sel)){ const s = $(`[data-sq="${t}"]`, this.sqs); if (s){ const d = document.createElement('i'); d.className = 'dot' + (this.pos[t] ? ' cap' : ''); s.appendChild(d); } }
     let h = '';
-    for (const [sq, p] of Object.entries(this.pos)){ const [x,y] = this.xy(sq); h += `<div class="p" data-p="${sq}" style="transform:translate(${x*100}%,${y*100}%)">${A.piece(p.type, p.color)}</div>`; }
+    for (const [sq, p] of Object.entries(this.pos)){ const [x,y] = this.xy(sq); h += `<div class="p${this.sel === sq ? ' selp' : ''}" data-p="${sq}" style="transform:translate(${x*100}%,${y*100}%)">${A.piece(p.type, p.color)}</div>`; }
+    // a piece that was just taken bursts off its square
+    const gone = last && animate && this.prev && this.prev[last.to] && this.pos[last.to] && this.prev[last.to].color !== this.pos[last.to].color ? this.prev[last.to] : null;
+    if (gone){ const [x,y] = this.xy(last.to); h += `<div class="p poof" style="transform:translate(${x*100}%,${y*100}%)">${A.piece(gone.type, gone.color)}<i class="ring"></i></div>`; }
     for (const sq of this.stars){ const [x,y] = this.xy(sq); h += `<div class="star" style="transform:translate(${x*100}%,${y*100}%)">${STAR}</div>`; }
     this.pcs.innerHTML = h;
     if (last && animate){
       const el = $(`[data-p="${last.to}"]`, this.pcs);
-      if (el){ const [fx,fy] = this.xy(last.from), [tx,ty] = this.xy(last.to); el.style.transition = 'none'; el.style.transform = `translate(${fx*100}%,${fy*100}%)`; el.getBoundingClientRect(); el.style.transition = this.slow ? 'transform .8s ease-in-out' : 'transform .18s ease-out'; this.slow = false; el.style.transform = `translate(${tx*100}%,${ty*100}%)`; }
+      if (el){ const [fx,fy] = this.xy(last.from), [tx,ty] = this.xy(last.to); el.style.transition = 'none'; el.style.transform = `translate(${fx*100}%,${fy*100}%)`; el.getBoundingClientRect(); const dur = this.slow ? 800 : 240; el.style.transition = this.slow ? 'transform .8s ease-in-out' : 'transform .24s cubic-bezier(.3,1.25,.55,1)'; this.slow = false; el.style.transform = `translate(${tx*100}%,${ty*100}%)`;
+        el.classList.add('flying'); setTimeout(() => { el.classList.remove('flying'); el.classList.add('land'); }, dur); }
     }
     this.drawArrows();
   }
@@ -443,7 +469,7 @@ class Board2D {
     // big bright arrows with a dark edge, drawn over the pieces, and the start and end squares lit in the same color
     const cols = { best:'#22d36a', hint:'#ff8a00', bad:'#ff2b3b', you:'#ff8a00' };
     let h = '';
-    for (const a of this.arrowList || []){
+    for (const a of (this.arrowList || []).concat(this.demoA ? [this.demoA] : [])){
       const c = cols[a.kind] || cols.hint;
       const [x1,y1] = this.xy(a.from), [x2,y2] = this.xy(a.to);
       const cx1 = x1+.5, cy1 = y1+.5, cx2 = x2+.5, cy2 = y2+.5; const dx = cx2-cx1, dy = cy2-cy1, L = Math.hypot(dx,dy), ux = dx/L, uy = dy/L;
@@ -456,8 +482,15 @@ class Board2D {
     }
     this.svg.innerHTML = h;
   }
+  // shows a move before you make it: an arrow from the piece to its square while the piece gives a little hop
+  demo(from, to){
+    if (!this.pos[from]) return;
+    const a = { from, to, kind: 'hint' }; this.demoA = a; this.drawArrows();
+    const el = $(`[data-p="${from}"]`, this.pcs); if (el){ el.classList.remove('hop'); el.getBoundingClientRect(); el.classList.add('hop'); }
+    setTimeout(() => { if (this.demoA === a){ this.demoA = null; this.drawArrows(); } }, 1900);
+  }
   down(e){
-    const sq = this.sqAt(e); if (!sq) return;
+    const sq = this.sqAt(e); if (!sq) return; this.demoA = null;
     if (this.o.onSquare){ this.o.onSquare(sq); return; }
     const side = this.o.movable();
     const p = this.pos[sq];
@@ -472,7 +505,7 @@ class Board2D {
     const d = this.drag; if (!d || !d.el) return;
     if (!d.moved && Math.hypot(e.clientX-d.x, e.clientY-d.y) < 6) return;
     d.moved = true;
-    const b = this.bd.getBoundingClientRect(); const s = b.width/8;
+    const b = this.sqs.getBoundingClientRect(); const s = b.width/8;
     d.el.classList.add('drag');
     d.el.style.transform = `translate(${(e.clientX-b.left-s/2)/s*100}%,${(e.clientY-b.top-s/2)/s*100}%) scale(1.15)`;
   }
@@ -500,6 +533,7 @@ class Board2D {
   }
 }
 const use3d = () => S.settings.three !== false && !!self.CB_3D && CB_3D.ok();
+const board3d = () => use3d() && !S.settings.flat;
 // the place you picked, or null to let each coach use their own
 const pickedPlace = () => S.settings.place && S.settings.place !== 'auto' && self.CB_3D && CB_3D.PLACES[S.settings.place] ? S.settings.place : null;
 // each place has a plain name (big, on top) and a fun nickname (small, under it)
@@ -525,7 +559,7 @@ let ARRIVE = false;
 // Picks the real 3D table when the phone can draw it; the flat board otherwise. Every 3D table fills the screen.
 class Board {
   constructor(el, o){
-    if (use3d()){
+    if (board3d() || (o.always3d && use3d())){
       const opts = Object.assign({ immersive: true, hud: autoHud(el), venue: BGPLACE }, o);
       if (ARRIVE){
         ARRIVE = false; opts.arrive = true; document.body.classList.add('arriving');
@@ -558,7 +592,7 @@ const W3place = () => BG && BG.o ? BG.o.venue : null;
 let bgQueued = false;
 new MutationObserver(() => {
   if (bgQueued) return; bgQueued = true;
-  requestAnimationFrame(() => { bgQueued = false; if (use3d() && !$('#main .boardwrap.w3')) backdrop(); });
+  requestAnimationFrame(() => { bgQueued = false; const flat = !!$('#main .boardwrap.fl'); if (self.CB_3D && CB_3D.pause) CB_3D.pause(flat); if (use3d() && !flat && !$('#main .boardwrap.w3')) backdrop(); });
 }).observe(main, { childList: true });
 function lastOf(ch){ const h = ch.history({ verbose:true }); return h.length ? h[h.length-1] : null; }
 function chessMarks(ch, extra={}){
@@ -920,7 +954,7 @@ VIEWS.places = () => {
       <div class="row" style="gap:8px"><button class="btn ghost" id="plPrev" aria-label="Previous place">${A.icon('back')}</button><button class="btn pink grow" id="plUse">Play here</button><button class="btn ghost" id="plNext" aria-label="Next place" style="transform:scaleX(-1)">${A.icon('back')}</button></div>
       <button class="btn ghost full sm" id="plAuto" style="margin-top:8px">Let each coach pick</button></div>`;
   bindBack('home');
-  const board = new Board($('#bw'), { venue: order[i], immersive: true, hud: hudOf('#plTop', '#plBot'), orient: 'w' });
+  const board = new Board($('#bw'), { always3d: true, venue: order[i], immersive: true, hud: hudOf('#plTop', '#plBot'), orient: 'w' });
   board.setFen(new Chess().fen(), { animate: false });
   const show = () => {
     const id = order[i], c = owner[id] && COACH[owner[id]];
@@ -1356,7 +1390,7 @@ function bindBack(to='train'){ $('#backBtn').onclick = () => route(to); }
 
 // lesson screens on the 3D table: one way out (the arrow at the bottom, beside the buttons) and an X that closes the note
 function lessonChrome(){
-  if (!use3d() || !$('#main .ls3m') || !$('#lsBtns') || $('#main .lsfoot')) return;
+  if (!board3d() || !$('#main .ls3m') || !$('#lsBtns') || $('#main .lsfoot')) return;
   const top = $('#backBtn') && $('#backBtn').closest('.row'), bar = $('#main .coachbar'), bub = bar && bar.querySelector('.bubble');
   if (top){ const foot = document.createElement('div'); foot.className = 'row lsfoot'; const lb = $('#lsBtns'); lb.parentNode.insertBefore(foot, lb); foot.appendChild($('#backBtn')); lb.classList.add('grow'); foot.appendChild(lb); top.remove(); }
   if (!bar || !bub) return;
@@ -1694,11 +1728,11 @@ function courseView(id, at, sc){
       if (why === 'stuck' && b.pos[sq]) return say(`Your ${E.NAMES[b.pos[sq].type]} stays put.`, '', todoNow || (p ? `Move your ${E.NAMES[p.type]}.` : ''));
       if (p) return say(`The ${E.NAMES[p.type]} can't go to ${sq}.`, '', todoNow || 'Tap a green dot.');
       // when the step has one right move, name that one piece and where it stands, and light only it
-      const w = COURSE_ACT.want; if (w && b.pos[w]){ const n = E.NAMES[b.pos[w].type]; if (COURSE_ACT.glowMine) COURSE_ACT.glowMine([w]); else if (use3d() && !b.impl) b.glow = [w]; return say(`First, tap your ${n} on ${w}.`, '', todoNow || 'Then tap a green dot.'); }
+      const w = COURSE_ACT.want; if (w && b.pos[w]){ const n = E.NAMES[b.pos[w].type]; if (COURSE_ACT.glowMine) COURSE_ACT.glowMine([w]); else if (board3d() && !b.impl) b.glow = [w]; return say(`First, tap your ${n} on ${w}.`, '', todoNow || 'Then tap a green dot.'); }
       const side = b.o.movable(), mine = Object.keys(b.pos).filter(q => b.pos[q].color === side && b.o.dests(q).length);
       const names = [...new Set(mine.map(q => E.NAMES[b.pos[q].type]))];
       const list = names.length === 1 && mine.length > 1 ? `one of your ${names[0]}s` : 'your ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0] || 'piece');
-      const shown = COURSE_ACT.glowMine ? COURSE_ACT.glowMine(mine) : use3d() && !b.impl ? (b.glow = mine, true) : false;
+      const shown = COURSE_ACT.glowMine ? COURSE_ACT.glowMine(mine) : board3d() && !b.impl ? (b.glow = mine, true) : false;
       say(`First, tap ${list}.`, '', todoNow || 'Then tap a green dot.'); };
     const mk = (o) => (COURSE_ACT.board = new Board($('#bw'), Object.assign({ coach: cid, faceClear: true, autoSel: true, orient: 'w', promo: true, movable: () => null, dests: () => [], onMove: () => {}, onMiss, labelHot: [] }, o)));
     const glowOf = (ch, list) => Array.isArray(st.glow) ? st.glow : st.glow ? (list || Object.keys(cBoard(ch)).filter(s => ch.get(s).color === 'w')) : [];
@@ -1706,7 +1740,7 @@ function courseView(id, at, sc){
 
     if (st.k === 'look'){
       say(esc(st.t), esc(st.s), '');
-      if (use3d()) slideBoard3d($('#bw'), st.d || {}, id); else $('#bw').outerHTML = miniBoard(st.d || {});
+      if (board3d()) slideBoard3d($('#bw'), st.d || {}, id); else $('#bw').outerHTML = `<div class="boardwrap fl slide" id="bw">${miniBoard(st.d || {})}</div>`;
       cnt(''); nextBtn('Got it'); return;
     }
 
@@ -3023,6 +3057,12 @@ VIEWS.board = () => {
 /* ---------------- settings, reminder, onboarding ---------------- */
 const BAD = ['fuck','shit','bitch','cunt','nigg','fag','dick','pussy','whore','slut','rape','nazi','cock','penis','vagina'];
 function cleanNick(v){ v = String(v || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 16); const low = v.toLowerCase().replace(/[^a-z]/g, ''); return BAD.some(b => low.includes(b)) ? '' : v; }
+const VIEW_NOTE = { '3d': 'You sit at the table in each place.', flat: 'Seen from above, the easiest way to read the board.' };
+// each board style as a picture: the 3D table, or a corner of the flat board with two pieces on it
+function bsGridHtml(){
+  const flat = !board3d();
+  return BSTYLES.map(([k, l, d]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}">${flat ? `<span class="bsimg bsflat" style="${flatVars(k)}"><i></i><i class="d"></i><i></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i><i></i><span class="fl bsp" style="left:25%;top:50%">${A.piece('n', 'w')}</span><span class="fl bsp" style="left:50%;top:0">${A.piece('k', 'b')}</span></span>` : `<img class="bsimg" src="boards/${k}.jpg" alt="">`}<b>${l}</b><small>${d}</small></button>`).join('');
+}
 function settingsSheet(){
   const sw = (k, l, d) => `<button class="switch" role="switch" aria-checked="${!!S.settings[k]}" data-s="${k}"><span><b>${l}</b>${d ? `<br><span class="small mute">${d}</span>` : ''}</span><i></i></button>`;
   const has3d = !!(self.CB_3D && CB_3D.ok());
@@ -3030,13 +3070,12 @@ function settingsSheet(){
   sheet(`<h2>Settings</h2>
     <button class="setrow pfrow" id="pfRow"><span class="avw sm">${meAv()}</span><b class="grow">${S.nick ? esc(S.nick) : 'Add your name and picture'}</b><span>Edit ›</span></button>
     ${sw('sound','Sounds','')}
-    ${has3d ? sw('three','3D table','Turn off if your phone runs slow') : ''}
+    ${has3d ? `<p class="setlbl">Board</p><div class="seg" id="viewSeg"><button data-v="3d" aria-pressed="${!S.settings.flat}">3D</button><button data-v="flat" aria-pressed="${!!S.settings.flat}">Flat</button></div><p class="small mute" style="margin-top:6px" id="viewNote">${VIEW_NOTE[S.settings.flat ? 'flat' : '3d']}</p>` : ''}
     <p class="setlbl">Coach help</p><div class="seg" id="helpSeg"><button data-h="more" aria-pressed="${helpMore}">More</button><button data-h="less" aria-pressed="${!helpMore}">Less</button></div>
     <p class="small mute" style="margin-top:6px">More: pieces in danger glow red, and the coach stops you after a big mistake.</p>
     <p class="setlbl">Explain the computer's moves</p><div class="seg" id="expSeg">${[['auto','Auto'],['on','On'],['off','Off']].map(([k,l]) => `<button data-x="${k}" aria-pressed="${(S.settings.explain || 'auto') === k}">${l}</button>`).join('')}</div>
     <p class="small mute expl" id="expNote">${EXPLAIN_NOTE[S.settings.explain || 'auto']}</p>
-    ${!has3d || !S.settings.three ? `<p class="setlbl">Board colors</p><div class="seg" id="skinSeg">${[['park','Park'],['chalk','Chalk'],['sunset','Sunset']].map(([k,l]) => `<button data-k="${k}" aria-pressed="${S.settings.skin===k}">${l}</button>`).join('')}</div>` : ''}
-    ${has3d && S.settings.three !== false ? `<p class="setlbl">Board style</p><div class="bstyles" id="bsGrid">${BSTYLES.map(([k, l, d, a, b, f, pw, pb]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}"><img class="bsimg" src="boards/${k}.jpg" alt=""><b>${l}</b><small>${d}</small></button>`).join('')}</div>` : ''}
+    <p class="setlbl">Board style</p><div class="bstyles" id="bsGrid">${bsGridHtml()}</div>
     <button class="setrow" id="planRow"><b>Your level</b><span>${planName()} ›</span></button>
     <button class="setrow" id="rem"><b>Daily reminder</b><span>${niceTime(S.settings.remind || '19:00')} ›</span></button>
     <button class="btn pink full" id="ok" style="margin-top:14px">Done</button>
@@ -3047,8 +3086,8 @@ function settingsSheet(){
       $$('[data-s]', el).forEach(b => b.onclick = () => { const k = b.dataset.s; S.settings[k] = !S.settings[k]; if (k === 'sound') S.settings.ambient = S.settings.sound; b.setAttribute('aria-checked', S.settings[k]); applySettings(); save(); });
       $$('#helpSeg button', el).forEach(b => b.onclick = () => { const on = b.dataset.h === 'more'; S.settings.radar = on; S.settings.pause = on; save(); $$('#helpSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $$('#expSeg button', el).forEach(b => b.onclick = () => { S.settings.explain = b.dataset.x; save(); $('#expNote', el).textContent = EXPLAIN_NOTE[b.dataset.x]; $$('#expSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
-      $$('#skinSeg button', el).forEach(b => b.onclick = () => { S.settings.skin = b.dataset.k; applySettings(); save(); $$('#skinSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
-      $$('#bsGrid button', el).forEach(b => b.onclick = () => { S.settings.board = b.dataset.bs; applySettings(); save(); $$('#bsGrid button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      $$('#viewSeg button', el).forEach(b => b.onclick = () => { SND.tap && SND.tap(); S.settings.flat = b.dataset.v === 'flat'; applySettings(); save(); $('#viewNote', el).textContent = VIEW_NOTE[b.dataset.v]; $$('#viewSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#bsGrid', el).innerHTML = bsGridHtml(); });
+      $('#bsGrid', el).onclick = (e) => { const b = e.target.closest('[data-bs]'); if (!b) return; S.settings.board = b.dataset.bs; applySettings(); save(); $$('#bsGrid button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); };
       $('#rem', el).onclick = () => { close(); remindSheet(); };
       $('#planRow', el).onclick = () => { close(); planSheet(); };
       $('#pfRow', el).onclick = () => { close(); profileSheet(); };

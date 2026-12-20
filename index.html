@@ -1191,6 +1191,61 @@ body.imm #main:has(>.boardwrap.w3.rv):not(:has(>.ls3m)) #cbar .avw{display:none}
 .ptile b{display:block;font-size:15.5px;line-height:1.2}
 .ptile small{display:block;margin-top:2px;font-size:13px;color:var(--mute)}
 body.world.scrolled header.top{background:#0c0a10}
+/* ---- flat board: the place's painting behind it, a framed board in your board style, pieces with a shine, moves that land ---- */
+body:has(#main .boardwrap.fl){background:#0c0a10;--bg:rgba(18,15,24,.9);--card:rgba(20,17,27,.74);--card2:rgba(255,255,255,.14);--ink:#f7f3ec;--mute:#eee8f5;--line:rgba(255,255,255,.18);color:#f7f3ec;overscroll-behavior:none}
+body:has(#main .boardwrap.fl)::before{content:"";position:fixed;inset:-30px;z-index:0;background:#1a1420 var(--fbg,none) center/cover no-repeat;filter:blur(3px) saturate(1.25) brightness(.6)}
+body:has(#main .boardwrap.fl)::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(110% 70% at 50% 48%,rgba(6,5,9,0) 35%,rgba(6,5,9,.72) 100%),linear-gradient(180deg,rgba(6,5,9,.6),rgba(6,5,9,0) 20%,rgba(6,5,9,0) 72%,rgba(6,5,9,.8))}
+body:has(#main .boardwrap.fl) #app{position:relative;z-index:1}
+body:has(#main .boardwrap.fl) #bg3,body:has(#main .boardwrap.fl) header.top,body:has(#main .boardwrap.fl) nav.tabs{display:none}
+body:has(#main .boardwrap.fl) main{padding:calc(6px + var(--safe-t)) 12px calc(18px + var(--safe-b))}
+body:has(#main .boardwrap.fl) #main>.row:first-child h3{font:19px/1.1 Bungee,Rubik,sans-serif;letter-spacing:.3px;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+body:has(#main .boardwrap.fl) .iconbtn{background:rgba(255,255,255,.12);color:#fff}
+body:has(#main .boardwrap.fl) .card,body:has(#main .boardwrap.fl) .tile,body:has(#main .boardwrap.fl) .hudcard{background:rgba(20,17,27,.74);border:1px solid rgba(255,255,255,.14)}
+body:has(#main .boardwrap.fl) .btn.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+body:has(#main .boardwrap.fl) .btn{color:#15131a}body:has(#main .boardwrap.fl) .btn.pink{color:#fff}body:has(#main .boardwrap.fl) .btn.ghost{color:#fff}
+body:has(#main .boardwrap.fl) .small,body:has(#main .boardwrap.fl) .mute{color:#eee8f5}
+.boardwrap.fl{max-width:min(560px,calc(100svh - 252px));margin:10px auto}
+.fl .bd{--fw:clamp(7px,2.3vw,11px);padding:var(--fw);border-radius:16px;overflow:visible;background:var(--fr);background:linear-gradient(150deg,color-mix(in srgb,var(--fr) 62%,#fff) 0%,var(--fr) 26%,var(--fr2) 100%);box-shadow:0 16px 36px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.35)}
+.fl .sqs,.fl .pcs,.fl .arrows{inset:var(--fw)}
+.fl .sqs{border-radius:5px;overflow:hidden;box-shadow:0 0 0 2px var(--rim),0 0 0 4px rgba(0,0,0,.4)}
+.fl .sq{background-color:var(--lt);background-image:linear-gradient(135deg,rgba(255,255,255,.26),rgba(255,255,255,0) 55%,rgba(0,0,0,.08))}
+.fl .sq.d{background-color:var(--dk)}
+.fl .sq .co{font-weight:800;opacity:.85}
+.fl .sq.last::after{background:rgba(255,206,60,.42)}
+.fl .sq.sel::after{background:rgba(255,206,60,.5);box-shadow:inset 0 0 0 3px #ffcf3a}
+.fl .sq.chk::after{animation:fchk .8s ease-in-out infinite alternate}
+@keyframes fchk{to{opacity:.4}}
+.fl .dot{width:32%;height:32%;margin:-16% 0 0 -16%;background:radial-gradient(circle at 40% 35%,#fff3b0 0 18%,#ffd23f 30% 58%,#c98a10 62% 70%,transparent 72%);filter:drop-shadow(0 1px 1px rgba(0,0,0,.5));animation:fdot 1.3s ease-in-out infinite}
+.fl .dot.cap{width:92%;height:92%;margin:-46% 0 0 -46%;background:none;border:0;border-radius:50%;box-shadow:inset 0 0 0 4px #ffcf3a,0 0 10px rgba(255,200,40,.55);filter:none}
+@keyframes fdot{50%{transform:scale(.82)}}
+.fl .p .pc{filter:drop-shadow(0 2px 0 rgba(0,0,0,.38)) drop-shadow(0 5px 4px rgba(0,0,0,.28));transition:transform .16s ease-out}
+.fl .pw .ps{fill:url(#fgw) var(--pwf);stroke:var(--pws)}.fl .pb .ps{fill:url(#fgb) var(--pbf);stroke:var(--pbs)}
+.fl .pw .l{stroke:var(--pws)}.fl .pb .l{stroke:var(--pbl)}.fl .pw .d{fill:var(--pws)}.fl .pb .d{fill:var(--pbl)}
+#flatDefs .sw1{stop-color:var(--pwh)}#flatDefs .sw2{stop-color:var(--pwf)}#flatDefs .sb1{stop-color:var(--pbh)}#flatDefs .sb2{stop-color:var(--pbf)}
+.fl .p.selp{z-index:3}.fl .p.selp .pc{transform:translateY(-9%) scale(1.12);filter:drop-shadow(0 3px 0 rgba(0,0,0,.3)) drop-shadow(0 12px 7px rgba(0,0,0,.4))}
+.fl .p.flying{z-index:4}.fl .p.flying .pc{transform:translateY(-6%) scale(1.14);filter:drop-shadow(0 14px 8px rgba(0,0,0,.42))}
+.fl .p.land .pc{animation:fland .3s ease-out}
+@keyframes fland{0%{transform:translateY(4%) scale(1.16,.84)}55%{transform:scale(.95,1.06)}100%{transform:none}}
+.fl .p.hop .pc{animation:fhop .55s ease-in-out 2}
+@keyframes fhop{40%{transform:translateY(-18%) scale(1.06)}}
+.fl .p.poof{z-index:2}.fl .p.poof .pc{animation:fpoof .5s ease-out forwards}
+.fl .p.poof .ring{position:absolute;inset:6%;border-radius:50%;border:4px solid #ffcf3a;animation:fring .5s ease-out forwards}
+@keyframes fpoof{to{transform:translateY(-30%) scale(1.5) rotate(24deg);opacity:0}}
+@keyframes fring{from{transform:scale(.3);opacity:1}to{transform:scale(1.6);opacity:0}}
+.fl .promo{border-radius:16px}
+.fl.slide .mb{width:100%;margin:0;border:0;border-radius:6px;box-shadow:0 0 0 2px var(--rim),0 0 0 4px rgba(0,0,0,.4)}
+.fl.slide .mbf{padding:clamp(7px,2.3vw,11px);border-radius:16px;background:var(--fr);background:linear-gradient(150deg,color-mix(in srgb,var(--fr) 62%,#fff) 0%,var(--fr) 26%,var(--fr2) 100%);box-shadow:0 16px 36px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.3)}
+.fl.slide .mb i.l{background:var(--lt)}.fl.slide .mb i.d{background:var(--dk)}
+.fl.slide .mb .pw .ps{fill:url(#fgw) var(--pwf);stroke:var(--pws)}.fl.slide .mb .pb .ps{fill:url(#fgb) var(--pbf);stroke:var(--pbs)}.fl.slide .mb .pb .l{stroke:var(--pbl)}
+@media (prefers-reduced-motion:reduce){.fl .dot,.fl .p .pc,.fl .p.poof .ring,.fl .sq.chk::after{animation:none!important;transition:none!important}}
+.fl.slide .mbf{width:100%}
+.bsflat{position:relative;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);overflow:hidden;border:5px solid var(--fr);box-shadow:inset 0 0 0 2px var(--rim)}
+.bsflat i{background:var(--lt)}.bsflat i.d{background:var(--dk)}
+.bsflat .bsp{position:absolute;width:25%;height:50%;display:block}
+.bsflat .bsp .pc{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 0 rgba(0,0,0,.35))}
+.bstyles button{color:var(--ink);border-color:var(--line);background:var(--card2)}.bstyles small{color:var(--mute)}
+body.world .bstyles button{color:#fff;border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.08)}body.world .bstyles small{color:rgba(255,255,255,.85)}
+.bstyles button[aria-pressed="true"]{border-color:#ffd23f;background:rgba(255,210,63,.16);box-shadow:0 0 0 2px rgba(255,210,63,.35)}
 </style>
 </head>
 <body class="intro">
@@ -1207,7 +1262,7 @@ body.world.scrolled header.top{background:#0c0a10}
 </div>
 <script>
 {
-  const V = '202612200217', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612200745', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;
