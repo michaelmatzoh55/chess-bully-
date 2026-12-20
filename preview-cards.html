@@ -1092,7 +1092,7 @@ header.top #streakChip .ic{width:41px;height:41px;margin:-1px 0 0}
 .cshow .lc.big{aspect-ratio:auto}.cshow .lc.big .art{aspect-ratio:3/2;flex:none}
 .cshow.flip .lc{animation:cflip .7s cubic-bezier(.2,.8,.3,1) both}
 @keyframes cflip{0%{transform:rotateY(90deg) scale(.85)}100%{transform:none}}
-.cnew{text-align:center;font-weight:800;color:#ffd678;margin:0 0 12px}
+.cnew{display:table;margin:0 auto 12px;background:#281e2e;color:#ffd678;font-weight:800;font-size:14.5px;padding:5px 14px;border-radius:99px}
 .card.soon{margin-top:14px;text-align:center}
 .bsimg{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:9px;margin-bottom:5px;background:#1a1420}
 .bstyles button{min-height:0}
@@ -1207,7 +1207,7 @@ body.world.scrolled header.top{background:#0c0a10}
 </div>
 <script>
 {
-  const V = '202612200212', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612200217', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;

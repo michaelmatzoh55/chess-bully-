@@ -2080,11 +2080,11 @@ const cardFace = (id, n, big) => { const f = factOf(id);
   return `<div class="lc front${big ? ' big' : ''}"><div class="art"><img src="stories/${id}.jpg" alt="" loading="lazy"></div><div class="lcb"><p class="kick">${esc(f.tag || 'Chess')}</p><p class="nm">${esc(CARDS[id])}</p>${big ? `<p class="line">${esc(String(f.s || '').split(/(?<=\.)\s/)[0])}</p>` : ''}<p class="no">No. ${n}</p></div></div>`; };
 const cardBack = (id, n) => `<div class="lc back"><div class="bk">${A.piece('k', 'w')}</div><p class="bnm">${esc(CARDS[id])}</p><p class="bno">${A.icon('lock')}No. ${n}</p></div>`;
 function cardSheet(id, n, opened){
-  const k = D.FACTS.findIndex(x => x.id === id), more = cardsOpen() > 0;
+  const k = D.FACTS.findIndex(x => x.id === id);
   sheet(`<div class="cshow${opened ? ' flip' : ''}">${cardFace(id, n, true)}</div>
     ${opened ? `<p class="cnew">New card for your album</p>` : ''}
     <button class="btn pink full" id="csRead">Read its story</button>
-    <button class="btn ghost full" id="csDone" style="margin-top:8px">${opened && more ? 'Open another card' : 'Back to my cards'}</button>`, (el, close) => {
+    <button class="btn ghost full" id="csDone" style="margin-top:8px">Back to my cards</button>`, (el, close) => {
     $('#csRead', el).onclick = () => { close(); if (k >= 0){ factsView(k); scrollTo && scrollTo(0, 0); } };
     $('#csDone', el).onclick = () => { close(); cardsView(); };
   });
