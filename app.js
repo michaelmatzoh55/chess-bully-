@@ -496,10 +496,10 @@ class Board2D {
     const p = this.pos[sq];
     if (this.sel && this.sel !== sq && this.o.dests(this.sel).includes(sq)){ this.tryMove(this.sel, sq); return; }
     if (side && p && p.color === side){
-      this.sel = sq; this.draw(null);
+      this.sel = sq; this.draw(null); this.o.onSelect && this.o.onSelect(sq);
       this.drag = { sq, x:e.clientX, y:e.clientY, el: $(`[data-p="${sq}"]`, this.pcs), moved:false };
       try { this.bd.setPointerCapture(e.pointerId); } catch(_){}
-    } else { const had = this.sel; if (this.sel && !(this.o.autoSel && this.sel === this.autoPick())){ this.sel = null; this.draw(null); } this.o.onMiss && this.o.onMiss(sq, had); }
+    } else { const had = this.sel; if (this.sel && !(this.o.autoSel && this.sel === this.autoPick())){ this.sel = null; this.draw(null); } if (side && p && p.color !== side) this.o.onSelect && this.o.onSelect(null, 'notYours'); this.o.onMiss && this.o.onMiss(sq, had); }
   }
   moveP(e){
     const d = this.drag; if (!d || !d.el) return;
@@ -960,7 +960,7 @@ function bindGo(root=main){
 }
 
 VIEWS.places = () => {
-  if (!use3d()){ main.innerHTML = backHead('Places', 'home') + `<div class="card"><p>Places need the 3D table. Turn on 3D table in Settings, or try a newer phone.</p></div>`; bindBack('home'); return; }
+  if (!use3d()){ main.innerHTML = backHead('Places', 'home') + `<div class="card"><p>Places need a phone that can show 3D, and this one can't. A newer phone will show them.</p></div>`; bindBack('home'); return; }
   const order = CB_3D.PLACE_ORDER, P = CB_3D.PLACES;
   const owner = Object.fromEntries(Object.entries(CB_3D.COACH_PLACE).map(([c, p]) => [p, c]));
   let i = Math.max(0, order.indexOf(pickedPlace() || 'park'));
@@ -1060,7 +1060,7 @@ function coachGame(id, userColor, opt = {}){
   const board = new Board($('#bw'), { coach: id, venue: pickedPlace(), captures: true, immersive: true, hud: hudOf(S.settings.eval ? '.evalbar' : '#cbar', '#tipbar, #ml'), orient: userColor, movable: () => (!G.busy && !G.over && !G.pausing && G.ch.turn() === G.user) ? G.user : null, dests: destsFn(() => G.ch), onMove: (f, t, p) => userMove(f, t, p),
     onSelect: (sq, why) => { const h = $('#tapHint span');
       // on the 3D table the pill would sit on the board, so the same words go into the tip bar under it
-      if (document.body.classList.contains('imm') && $('#tipbar span')){ const txt = sq ? 'Now tap a glowing dot to move it there.' : why === 'notYours' ? `Those are ${c.name.split(' ').pop()}'s. Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces.` : ''; if (txt) $('#tipbar span').textContent = txt; }
+      if ((document.body.classList.contains('imm') || $('#main .boardwrap.fl')) && $('#tipbar span')){ const txt = sq ? 'Now tap a glowing dot to move it there.' : why === 'notYours' ? `Those are ${c.name.split(' ').pop()}'s. Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces.` : ''; if (txt) $('#tipbar span').textContent = txt; }
       if (!h) return; h.textContent = sq ? 'Now tap a glowing dot to move it there' : why === 'notYours' ? `Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces first` : 'Tap one of your pieces, then tap where it goes'; } });
   G.board = board; self.CB_GAME = G;
   const say = (mood, line, fact, cls) => {
