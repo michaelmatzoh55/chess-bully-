@@ -589,6 +589,23 @@ function backdrop(place){
   return BG;
 }
 const W3place = () => BG && BG.o ? BG.o.venue : null;
+// a flat board screen fits the phone without scrolling: when the coach's note runs long, the board gives up the room
+let fitBusy = false;
+function fitFlat(){
+  const bw = $('#main .boardwrap.fl'); if (!bw || fitBusy) return;
+  let bottom = 0; for (const k of main.children){ const r = k.getBoundingClientRect(); if (r.height && getComputedStyle(k).position !== 'fixed') bottom = Math.max(bottom, r.bottom + scrollY); }
+  const over = bottom + parseFloat(getComputedStyle(main).paddingBottom || 0) - innerHeight, now = bw.getBoundingClientRect().width;
+  const natural = Math.min(560, bw.parentElement ? bw.parentElement.clientWidth : now), cur = parseFloat(bw.style.maxWidth) || natural;
+  let want = cur;
+  if (over > 1) want = Math.max(250, now - over);
+  else if (over < -2 && cur < natural) want = Math.min(natural, cur - over);
+  if (Math.abs(want - cur) < 1) return;
+  fitBusy = true; bw.style.maxWidth = want + 'px'; requestAnimationFrame(() => { fitBusy = false; });
+}
+let fitQ = false; const fitSoon = () => { if (fitQ) return; fitQ = true; requestAnimationFrame(() => { fitQ = false; fitFlat(); }); };
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitSoon).observe(main);
+new MutationObserver(fitSoon).observe(main, { childList: true, subtree: true, characterData: true });
+addEventListener('resize', () => fitFlat());
 let bgQueued = false;
 new MutationObserver(() => {
   if (bgQueued) return; bgQueued = true;
