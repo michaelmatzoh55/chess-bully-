@@ -2148,7 +2148,7 @@ function mate1View(i){
     let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
     board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) });
     if (ch.isCheckmate()){
-      SND.win(); confetti(); $('#m1Show').disabled = true;
+      SND.win(); confetti(); $('#m1Show')?.remove();
       if (!S.puzzles.m1.includes(i)){ S.puzzles.m1.push(i); addRespect(10, 'puzzle'); }
       questProgress('puzzle');
       $('#cbar').innerHTML = av('gertie','happy') + `<div class="bubble"><span class="cls best">Mate</span><b>${esc(pick(COACH.gertie.best))}</b></div>`;
@@ -2167,7 +2167,7 @@ function mate1View(i){
     const mv = ch.move({ from: m.from, to: m.to, promotion: m.promotion }); board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch), animate: true });
     SND.move && SND.move();
     $('#cbar').innerHTML = av('gertie','talk') + `<div class="bubble"><span class="cls best">Mate</span><b>${esc(moveWords(mv))}.</b><span class="fact">It's check, and the king has no safe square left: nothing can block it or take the ${esc(E.NAMES[mv.promotion || mv.piece])}.</span></div>`;
-    $('#m1Show').disabled = true; $('#nx').textContent = 'Next';
+    $('#m1Show')?.remove(); $('#nx').textContent = 'Next';
   };
   $('#nx').onclick = () => mate1View((i+1) % D.MATE1.length);
   $('#pv').onclick = () => mate1View((i-1+D.MATE1.length) % D.MATE1.length);
@@ -2184,7 +2184,7 @@ function tacticView(i){
     const uci = mv.from + mv.to + (mv.promotion || '');
     let ok = uci === best.uci;
     if (!ok){ const a = await ENG.analyse(ch.fen(), { depth: 12, multipv: 1, movetime: 1500 }); ok = E.wp(best.cp) - E.wp(a.lines[0] ? -a.lines[0].cp : 0) < 5; }
-    if (ok){ solved = true; $('#tcShow').disabled = true; SND.win(); confetti(); if (!S.puzzles.tac.includes(i)){ S.puzzles.tac.push(i); addRespect(15, 'tactic'); } questProgress('puzzle');
+    if (ok){ solved = true; $('#tcShow')?.remove(); SND.win(); confetti(); if (!S.puzzles.tac.includes(i)){ S.puzzles.tac.push(i); addRespect(15, 'tactic'); } questProgress('puzzle');
       $('#cbar').innerHTML = av('prodigy','mad') + `<div class="bubble"><span class="cls best">Solved</span><b>${esc(pick(COACH.prodigy.best))}</b><span class="fact">Engine line: ${esc(E.pvSan(P.fen, best.pv, 4).join(' '))}</span></div>`; $('#nx').textContent = 'Next'; }
     else { SND.bad(); $('#cbar').innerHTML = av('prodigy','happy') + `<div class="bubble"><span class="cls mistake">Nope</span><b>${esc(pick(COACH.prodigy.mistake))}</b><span class="fact">Try again.</span></div>`; setTimeout(() => { ch.undo(); board.setFen(ch.fen(), {}); }, 1000); }
   }});
@@ -2195,7 +2195,7 @@ function tacticView(i){
     let mv; try { mv = ch.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' }); } catch(e){ return; }
     board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch), animate: true }); SND.move && SND.move();
     $('#cbar').innerHTML = av('prodigy','talk') + `<div class="bubble"><span class="cls best">The move</span><b>${esc(moveWords(mv))}.</b><span class="fact">${esc(P.why || P.tip)}</span></div>`;
-    $('#tcShow').disabled = true; $('#nx').textContent = 'Next';
+    $('#tcShow')?.remove(); $('#nx').textContent = 'Next';
   };
   $('#nx').onclick = () => tacticView((i+1) % D.TACTICS.length);
   $('#pv').onclick = () => tacticView((i-1+D.TACTICS.length) % D.TACTICS.length);
