@@ -2074,17 +2074,35 @@ function factsView(i){
   bk.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 60) go(dx < 0 ? i + 1 : i - 1); });
   $$('[data-f]').forEach(b => b.onclick = () => go(+b.dataset.f));
 }
+// a card, drawn like a real collectible: the story's own painting in an ivory frame with a gold edge, or the card's back while locked
+const factOf = (id) => D.FACTS.find(x => x.id === id) || {};
+const cardFace = (id, n, big) => { const f = factOf(id);
+  return `<div class="lc front${big ? ' big' : ''}"><div class="art"><img src="stories/${id}.jpg" alt="" loading="lazy"></div><div class="lcb"><p class="kick">${esc(f.tag || 'Chess')}</p><p class="nm">${esc(CARDS[id])}</p>${big ? `<p class="line">${esc(String(f.s || '').split(/(?<=\.)\s/)[0])}</p>` : ''}<p class="no">No. ${n}</p></div></div>`; };
+const cardBack = (id, n) => `<div class="lc back"><div class="bk">${A.piece('k', 'w')}</div><p class="bnm">${esc(CARDS[id])}</p><p class="bno">${A.icon('lock')}No. ${n}</p></div>`;
+function cardSheet(id, n, opened){
+  const k = D.FACTS.findIndex(x => x.id === id), more = cardsOpen() > 0;
+  sheet(`<div class="cshow${opened ? ' flip' : ''}">${cardFace(id, n, true)}</div>
+    ${opened ? `<p class="cnew">New card for your album</p>` : ''}
+    <button class="btn pink full" id="csRead">Read its story</button>
+    <button class="btn ghost full" id="csDone" style="margin-top:8px">${opened && more ? 'Open another card' : 'Back to my cards'}</button>`, (el, close) => {
+    $('#csRead', el).onclick = () => { close(); if (k >= 0){ factsView(k); scrollTo && scrollTo(0, 0); } };
+    $('#csDone', el).onclick = () => { close(); cardsView(); };
+  });
+}
 function cardsView(){
-  const ids = CARD_IDS(), owned = ids.filter(ownCard).length, pts = cardPts();
+  const ids = CARD_IDS(), owned = ids.filter(ownCard).length, pts = cardPts(), open = cardsOpen();
   main.innerHTML = backHead('My cards', 'train', `<span class="cnt">${owned} of ${ids.length}</span>`) +
-    `<p class="small cardsub">Every ${CARD_COST} points you earn opens a new card. Your points are never spent.</p>
-    <div class="ptsbox"><div class="r"><span>Your points</span><b>${pts.toLocaleString()}</b></div>${ptsBar()}<p class="small mute" style="margin:6px 0 0">${cardNote()}</p></div>
-    <div class="cgrid">${ids.map(id => { const mine = ownCard(id);
-      return `<div class="lcard${mine ? ' own' : ''}" data-c="${id}" role="button" tabindex="0"><img src="stories/${id}.jpg" alt="" loading="lazy">${mine ? '<i class="earned">Earned</i>' : ''}<span class="nm">${esc(CARDS[id])}</span>${mine ? '' : `<button class="get${cardsOpen() ? ' ok' : ''}" data-get="${id}"${cardsOpen() ? '' : ' disabled'}>${cardsOpen() ? 'Open' : 'Locked'}</button>`}</div>`; }).join('')}</div>
-    <div class="card soon"><b>Coming with the App Store version</b><p class="small mute" style="margin:4px 0 0">One purchase to unlock every card at once.</p></div>`;
+    `<div class="ptsbox"><div class="r"><span>Your points</span><b>${pts.toLocaleString()}</b></div>${ptsBar()}
+      <p class="pnote">${open ? `You can open ${open === 1 ? '1 card' : open + ' cards'}. Tap any locked card to open it.` : `${toNextCard()} more points opens your next card.`}</p>
+      <p class="psub">Every ${CARD_COST} points opens a card. Points are never spent.</p></div>
+    <div class="cgrid">${ids.map((id, k) => { const mine = ownCard(id);
+      return `<button class="lcw${mine ? ' own' : open ? ' can' : ''}" data-c="${id}" data-n="${k + 1}" aria-label="${esc(CARDS[id])}${mine ? '' : ', locked'}">${mine ? cardFace(id, k + 1) : cardBack(id, k + 1)}</button>`; }).join('')}</div>`;
   $('#backBtn').onclick = () => factsView(STORY_AT);
-  $$('[data-c]').forEach(el => el.onclick = (e) => { if (e.target.closest('[data-get]')) return; const k = D.FACTS.findIndex(x => x.id === el.dataset.c); if (k >= 0){ factsView(k); scrollTo && scrollTo(0, 0); } });
-  $$('[data-get]').forEach(b => b.onclick = (e) => { e.stopPropagation(); const id = b.dataset.get; if (getCard(id)){ toast(`${CARDS[id]} card added to your album`); cardsView(); } });
+  $$('[data-c]').forEach(el => el.onclick = () => { const id = el.dataset.c, n = +el.dataset.n;
+    if (ownCard(id)) return cardSheet(id, n, false);
+    if (cardsOpen() < 1) return tip(el, `${toNextCard()} more points opens your next card`);
+    if (getCard(id)){ cardsView(); cardSheet(id, n, true); }
+  });
 }
 
 /* puzzles */
