@@ -465,7 +465,7 @@ const FACTS = [
   { id:'shahmat', tag:'History', t:'Where checkmate comes from', s:'The word checkmate comes from Persian. Shah means king, and shah mat roughly means the king is helpless.' },
   { id:'queen', tag:'History', t:'The queen got a power-up', s:'For centuries the queen could only move one square diagonally. In Europe in the late 1400s she got her huge modern powers, and games suddenly got much faster.' },
   { id:'lewis', tag:'History', t:'The Lewis chessmen', s:'About 800 years ago someone carved a set of chess pieces from walrus ivory. They were found on the Scottish island of Lewis in 1831, and most of them are in the British Museum today.' },
-  { id:'shannon', tag:'Numbers', t:'More games than atoms', s:'Mathematician Claude Shannon estimated there are about 10 to the power of 120 possible chess games. The observable universe has only about 10 to the power of 80 atoms.' },
+  { id:'shannon', tag:'Numbers', t:'More games than atoms', s:'Mathematician Claude Shannon estimated there are about 10 to the power of 120 different ways a chess game can play out. The observable universe has only about 10 to the power of 80 atoms.' },
   { id:'steinitz', tag:'Players', t:'The first world champion', s:'Wilhelm Steinitz became the first official world chess champion in 1886.' },
   { id:'morphy', tag:'Players', t:'Paul Morphy, the shooting star', s:'Paul Morphy from New Orleans sailed to Europe in 1858 and beat the best players there. Then he quit serious chess while he was still in his early twenties.' },
   { id:'capa', tag:'Players', t:'Capablanca learned by watching', s:'José Raúl Capablanca of Cuba learned chess at about age 4 just by watching his father play. He became world champion in 1921.' },
