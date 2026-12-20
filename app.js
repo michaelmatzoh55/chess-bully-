@@ -602,7 +602,7 @@ function fitFlat(){
   if (over > 1) want = Math.max(250, now - over);
   else if (over < -2 && cur < natural) want = Math.min(natural, cur - over);
   if (Math.abs(want - cur) < 1) return;
-  fitBusy = true; bw.style.maxWidth = want + 'px'; requestAnimationFrame(() => { fitBusy = false; });
+  fitBusy = true; bw.style.maxWidth = want + 'px'; main.style.setProperty('--bwmax', want + 'px'); requestAnimationFrame(() => { fitBusy = false; fitSoon(); });
 }
 let fitQ = false; const fitSoon = () => { if (fitQ) return; fitQ = true; requestAnimationFrame(() => { fitQ = false; fitFlat(); }); };
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitSoon).observe(main);
@@ -1053,7 +1053,7 @@ function coachGame(id, userColor, opt = {}){
     <div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><h3 class="grow">${esc(c.name)}</h3><span class="load" id="engLoad"><span class="spin"></span> Waking the coach</span>${G.clock ? '<span class="clock" id="clk">5:00</span>' : ''}</div>
     <div class="coachbar" id="cbar" style="--nm:${esc(JSON.stringify(c.name))}">${av(id, 'idle')}<div class="bubble" id="bub">${esc(pick(c.intro))}</div></div>
     ${S.settings.eval ? '<div class="evalbar"><i id="evi" style="width:50%"></i></div>' : ''}
-    <div class="boardwrap" id="bw"></div>
+    ${board3d() ? '' : '<div class="plate" id="plTop"></div>'}<div class="boardwrap" id="bw" style="--rc:${esc(c.color || '#f5c542')}"></div>${board3d() ? '' : '<div class="plate" id="plBot"></div>'}
     ${(S.tapHints || 0) < 3 ? `<div class="taphint" id="tapHint">${A.icon('play')}<span>Tap one of your pieces, then tap where it goes</span></div>` : ''}
     ${G.teach ? '<div class="tipbar" id="tipbar"><i>Tip</i><span>Your move. Tap a piece, then a dot.</span></div>' : ''}
     <div class="movelist imm-bottom" id="ml"></div>
@@ -1076,8 +1076,28 @@ function coachGame(id, userColor, opt = {}){
     board.setFen(G.ch.fen(), { last: lastOf(G.ch), marks: chessMarks(G.ch, radar()), arrows: opt.arrows || [], animate: opt.animate !== false, slow: !!opt.slow });
     $('#ml').innerHTML = G.ch.history().map((s, i) => { const rec = G.recs.find(r => r.ply === i); return `<span class="${rec ? 'm-' + rec.cls : ''}">${i%2===0 ? (i/2+1) + '.' : ''}${esc(s)}</span>`; }).join('');
     const ml = $('#ml'); ml.scrollLeft = ml.scrollWidth;
+    plates();
+  };
+  // on the flat board each side gets a name plate: whose turn it is, what they have taken, who is ahead
+  const plates = () => {
+    if (!$('#plTop')) return;
+    const left = { w:{}, b:{} }; for (const row of G.ch.board()) for (const x of row) if (x) left[x.color][x.type] = (left[x.color][x.type] || 0) + 1;
+    const FULL = { q:1, r:2, b:2, n:2, p:8 }, VAL = { q:9, r:5, b:3, n:3, p:1 };
+    const taken = (col) => { let h = '', v = 0; for (const t of ['q','r','b','n','p']){ const k = Math.max(0, FULL[t] - (left[col][t] || 0)); v += k * VAL[t]; for (let i = 0; i < k; i++) h += `<i>${A.piece(t, col)}</i>`; } return { h, v }; };
+    const opp = G.user === 'w' ? 'b' : 'w', mine = taken(opp), theirs = taken(G.user), lead = mine.v - theirs.v;
+    const side = (who, col, nm, got, up) => `<span class="pk">${A.piece('k', col)}</span><b>${esc(nm)}</b><span class="caps">${got.h}</span>${up > 0 ? `<em>+${up}</em>` : ''}`;
+    const turn = G.over ? null : G.ch.turn();
+    const top = $('#plTop'), bot = $('#plBot');
+    top.innerHTML = side('them', opp, shortName(c), theirs, -lead); top.classList.toggle('on', turn === opp);
+    bot.innerHTML = side('you', G.user, (S.nick || 'You').slice(0, 14), mine, lead); bot.classList.toggle('on', turn === G.user);
   };
   paint();
+  // a rival game opens like a real match: both players, who has White, who moves first
+  if (!board3d() && !self.CB_FASTLEAD){
+    const me = { n: (S.nick || 'You').slice(0, 14), pic: meAv() }, them = { n: shortName(c), pic: av(id, 'idle') };
+    const lg = LEAGUE[c.league] ? LEAGUE[c.league].name : '';
+    faceoff(G.user === 'w' ? me : them, G.user === 'w' ? them : me, (lg ? lg + ' match. ' : '') + (G.user === 'w' ? 'You move first.' : shortName(c) + ' moves first.'));
+  }
   cur.cleanup = () => { G.over = true; clearInterval(G.tick); ENG && ENG.stop(); };
   $('#backBtn').onclick = async () => { if (G.over || G.ch.history().length < 2 || await confirmSheet('Leave this game? It counts as a loss.', 'Leave', 'Stay')){ if (!G.over && G.ch.history().length >= 2) finish('l', 'You walked away.'); else route('coaches'); } };
   if ($('#radBtn')) $('#radBtn').onclick = () => { S.settings.radar = !S.settings.radar; save(); $('#radBtn').textContent = 'Radar ' + (S.settings.radar ? 'on' : 'off'); paint({ animate:false }); if (S.settings.radar) toast('Danger radar: red squares are pieces you could lose'); };
