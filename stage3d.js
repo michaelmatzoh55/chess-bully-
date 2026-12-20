@@ -42,6 +42,9 @@ const PLACES = {
   beach:     { name: "Sunrise Shore", short: "Beach at Sunrise", label: 'The beach at sunrise', exposure: 1.2, sun: [-.15, .25, .97], sunC: 0xffd2a8, sunI: .4, table: 'oak', prop: 'bottle', fx: 'sparkle', sound: 'beach' },
   mountain:  { name: "The Summit", short: "Mountain Top", label: 'Mountain top at dawn', exposure: .95, sun: [.883, .25, -.459], sunC: 0xffd6c8, sunI: .4, table: 'stone', prop: 'mug', fx: 'pollen', sound: 'mountain' },
 };
+// how bright each place's light is, measured from its photo against the plain studio (up-facing light, sides counted a little).
+// The board and its frame reflect the studio at this strength: the same brightness the place gave them, with none of its colour
+const BOARD_ENV = { centralpark: .446, vegas: .144, tokyo: .282, aurora: .044, park: .809, canal: 1.375, promenade: 1.565, night: .32, beach: 1.792, mountain: 2.28 };
 const PLACE_ORDER = ['centralpark', 'vegas', 'tokyo', 'aurora', 'park', 'canal', 'promenade', 'night', 'beach', 'mountain'];
 const COACH_PLACE = { bully: 'park', gertie: 'centralpark', prodigy: 'tokyo', ex: 'canal', sarge: 'vegas', madame: 'promenade',
   jimmy: 'park', pete: 'park', sal: 'night', ike: 'beach', dave: 'tokyo', kai: 'tokyo', scratch: 'night', carl: 'centralpark', pip: 'centralpark', tony: 'canal', frost: 'mountain', vic: 'vegas', count: 'aurora', robo: 'vegas',
@@ -867,6 +870,9 @@ function setPlace(id){
   w.steam.forEach(s => w.scene.remove(s)); w.steam = w.prop.userData.steamAt ? steamPuffs(w.scene) : [];
   applySide(w.side);
   w.scene.environment = w.studio; w.scene.background = new T.Color(0x2a2730);
+  // the squares and the frame mirror a plain studio, not the place's photo: the photo's colours used to tint them, like the
+  // northern lights turning the gold frame and the dark squares on the left green
+  { const mm = mats(), k = BOARD_ENV[id] != null ? BOARD_ENV[id] : 1; for (const m of [mm.lt, mm.dk, mm.frame]){ m.envMap = w.studio; m.envMapIntensity = k; m.needsUpdate = true; } }
   loadEnv(id).then(env => { if (w.place !== id) return; w.scene.environment = env; w.scene.background = env; }).catch(() => {});
   w.sky.visible = false;
   loadBg(id).then(t => {
