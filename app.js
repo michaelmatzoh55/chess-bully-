@@ -1708,6 +1708,7 @@ function miniEasy(ch){
 let COURSE_ACT = null; // lets the test page play the course: COURSE_ACT.move(from, to, promo) / .tap(sq) / .next()
 function cRec(id){ S.course = S.course || {}; return S.course[id] || (S.course[id] = { at: 0, st: {} }); }
 function sRec(id){ S.school = S.school || {}; return S.school[id] || (S.school[id] = { at: 0, st: {}, pts: {} }); }
+let LAST_STEP_FEN = null;
 function courseView(id, at, sc){
   const cid = sc ? sc.coach : id, c = COACH[cid], C = sc ? sc.steps : (c.lesson && c.lesson.course) || c.warmup, rec = sc ? sRec(sc.id) : cRec(id), title = sc ? `Lesson ${sc.n}: ${sc.t}` : c.boss ? `${c.name}: warm-up` : `Lesson ${c.rung}: ${c.name}`;
   const home = sc ? (sc.via ? 'tutor' : 'school') : 'coaches';
@@ -1717,6 +1718,7 @@ function courseView(id, at, sc){
   const go = (k) => { if (k >= C.length) return sc ? schoolDone(sc) : courseDone(id); i = k; rec.at = k; save(); show(); };
   const show = () => {
     const st = C[i], n = C.filter((s, k) => k <= i && s.check).length;
+    const prevFen = LAST_STEP_FEN; LAST_STEP_FEN = null;
     // the bar tracks what the label counts: the steps while you learn, then the quiz, and it moves with every part
     const progAt = (f) => { const ph = sc ? C.filter(s => !!s.check === !!st.check) : C, k = ph.indexOf(st); return Math.round(100 * Math.min(1, (k + f) / Math.max(1, ph.length))); };
     const prog = (f) => { const b = $('#main .cprog i'); if (b) b.style.width = progAt(f) + '%'; };
@@ -1732,12 +1734,14 @@ function courseView(id, at, sc){
       b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); const bd = COURSE_ACT && COURSE_ACT.board; bd && bd.mood && bd.mood('talk', 1600); };
     const cnt = (extra) => { $('#cnt').innerHTML = `<span class="ctag">${tag}</span>${extra ? ' · ' + extra : ''}`; };
     const btns = (html) => { $('#lsBtns').innerHTML = html; };
-    const hintBtn = (fn) => { const b = document.createElement('button'); b.className = 'btn ghost sm'; b.id = 'lsHint'; b.textContent = 'Hint'; b.onclick = () => { SND.tap && SND.tap(); fn(); }; $('#lsBtns').appendChild(b); };
+    let usedHint = false; // full points without the Hint, half with it
+    const hintBtn = (fn) => { const b = document.createElement('button'); b.className = 'btn ghost sm'; b.id = 'lsHint'; b.textContent = 'Hint'; b.onclick = () => { SND.tap && SND.tap(); const first = !usedHint; usedHint = true; fn(); if (first && sc && !(rec.pts && rec.pts[i]) && $('#bub')) $('#bub').insertAdjacentHTML('beforeend', '<span class="fact">Using the hint halves the points for this one.</span>'); }; $('#lsBtns').appendChild(b); };
     const nextBtn = (label) => { const b = document.createElement('button'); b.className = 'btn pink grow'; b.id = 'lsNext'; b.textContent = label || (i < C.length - 1 ? 'Next' : 'Finish'); b.onclick = () => { SND.tap && SND.tap(); go(i + 1); }; $('#lsBtns').appendChild(b); };
     const restart = () => { const b = document.createElement('button'); b.className = 'btn ghost sm'; b.id = 'lsRe'; b.textContent = 'Start over'; b.onclick = () => show(); $('#lsBtns').prepend(b); };
     const score = (got) => { rec.st[i] = Math.max(rec.st[i] || 0, got); save(); };
     const award = (want, key, why) => { if (!sc) return 0; rec.pts = rec.pts || {}; const d = want - (rec.pts[key] || 0); if (d <= 0) return 0; rec.pts[key] = want; save(); addRespect(d, why); return d; };
-    const won = (got, why) => { score(got); const pts = award((st.check ? [0, 2, 3, 5] : [0, 1, 2, 3])[got], i, st.check ? 'quiz answer' : 'step learned'); confetti(); SND.good(); say(got === 3 ? pick(['Perfect.', 'Flawless.', 'Three stars.']) : got === 2 ? 'Done. Two stars.' : 'Done.', why || '', ''); cnt(`<b class="cst">${'★'.repeat(got)}${'☆'.repeat(3 - got)}</b>${pts ? ` <b class="ptsup">+${pts} pts</b>` : ''}`); btns(''); restart(); nextBtn();
+    const won = (got, why) => { score(got); const tbl = st.check ? [0, 2, 3, 5] : [0, 1, 2, 3], full = tbl[3];
+      const pts = award(usedHint ? Math.min(tbl[got], Math.ceil(full / 2)) : tbl[got], i, (st.check ? 'quiz answer' : 'step learned') + (usedHint ? ', half with the hint' : got === 3 ? ', no hint' : '')); confetti(); SND.good(); say(got === 3 ? pick(['Perfect.', 'Flawless.', 'Three stars.']) : got === 2 ? 'Done. Two stars.' : 'Done.', why || '', ''); cnt(`<b class="cst">${'★'.repeat(got)}${'☆'.repeat(3 - got)}</b>${pts ? ` <b class="ptsup">+${pts} pts</b>${usedHint ? ' · half, you used the hint' : got === 3 ? ' · no hint, full points' : ''}` : ''}`); btns(''); restart(); nextBtn();
       const me = st; setTimeout(() => { if (COURSE_ACT && COURSE_ACT.step === me && COURSE_ACT.i === i && $('#lsNext') && !document.hidden) $('#lsNext').click(); }, 2200); };
     speak(c, st.t + '. ' + (st.s || ''));
     COURSE_ACT = { step: st, i, next: () => $('#lsNext') && $('#lsNext').click() };
@@ -1840,18 +1844,41 @@ function courseView(id, at, sc){
         if (w === 'escape'){ const way = q.way; if (way === 'move' && m.piece !== 'k') return 'Get out by moving the king.'; if (way === 'block' && (m.piece === 'k' || m.captured)) return 'Put a piece in the way of the check.'; if (way === 'capture' && !m.captured) return 'Take the piece that gives check.'; return ''; }
         return '';
       };
-      const board = mk({ movable: () => ch.turn(), dests: (s) => cDests(ch, s), onMove: (f, t, pr) => {
+      let leading = false;
+      const board = mk({ movable: () => leading ? null : ch.turn(), dests: (s) => cDests(ch, s), onMove: (f, t, pr) => {
+        if (leading) return;
         const m = ch.moves({ square: f, verbose: true }).find(x => x.to === t && (!x.promotion || x.promotion === (pr || 'q'))) || ch.moves({ square: f, verbose: true }).find(x => x.to === t);
         if (!m){ SND.bad ? SND.bad() : SND.move(); if (ch.inCheck()) say('You\'re in check.', 'That move leaves your king attacked. Get him safe first.', esc(R().do || st.do)); return paint(); }
         const after = new Chess(ch.fen(), { skipValidation: true }); after.move({ from: f, to: t, promotion: m.promotion ? (pr || 'q') : undefined });
         const why = judge(m, after);
         if (why){ miss++; SND.bad ? SND.bad() : SND.move(); board.set(cBoard(after), { marks: { [f]: 'last', [t]: 'bad' }, animate: true, last: { from: f, to: t } }); say(esc(pick(CMSG.bad)), esc(why), esc(R().do || st.do)); const bd = board; setTimeout(() => { if (COURSE_ACT.board !== bd) return; if (miss >= 2 && !hintA) showHint(); else paint(); }, 1300); return; }
-        hintA = null; ch = after; paint({ from: f, to: t }); SND.good();
-        if (r < rounds.length - 1){ const p = award(2, i + '.' + r, 'good move'); say(esc(pick(CMSG.good)), esc(R().why || ''), p ? `+${p} pts` : ''); setTimeout(() => { r++; load(); }, 1200); return; }
+        hintA = null; ch = after; LAST_STEP_FEN = after.fen().split(' ')[0]; paint({ from: f, to: t }); SND.good();
+        if (r < rounds.length - 1){ const p = award(usedHint ? 1 : 2, i + '.' + r, usedHint ? 'good move, half with the hint' : 'good move'); say(esc(pick(CMSG.good)), esc(R().why || ''), p ? `+${p} pts` : ''); setTimeout(() => { r++; load(); }, 1200); return; }
         won(miss === 0 ? 3 : miss <= 2 ? 2 : 1, esc(R().why || st.why || ''));
       } });
       COURSE_ACT.move = (f, t, pr) => board.o.onMove(f, t, pr);
-      hintBtn(() => { miss = Math.max(miss, 1); showHint(); });
+      hintBtn(() => { if (leading) return; miss = Math.max(miss, 1); showHint(); });
+      // a step that starts later in a game gets there in front of you: the coach plays the moves one at a time and says each one,
+      // starting from where your last move left the board when that's on the way
+      if (st.lead && !st.rounds && !self.CB_FASTLEAD){
+        const from = st.leadFrom || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', seq = [], t = new Chess(from);
+        for (const x of st.lead) seq.push(t.move(x));
+        const walk = new Chess(from); let k = 0;
+        for (let j = 0; j <= seq.length; j++){ if (prevFen && walk.fen().split(' ')[0] === prevFen) k = j; if (j < seq.length) walk.move(seq[j].san); }
+        const cur = new Chess(from); for (let j = 0; j < k; j++) cur.move(seq[j].san);
+        leading = true; ch = cur; board.set(cBoard(cur), { animate: false });
+        say(k ? 'Let\'s keep going.' : 'New game.', k ? 'I\'ll play the next moves for both of us. Watch.' : 'I\'ll play the first moves for both of us. Watch.', '');
+        let j = k, bd = board;
+        const step = () => {
+          if (COURSE_ACT.board !== bd) return;
+          if (j >= seq.length){ setTimeout(() => { if (COURSE_ACT.board !== bd) return; leading = false; load(); }, 900); return; }
+          const m = cur.move(seq[j++].san); SND.move && SND.move();
+          board.set(cBoard(cur), { marks: { [m.from]: 'last', [m.to]: 'last' }, last: { from: m.from, to: m.to }, animate: true });
+          say('Watch.', m.color === 'w' ? `I moved your ${E.NAMES[m.piece]} to ${m.to}.` : `My ${E.NAMES[m.piece]} goes to ${m.to}.`, '');
+          setTimeout(step, 1300);
+        };
+        setTimeout(step, 1100); return;
+      }
       load(); return;
     }
 
@@ -2169,7 +2196,7 @@ const dailyDone = () => !!(S.daily && S.daily.day === dayKey() && S.daily.done);
 let DAILY_MOVE = null; // lets the test page make puzzle moves
 function dailyView(pk = dailyPick()){
   const { P, hard } = pk; const today = dayKey();
-  const ch = new Chess(P.fen); const side = ch.turn(); let stage = 0, busy = false, tries = 0, solved = false;
+  const ch = new Chess(P.fen); const side = ch.turn(); let stage = 0, busy = false, tries = 0, solved = false, usedHint = false;
   main.innerHTML = backHead('Puzzle of the day', 'home', `<span class="tag">${hard ? 'Mate in 2' : 'Mate in 1'}</span>`) + `<div class="coachbar" id="cbar"></div><div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="dpHint">Hint</button><button class="btn ghost grow" id="dpReset">Start over</button></div>`;
   bindBack('home');
   const say = (mood, html) => { $('#cbar').innerHTML = av('bully', mood) + `<div class="bubble">${html}</div>`; };
@@ -2181,8 +2208,9 @@ function dailyView(pk = dailyPick()){
     board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) });
     if (ch.isCheckmate()){
       solved = true; SND.win(); confetti();
-      if (!dailyDone()){ S.daily = { day: today, done: true }; addRespect(hard ? 25 : 15, 'puzzle of the day'); questProgress('puzzle'); }
-      say('happy', `<span class="cls best">Mate</span><b>${esc(pick(D.DAILY.right))}</b><span class="fact">New puzzle tomorrow.</span>`);
+      const full = hard ? 25 : 15, got = usedHint ? Math.round(full / 2) : full, first = !dailyDone();
+      if (first){ S.daily = { day: today, done: true }; addRespect(got, usedHint ? 'puzzle of the day, half with the hint' : 'puzzle of the day, no hint'); questProgress('puzzle'); }
+      say('happy', `<span class="cls best">Mate</span><b>${esc(pick(D.DAILY.right))}</b><span class="fact">${first ? (usedHint ? `+${got} points, half because you used the hint. ` : `+${got} points, full points with no hint. `) : ''}New puzzle tomorrow.</span>`);
       $('#dpHint').textContent = 'Done'; $('#dpHint').onclick = () => route('home');
       return;
     }
@@ -2205,9 +2233,10 @@ function dailyView(pk = dailyPick()){
   // after his reply in a mate in two, only the square where the mate lands glows
   const hint = () => {
     if (busy || solved) return;
+    usedHint = true;
     let sh = P.show, words = P.hint;
     if (stage){ const m = ch.moves({ verbose: true }).find(x => { ch.move(x); const ok = ch.isCheckmate(); ch.undo(); return ok; }); sh = m ? { mk: { [m.to]: 'goal' }, ar: [] } : null; words = 'One move finishes it. The mate lands on the glowing square.'; }
-    say('talk', `<b>Hint:</b> ${esc(words)}`);
+    say('talk', `<b>Hint:</b> ${esc(words)}${dailyDone() ? '' : `<span class="fact">Solving it now earns half points: ${Math.round((hard ? 25 : 15) / 2)} instead of ${hard ? 25 : 15}.</span>`}`);
     if (sh) board.setFen(ch.fen(), { animate: false, marks: Object.assign(chessMarks(ch), sh.mk), arrows: (sh.ar || []).map(a => { const [ft, k] = a.split(':'), [from, to] = ft.split('-'); return { from, to, kind: k === 'bad' ? 'bad' : 'hint' }; }) });
   };
   $('#dpHint').onclick = hint;

@@ -288,7 +288,7 @@ const NEW_RIVALS = [
         { t:'Pawn captures', s:'Pawns take one square diagonally forward. Straight ahead blocks them.', d:{ p:'Pe4 pe5 nd5 bf5', x:'d5 f5' } },
         { t:'Promotion', s:'Reach the last row and become any piece. Usually a queen.', d:{ p:'Pe7', dots:'e8' } },
         { t:'Check', s:'King under attack. Move him, block it, or take the attacker.', d:{ p:'Ke1 re8 Bd2', x:'e1', dots:'e3' } },
-        { t:'Checkmate and stalemate', s:'Checkmate: no way out, game over. Stalemate: no legal move but not in check, a draw. Like here.', d:{ p:'ka8 Qb6 Kc1', hl:'a8' } },
+        { t:'Checkmate and stalemate', s:'Checkmate: no way out, game over. Stalemate: not in check, but no move you can make, so the game is a draw. Like here.', d:{ p:'ka8 Qb6 Kc1', hl:'a8' } },
         { t:'Castling', s:'Once a game: king slides two toward a rook, rook hops over. Neither can have moved, and no check.', d:{ p:'Kg1 Rf1 Pf2 Pg2 Ph2', hl:'g1 f1' } },
         { t:'En passant', s:'An enemy pawn jumps two and lands beside yours? Take it as if it moved one, right away.', d:{ p:'Pe5 pd5', dots:'d6', x:'d5' } },
         { t:'Other draws', s:'Also a draw: same position three times, too few pieces, 50 quiet moves, or a handshake.' },
@@ -298,7 +298,7 @@ const NEW_RIVALS = [
         { q:'How does a pawn capture?', a:['One square diagonally forward', 'Straight ahead', 'Any direction'] },
         { q:'A pawn reaches the last row. What happens?', a:['It becomes a queen, rook, bishop or knight', 'It goes back to the start', 'Nothing'] },
         { q:'You are in check. What do you have to do?', a:['Get out of check right away', 'Nothing, just keep playing', 'Give a check back'] },
-        { q:'Not in check, but no legal move. What is that?', a:['Stalemate, a draw', 'Checkmate, a loss', 'You skip your turn'] },
+        { q:'Not in check, but no move you can make. What is that?', a:['Stalemate, a draw', 'Checkmate, a loss', 'You skip your turn'] },
       ] } }),
   rival({ id:'brick', grab:["You're not on the list. Out.", "That piece got bounced."], check:["Check. Back up, buddy.", "Check. Nobody gets past the door."], oops:["Okay, you slipped past me that time.", "I let that one in. My bad."], name:'Bouncer Brick', place:'The club door', elo:120, skill:'Pawn powers, draws and your first game', color:'#3b3b4f', voice:'rounded', rate:0.9, reward:40,
     blurb:'Big guy at the door of the Rookie League. Teaches the last rules, then you play him for real.',
@@ -399,7 +399,7 @@ const MATE1 = [
 const TACTICS = [
   { fen:'r3k3/pp3ppp/8/3N4/8/8/PPP2PPP/4K3 w - - 0 1', ans:'d5c7', why:'It checks the king and hits the rook at the same time. The king has to move, then you take the rook.', name:'Royal fork', tip:'A knight check that also hits the rook.' },
   { fen:'4q3/8/8/4k3/8/8/8/R6K w - - 0 1', ans:'a1e1', why:'It checks the king. When the king steps aside, you take the queen behind him.', name:'Skewer', tip:'Check the king, then grab what is standing behind him.' },
-  { fen:'6k1/5ppp/8/8/8/2q5/5PPP/2R3K1 w - - 0 1', ans:'c1c3', why:'Their queen had no guard, so you just take it.', name:'Free queen', tip:'Is anything just hanging?' },
+  { fen:'6k1/5ppp/8/8/8/2q5/5PPP/2R3K1 w - - 0 1', ans:'c1c3', why:'Their queen had no guard, so you just take it.', name:'Free queen', tip:'Is any of their pieces left with nothing guarding it?' },
   { fen:'4k3/pp3ppp/2n5/1B6/3P4/8/PP3PPP/4K3 w - - 0 1', ans:'d4d5', why:'The knight can\'t move without leaving the king in check, so the pawn wins it.', name:'Pin and win', tip:'A pinned piece cannot run. Attack it with a pawn.' },
 ];
 
@@ -423,14 +423,14 @@ const LESSONS = [
 const OPENINGS = [
   { id:'italian', name:'Italian Game', side:'w', level:'Beginner',
     moves:['e4','e5','Nf3','Nc6','Bc4','Bc5','c3','Nf6','d3','d6','O-O','O-O'],
-    tips:{ e4:'Grab the center and open lines for your queen and bishop.', Nf3:'Develop a knight and attack the e5 pawn.',
-      Bc4:'The bishop aims at f7, the weakest square near the black king.', c3:'Prepares d4 to build a big center.',
+    tips:{ e4:'Grab the middle and open a road for your queen and bishop.', Nf3:'Bring out a knight and attack the e5 pawn.',
+      Bc4:'The bishop aims at f7, the weakest square near the black king.', c3:'Gets ready to push d4 and own the middle.',
       d3:'Protects e4 and opens the way for your other bishop.', 'O-O':'Castle early: king safe, rook into play.' } },
   { id:'london', name:'London System', side:'w', level:'Beginner',
     moves:['d4','d5','Bf4','Nf6','e3','e6','Nf3','c5','c3','Nc6','Nbd2','Bd6','Bg3','O-O'],
-    tips:{ d4:'Take space in the center with the queen pawn.', Bf4:'Get the bishop out before e3 locks it in.',
-      e3:'Supports d4 and frees the other bishop.', Nf3:'Develop toward the center.', c3:'Backs up d4 so it stays strong.',
-      Nbd2:'Develop the second knight without blocking the c pawn.', Bg3:'Keep the bishop instead of letting Black trade it.' } },
+    tips:{ d4:'Take the middle with the pawn in front of your queen.', Bf4:'Get the bishop out before e3 locks it in.',
+      e3:'Supports d4 and frees the other bishop.', Nf3:'Bring the knight out toward the middle.', c3:'Backs up d4 so it stays strong.',
+      Nbd2:'Bring out the other knight without blocking the c pawn.', Bg3:'Step the bishop back so Black can\'t swap it off.' } },
   { id:'qgd', name:"Queen's Gambit", side:'w', level:'Club',
     moves:['d4','d5','c4','e6','Nc3','Nf6','Bg5','Be7','e3','O-O','Nf3','Nbd7'],
     tips:{ d4:'Claim the center.', c4:'Offer a pawn to pull Black\'s d pawn away from the center.', Nc3:'Add pressure on d5.',
@@ -582,7 +582,7 @@ const SCHOOL = [
     { k:'tap', check:true, p:'Pc2', from:'c2', ans:'auto', t:"Where can it go?", s:"This pawn hasn't moved yet.", do:"Tap every square this pawn can move to.", no:"Straight ahead only. 1 or 2 squares on its first move.", why:"c3 and c4." },
     { k:'tap', check:true, p:'Pd4 pd5 pc5', from:'d4', ans:'auto', t:"Blocked, but hungry", s:"Look ahead and look at the slants.", do:"Tap every square this pawn can move to.", no:"Straight ahead is blocked. Look on the slant.", why:"Only c5. It takes on a slant." },
     { k:'move', check:true, fen:'4k3/8/8/3p1n2/4P3/8/8/4K3 w - - 0 1', ok:['exf5'], glow:['e4'], t:"Take the knight", s:"Your pawn on e4 can take the pawn on d5 or the knight on f5.", do:"Take the knight on f5 with your pawn.", no:"That's the pawn. Take the knight, it's worth more.", why:"A pawn just ate a knight. Great trade." },
-    { k:'game', p:'Pb2 Pc2 Pd2 pb7 pc7 pd7', goal:'race', depth:3, slack:10, t:'Mini-game: Pawn Race', s:'Three pawns each. The first pawn to reach the far side wins. Pawns can take each other.', do:'Get one of your pawns to row 8 first.', why:'You won the race. Passed pawns win games.' },
+    { k:'game', p:'Pb2 Pc2 Pd2 pb7 pc7 pd7', goal:'race', depth:3, slack:10, t:'Mini-game: Pawn Race', s:'Three pawns each. The first pawn to reach the far side wins. Pawns can take each other.', do:'Get one of your pawns to row 8 first.', why:'You won the race. A pawn nobody can stop wins games.' },
   ]},
   { id:'s4', part:'Beginner', t:'The rook', sub:'Straight lines, any distance', steps:[
     { k:'show', p:'Rd4', marks:{ d8:'goal', d1:'goal', a4:'goal', h4:'goal' }, arrows:[{ from:'d4', to:'d8' }, { from:'d4', to:'d1' }, { from:'d4', to:'a4' }, { from:'d4', to:'h4' }], t:"Meet the rook", s:"The rook slides straight: up, down, left or right. As far as it wants, in one move.", demo:[
@@ -644,7 +644,7 @@ const SCHOOL = [
     { k:'stars', p:'Qd1 pa4 pd7 ph7', stars:['a4', 'd7', 'h7'], glow:true, t:"Clean them up", s:"Mix straight and slant moves.", do:"Take all three pawns.", why:"One queen, three pawns gone." },
     { k:'move', check:true, fen:'1k6/8/8/7r/8/8/8/3QK3 w - - 0 1', want:'take', take:'r', glow:['d1'], t:"Long-range snack", s:"The black rook on h5 is on the slant of your queen on d1.", do:"Take the rook on h5 with your queen.", why:"She reaches across the whole board." },
     { k:'tap', check:true, p:'Qa1 Pa3 Pc1 pc3', from:'a1', ans:'auto', t:"Boxed in", s:"Your pawns block two lines. A black pawn sits on the slant.", do:"Tap every square the queen can reach.", no:"Straight or slant, stopping at the first piece.", why:"a2, b1, b2 and the take on c3." },
-    { k:'move', check:true, fen:'4k3/8/2n5/8/3Q4/8/8/4K3 w - - 0 1', want:'safe', from:'d4', fromMsg:"Move the queen. She's the one in danger.", glow:['d4'], t:"Save the queen", s:"The black knight on c6 attacks your queen on d4. She's worth 9. Never leave her hanging.", do:"Move the queen to a square the knight can't reach.", why:"Before every move, ask: is anything of mine attacked?" },
+    { k:'move', check:true, fen:'4k3/8/2n5/8/3Q4/8/8/4K3 w - - 0 1', want:'safe', from:'d4', fromMsg:"Move the queen. She's the one in danger.", glow:['d4'], t:"Save the queen", s:"The black knight on c6 attacks your queen on d4. She's worth 9. Never leave her where she can be taken.", do:"Move the queen to a square the knight can't reach.", why:"Before every move, ask: is anything of mine attacked?" },
     { k:'game', p:'Qd1 pa6 pb6 pd6 pe6 pg6 ph6', goal:'eat', depth:3, slack:6, mild:.4, t:'Mini-game: Queen vs Six Pawns', s:'One queen against six pawns. Pawns that stand side by side protect each other, so pick off the loose ones.', do:'Take all 6 pawns before one reaches the red row.', why:'Six pawns, one queen, and you cleared the field.' },
   ]},
   { id:'s8', part:'Beginner', t:'The king', sub:'One step, never into danger', steps:[
@@ -667,13 +667,13 @@ const SCHOOL = [
       { mk:{ e2:'good' }, gl:['e2'], c:'Queen: 9 points' },
       { mk:{ f2:'goal' }, gl:['f2'], c:'King: priceless', ms:1800 }] },
     { k:'move', fen:'7k/3r4/8/8/n7/8/8/3QK3 w - - 0 1', want:'take', take:'r', glow:['d1'], t:"Take the bigger one", s:"Your queen on d1 can take the knight on a4 (worth 3) or the rook on d7 (worth 5).", do:"Take the piece worth more.", why:"5 beats 3. Always count." },
-    { k:'show', fen:'4k3/8/2p5/3p3p/8/8/8/3QK3 w - - 0 1', marks:{ d5:'bad', h5:'good' }, arrows:[{ from:'c6', to:'d5', kind:'bad' }], t:"Protected or free?", s:"c6 protects the d5 pawn. Nothing protects h5, so it's free.", demo:[
-      { mk:{ d5:'bad' }, ar:[{ from:'c6', to:'d5', kind:'bad' }], c:'c6 guards d5' },
+    { k:'show', fen:'4k3/8/2p5/3p3p/8/8/8/3QK3 w - - 0 1', marks:{ d5:'bad', h5:'good' }, arrows:[{ from:'c6', to:'d5', kind:'bad' }], t:"Protected or free?", s:"The pawn on c6 protects the pawn on d5. Nothing protects the pawn on h5, so it's free.", demo:[
+      { mk:{ d5:'bad' }, ar:[{ from:'c6', to:'d5', kind:'bad' }], c:'The c6 pawn guards d5' },
       { m:'d1-d5', mk:{}, c:'Take d5?' },
       { m:'c6-d5', mk:{ d5:'bad' }, c:'Now your queen is gone' },
       { reset:true, mk:{ h5:'good' }, c:'Nothing guards h5' },
       { m:'d1-h5', mk:{ h5:'good' }, c:'A free pawn', ms:1800 }] },
-    { k:'move', fen:'4k3/8/2p5/3p3p/8/8/8/3QK3 w - - 0 1', ok:['Qxh5+'], glow:['d1'], t:"Take the free one", s:"Take d5 and the c6 pawn takes your queen. 9 for 1. Terrible.", do:"Take the pawn nobody protects.", no:"That pawn is protected. The c6 pawn takes your queen back.", why:"Free pawn, queen safe." },
+    { k:'move', fen:'4k3/8/2p5/3p3p/8/8/8/3QK3 w - - 0 1', ok:['Qxh5+'], glow:['d1'], t:"Take the free one", s:"Take the d5 pawn and the c6 pawn takes your queen. 9 for 1. Terrible.", do:"Take the pawn nobody protects.", no:"That pawn is protected. The c6 pawn takes your queen back.", why:"Free pawn, queen safe." },
     { k:'move', check:true, fen:'6k1/8/8/2b1q3/3P4/8/8/4K3 w - - 0 1', want:'take', take:'q', glow:['d4'], t:"Pawn's big day", s:"Your pawn on d4 can take the bishop on c5 or the queen on e5.", do:"Take the piece worth more.", why:"A 1 point pawn took a 9 point queen." },
     { k:'move', check:true, fen:'4k3/8/8/8/1r3b2/3N4/8/4K3 w - - 0 1', want:'take', take:'r', glow:['d3'], t:"Pick the prize", s:"Your knight on d3 can take the rook on b4 or the bishop on f4.", do:"Take the one worth more.", why:"Rook is 5, bishop is 3." },
     { k:'move', check:true, fen:'7k/8/8/1p6/p7/6K1/8/R6p w - - 0 1', ok:['Rxh1+'], glow:['a1'], t:"Don't walk into it", s:"Your rook on a1 can take the pawn on a4 or the pawn on h1. One of them is protected.", do:"Take the pawn that's free.", no:"That pawn is protected: the b5 pawn takes your rook back.", why:"Free pawn. Rook still alive." },
@@ -700,7 +700,7 @@ const SCHOOL = [
     { k:'move', fen:'6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', want:'mate', glow:['a1'], t:"Back row mate", s:"The black king is walled in by his own pawns.", do:"Checkmate in one move.", why:"Back row mate. Give your own king a way out in real games." },
     { k:'move', fen:'6k1/R7/8/8/8/8/8/1R4K1 w - - 0 1', want:'mate', t:"The ladder", s:"One rook holds row 7. The other finishes on row 8.", do:"Checkmate in one move.", why:"Two rooks working together." },
     { k:'move', check:true, fen:'7k/8/6K1/8/8/8/8/1Q6 w - - 0 1', want:'mate', t:"Queen and king", s:"Your king guards the squares next to the black king.", do:"Checkmate in one move.", why:"Queen and king together. That's how lots of games end." },
-    { k:'move', check:true, fen:'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', want:'mate', t:"Four-move mate", s:"The f7 pawn is guarded only by the king. Your queen and bishop both aim at it.", do:"Checkmate in one move.", why:"Scholar's mate. Now guard f7 so nobody does it to you." },
+    { k:'move', check:true, fen:'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', want:'mate', t:"Four-move mate", lead:['e4', 'e5', 'Bc4', 'Nc6', 'Qh5', 'Nf6'], s:"The f7 pawn is guarded only by the king. Your queen and bishop both aim at it.", do:"Checkmate in one move.", why:"Scholar's mate. Now guard f7 so nobody does it to you." },
     { k:'move', check:true, fen:'3k4/8/3K4/8/8/8/8/7R w - - 0 1', want:'mate', t:"Finish him", s:"Your king on d6 blocks his escape upward. Your rook is on h1.", do:"Checkmate in one move.", why:"Rook on the back row, king in his face." },
   ]},
   { id:'s12', part:'Beginner', t:'Castling', sub:'One special move to hide your king', steps:[
@@ -715,8 +715,8 @@ const SCHOOL = [
       { mk:{ f1:'bad' }, g:'e1-g1', c:'King can\'t cross f1' },
       { fen:'4k3/8/8/8/8/1b6/5PPP/4K2R w K - 0 1', mk:{}, c:'Bishop moves away?' },
       { m:'e1-g1 h1-f1', mk:{ g1:'good' }, c:'Now you can castle', ms:1800 }] },
-    { k:'move', check:true, fen:'rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', want:'castle', t:"Castle now", s:"Your knight and bishop are out of the way.", do:"Castle.", why:"Castle early. Every real player does." },
-    { k:'move', check:true, fen:'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', ok:['O-O-O'], t:"The other way", s:"You could castle either way.", do:"Castle toward the a rook.", no:"Other side. Toward the rook on a1.", why:"Long castle." },
+    { k:'move', check:true, fen:'rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', lead:['e4', 'e5', 'Nf3', 'Nf6', 'Bc4', 'Bc5'], want:'castle', t:"Castle now", s:"Your knight and bishop are out of the way.", do:"Castle.", why:"Castle early. Every real player does." },
+    { k:'move', check:true, fen:'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', ok:['O-O-O'], t:"The other way", s:"You could castle either way.", do:"Castle toward the rook on a1.", no:"Other side. Toward the rook on a1.", why:"Long castle." },
     { k:'move', check:true, fen:'4k3/8/8/8/2b5/8/PPP2PPP/R3K2R w KQ - 0 1', want:'castle', t:"Which side is open?", s:"The black bishop guards f1.", do:"Castle the way that's allowed.", why:"Spotted the guarded square. Long castle it is." },
   ]},
   { id:'s13', part:'Beginner', t:'Pawn superpowers', sub:'Promotion and en passant', steps:[
@@ -730,16 +730,16 @@ const SCHOOL = [
       { mk:{ d5:'bad', d6:'goal' }, ar:[{ from:'e5', to:'d6', kind:'you' }], c:'Go behind it' },
       { m:'e5-d6 xd5', mk:{ d6:'good' }, c:'You take it anyway', ms:1800 }] },
     { k:'move', fen:'4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2', want:'ep', glow:['e5'], t:"Take it in passing", s:"Move to d6. The d5 pawn disappears.", do:"Take the d5 pawn by moving to d6.", why:"En passant. Most beginners never learn this. You did." },
-    { k:'move', check:true, fen:'4k3/8/8/4Pp2/8/8/8/4K3 w - f6 0 2', want:'ep', glow:['e5'], t:"Again", s:"Black's pawn just jumped from f7 to f5, right beside your pawn on e5.", do:"Take it en passant.", why:"Caught it in passing." },
-    { k:'move', check:true, fen:'1r2k3/P7/8/8/8/8/8/4K3 w - - 0 1', ok:['axb8=Q+'], t:"Promote and grab", s:"Your pawn can promote straight ahead or by taking the rook.", do:"Make a queen in the best way.", no:"You can also take the rook while you promote. Do both.", why:"New queen and a free rook. And it's check." },
-    { k:'move', check:true, fen:'k7/6P1/8/8/8/8/8/4K3 w - - 0 1', want:'promo', glow:['g7'], t:"Crown it", s:"Your pawn on g7 is one step from the end.", do:"Promote the pawn to a queen.", why:"Another queen." },
+    { k:'move', check:true, fen:'4k3/8/8/4Pp2/8/8/8/4K3 w - f6 0 2', want:'ep', glow:['e5'], t:"Again", s:"Black's pawn just jumped from f7 to f5, right beside your pawn on e5.", do:"Take it in passing: move behind it.", why:"Caught it in passing." },
+    { k:'move', check:true, fen:'1r2k3/P7/8/8/8/8/8/4K3 w - - 0 1', ok:['axb8=Q+'], t:"Promote and grab", s:"Your pawn can reach the last row straight ahead, or by taking the rook.", do:"Make a queen in the best way.", no:"You can take the rook and become a queen in the same move. Do both.", why:"New queen and a free rook. And it's check." },
+    { k:'move', check:true, fen:'k7/6P1/8/8/8/8/8/4K3 w - - 0 1', want:'promo', glow:['g7'], t:"Crown it", s:"Your pawn on g7 is one step from the end.", do:"Turn the pawn into a queen.", why:"Another queen." },
   ]},
   { id:'s14', part:'Beginner', t:'Stalemate and draws', sub:'When nobody wins', steps:[
-    { k:'show', fen:'k7/2Q5/1K6/8/8/8/8/8 b - - 0 1', marks:{ a8:'goal', b8:'bad', a7:'bad', b7:'bad' }, t:"Stalemate", s:"Black's turn. Black is not in check, but has no legal move. That's stalemate, and it's only a draw.", demo:[
+    { k:'show', fen:'k7/2Q5/1K6/8/8/8/8/8 b - - 0 1', marks:{ a8:'goal', b8:'bad', a7:'bad', b7:'bad' }, t:"Stalemate", s:"Black's turn. Black is not in check, but has no move it's allowed to make. That's stalemate, and it's only a draw.", demo:[
       { mk:{ a8:'goal' }, c:'Black is not in check' },
       { mk:{ a8:'goal', b8:'bad' }, ar:[{ from:'c7', to:'b8', kind:'bad' }], c:'b8 is guarded' },
       { mk:{ a8:'goal', a7:'bad', b7:'bad' }, ar:[{ from:'c7', to:'a7', kind:'bad' }, { from:'b6', to:'b7', kind:'bad' }], c:'a7 and b7 too' },
-      { mk:{ a8:'goal', b8:'bad', a7:'bad', b7:'bad' }, c:'No legal move: a draw', ms:2000 }] },
+      { mk:{ a8:'goal', b8:'bad', a7:'bad', b7:'bad' }, c:'No move allowed: a draw', ms:2000 }] },
     { k:'move', fen:'k7/8/1K6/8/8/8/8/2Q5 w - - 0 1', want:'mate', t:"Win, don't draw", s:"Careful. Some queen moves leave Black stuck but not in check.", do:"Find the checkmate, not the stalemate.", why:"Mate, not stalemate. When you're winning, give the king a check." },
     { k:'show', fen:'8/8/3k4/8/8/4K3/8/8 w - - 0 1', t:"Other draws", s:"Also a draw: too few pieces to mate, the same position 3 times, or both players agree.", demo:[
       { mk:{ d6:'goal', e3:'goal' }, c:'Two kings can\'t checkmate' },
@@ -755,9 +755,9 @@ const SCHOOL = [
       { m:'e7-e5', mk:{}, c:'Then I move', ms:1600 }] },
     { k:'move', t:"Your first game", s:"Play the move I point at.", rounds:[
       { fen:'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', ok:['e4'], glow:['e2'], t:"Move 1: take the middle", s:"Push your e pawn 2 squares. It grabs the middle and opens a road for your bishop and queen.", do:"Move the e pawn to e4.", no:"Push the pawn in front of your king, 2 squares.", why:"Good start." },
-      { fen:'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', bm:'e7e5', ok:['Nf3'], glow:['g1'], t:"Move 2: bring out a knight", s:"I copied you. Bring your knight to f3. It also attacks my pawn on e5.", do:"Knight from g1 to f3.", no:"The knight on g1 jumps to f3.", why:"Developed and attacking." },
+      { fen:'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', bm:'e7e5', ok:['Nf3'], glow:['g1'], t:"Move 2: bring out a knight", s:"I copied you. Bring your knight to f3. It also attacks my pawn on e5.", do:"Knight from g1 to f3.", no:"The knight on g1 jumps to f3.", why:"Knight out, and it's already attacking." },
       { fen:'rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3', bm:'d7d6', ok:['Bc4'], glow:['f1'], t:"Move 3: bishop out", s:"I guarded my pawn. Now your bishop: send it to c4, aiming at my weak spot on f7.", do:"Bishop from f1 to c4.", no:"The bishop on f1 slides to c4.", why:"Aiming at f7. Remember that square." },
-      { fen:'rn1qkbnr/ppp2ppp/3p4/4p3/2B1P1b1/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 4', bm:'c8g4', ok:['Nc3'], glow:['b1'], t:"Move 4: the other knight", s:"My bishop pins your knight to your queen. Ignore it for now and bring out your other knight.", do:"Knight from b1 to c3.", no:"The b1 knight jumps to c3.", why:"Both knights out. Now watch this." },
+      { fen:'rn1qkbnr/ppp2ppp/3p4/4p3/2B1P1b1/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 4', bm:'c8g4', ok:['Nc3'], glow:['b1'], t:"Move 4: the other knight", s:"My bishop is aiming at your knight, with your queen behind it. Ignore it for now and bring out your other knight.", do:"Knight from b1 to c3.", no:"The b1 knight jumps to c3.", why:"Both knights out. Now watch this." },
       { fen:'rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5', bm:'g7g6', ok:['Nxe5'], glow:['f3'], t:"Move 5: the trap", s:"Here's a famous trick. Take my e5 pawn with your knight, even though my bishop can take your queen.", do:"Knight takes the pawn on e5.", no:"The f3 knight takes on e5. Trust me.", why:"Bait set." },
       { fen:'rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P3/2N5/PPPP1PPP/R1BbK2R w KQkq - 0 6', bm:'g4d1', ok:['Bxf7+'], glow:['c4'], t:"Move 6: check", s:"I took your queen. Greedy. Now your bishop takes f7 with check.", do:"Bishop takes on f7.", no:"The c4 bishop takes the pawn on f7. It's check.", why:"Check. My king has one square." },
       { fen:'rn1q1bnr/ppp1kB1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R w KQ - 1 7', bm:'e8e7', want:'mate', glow:['c3'], t:"Move 7: checkmate", s:"My king ran to e7. One knight move finishes it.", do:"Checkmate with your c3 knight.", no:"Look at the c3 knight. One jump gives a check I can't escape.", why:"CHECKMATE. You gave up your queen and still won." } ] },
@@ -769,7 +769,7 @@ const SCHOOL = [
       { m:'e8-e7', mk:{}, c:'The king has to run' },
       { m:'c3-d5', mk:{ e7:'bad' }, c:'Checkmate', ms:2000 }] },
     { k:'tap', check:true, fen:START, ans:['f7'], t:"The weak spot", s:"At the start, one black pawn is guarded only by the king. We attacked it in this game.", do:"Tap Black's weak pawn.", no:"It's the pawn next to Black's king, on the king's right side from your view.", why:"f7. Aim at it, and guard your own f2." },
-    { k:'move', check:true, fen:'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 4 4', want:'mate', t:"Use it", s:"Your queen and bishop both aim at f7.", do:"Checkmate in one move.", why:"Queen takes f7, the bishop guards her. Mate." },
+    { k:'move', check:true, fen:'r1bqkbnr/ppp2ppp/2np4/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 4', lead:['e4', 'e5', 'Bc4', 'Nc6', 'Qf3', 'd6'], want:'mate', t:"Use it", s:"Your queen and bishop both aim at f7.", do:"Checkmate in one move.", why:"Queen takes f7, the bishop guards her. Mate." },
   ]},
   { id:'s16', part:'Next steps', t:'How to start a game', sub:'The middle, your pieces, your king', steps:[
     { k:'show', fen:START, arrows:[{ from:'e2', to:'e4', kind:'you' }, { from:'d2', to:'d4', kind:'you' }], t:"Rule 1: grab the middle", s:"Start by pushing a middle pawn 2 squares. It takes space and frees your bishop and queen.", demo:[
@@ -781,13 +781,13 @@ const SCHOOL = [
       { m:'f1-c4', mk:{ c4:'good' }, c:'Bishop out' },
       { m:'g8-f6', c:'Black again' },
       { m:'b1-c3', mk:{ c3:'good', c4:'good', f3:'good' }, c:'Knight out', ms:1800 }] },
-    { k:'move', fen:'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', ok:['Nf3', 'Nc3'], t:"Knight out", s:"Knights belong on f3 and c3.", do:"Bring out a knight toward the middle.", no:"Knights go to f3 or c3.", why:"Knight in the game." },
-    { k:'show', fen:'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4', marks:{ g1:'good' }, t:"Rule 3: castle early", s:"Tuck your king away in the first 10 moves. Keep the queen home early.", demo:[
-      { fen:'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', mk:{ e1:'bad' }, c:'King in the middle: risky' },
-      { m:'e1-g1 h1-f1', mk:{ g1:'good' }, c:'Castle: king tucked away', ms:1800 }] },
-    { k:'move', check:true, fen:START, ok:['e4', 'd4', 'Nf3', 'Nc3', 'c4'], t:"Pick a good first move", s:"Use the rules.", do:"Play a good first move.", no:"Legal, but it doesn't help the middle. Push a middle pawn or bring out a knight.", why:"Good start." },
-    { k:'move', check:true, fen:'rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2', ok:['Nf3', 'Nc3', 'Bf4', 'Bg5'], t:"Develop a piece", s:"Pawns are moved. Now a piece.", do:"Bring out a knight or bishop.", no:"Move a knight or bishop off the back row.", why:"Pieces out, game on." },
-    { k:'move', check:true, fen:'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', want:'castle', t:"Safety first", s:"Your knight and bishop are out. Your king still sits in the middle on e1.", do:"Make the move that keeps your king safe.", why:"Castled. Perfect start." },
+    { k:'move', fen:'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', lead:['e4', 'e5'], ok:['Nf3', 'Nc3'], t:"Knight out", s:"Knights belong on f3 and c3.", do:"Bring out a knight toward the middle.", no:"Knights go to f3 or c3.", why:"Knight in the game." },
+    { k:'show', fen:'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4', marks:{ g1:'good', f1:'good' }, t:"Rule 3: castle early", s:"Castle in your first 10 moves so your king is tucked away safe. Don't rush your queen out: their smaller pieces will chase her around and you lose moves.", demo:[
+      { fen:'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', mk:{ e1:'bad' }, c:'King in the middle: risky' },
+      { m:'e1-g1 h1-f1', mk:{ g1:'good', f1:'good' }, c:'Castle: king tucked away, rook out', ms:1800 }] },
+    { k:'move', check:true, fen:START, ok:['e4', 'd4', 'Nf3', 'Nc3', 'c4'], t:"Pick a good first move", s:"Use the rules.", do:"Play a good first move.", no:"That move is allowed, but it doesn't help the middle. Push a middle pawn or bring out a knight.", why:"Good start." },
+    { k:'move', check:true, fen:'rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2', lead:['d4', 'd5'], ok:['Nf3', 'Nc3', 'Bf4', 'Bg5'], t:"Bring out a piece", s:"Both middle pawns are out. Now a piece.", do:"Bring out a knight or bishop.", no:"Move a knight or bishop off the back row.", why:"Pieces out, game on." },
+    { k:'move', check:true, fen:'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', lead:['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'], want:'castle', t:"Safety first", s:"Your knight and bishop are out. Your king still sits in the middle on e1.", do:"Make the move that keeps your king safe.", why:"Castled. Perfect start." },
   ]},
   { id:'s17', part:'Next steps', t:'Tricks: forks, pins, skewers', sub:'How good players win pieces', steps:[
     { k:'show', fen:'r3k3/2N5/8/8/8/8/8/4K3 b - - 0 1', arrows:[{ from:'c7', to:'e8', kind:'bad' }, { from:'c7', to:'a8', kind:'bad' }], t:"The fork", s:"A fork is one piece attacking two at once. Black can only save one.", demo:[
