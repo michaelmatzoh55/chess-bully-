@@ -27,7 +27,7 @@ const COACHES = [
     color:'#b88cff', voice:'airy', rate:0.95, reward:60,
     blurb:'Sweet old lady. Smiles, offers you a cookie, then springs a trap on you.',
     play:{ K:6, T:150, p:0.07, depth:8, ms:450, book:'gertie' },
-    tag:"Cookie, sweetie? It's a trap.", intro:[ "Come sit, sweetie. Want a cookie? Mind your f7 square though.", "Oh, how lovely, a visitor. I do love an easy game." ],
+    tag:"Cookie, sweetie? It's a trap.", intro:[ "Come sit, sweetie. Want a cookie? Then keep an eye on your king.", "Oh, how lovely, a visitor. I do love an easy game." ],
     memory:"You fell for {n} traps last time, dear. I baked you a pie to celebrate.",
     good:[ "Oh, very nice, dear.", "Look at you, thinking ahead." ],
     best:[ "Oh my, that's exactly right. Grandpa would be proud.", "Perfect, sweetheart." ],
@@ -211,7 +211,7 @@ const NEW_RIVALS = [
     win:[ "Smooth, right? Tell your friends who did it.", "Slick as always." ], lose:[ "Okay, okay. You're slick too.", "Didn't see that coming. And I see everything." ] }),
   rival({ id:'count', grab:["Your piece joins my collection. Mwahaha.", "Taken into the night!"], check:["Check! The darkness closes in!", "Check! Fear the cape!"], oops:["Argh, sunlight! You saw through me.", "Curses! A clever bite."], name:'Count Checkmate', place:'The castle hall', elo:1900, skill:'Attacking the king', color:'#7a1f3d', voice:'airy', rate:0.9,
     blurb:'Dramatic old count in a cape. Lives for the attack, hates sunlight.',
-    tag:'I vant to take your king.', intro:[ "Welcome to my castle. You may never leave the opening.", "Ah, a visitor. How delightful. How doomed." ],
+    tag:'I vant to take your king.', intro:[ "Welcome to my castle. You may never leave.", "Ah, a visitor. How delightful. How doomed." ],
     blunder:[ "Mwahaha. A gift for the Count.", "Such a dark choice. I love it." ],
     win:[ "Mwahaha. Another victory for the night.", "Your king is mine. Goodnight." ], lose:[ "Curses! The sun rises on my defeat.", "You have bested the Count. Impressive." ] }),
   rival({ id:'robo', grab:["Piece acquired. Beep.", "Capture complete."], check:["Check. Threat level: high.", "Check. Calculating your doom."], oops:["Error. Error. You found a bug.", "Beep. Unexpected. Recalculating."], name:'Robo-9', place:'The robot lab', elo:2050, skill:'Calculation, deep and cold', color:'#5c677d', voice:'glassy', rate:1.05,
@@ -222,7 +222,7 @@ const NEW_RIVALS = [
   /* ---- Beginner League: tutors who explain, then let you try it, then quiz you ---- */
   rival({ id:'carla', grab:["Stop right there, that piece is mine.", "Crossing over and taking that. Thank you!"], check:["Check! Look both ways, sweetie.", "Check. Hands where I can see them."], oops:["Oops, I didn't look both ways there.", "You caught me. Good eyes!"], name:'Crossing Guard Carla', place:'The park gate', elo:20, skill:'The board, setting up and the pawn', color:'#ff9f1c', voice:'glassy', rate:1.05, reward:25,
     blurb:'Gets kids across the street and beginners across the board. Loud, patient, a little bossy.',
-    tag:'Look both ways before you blunder.', intro:[ "Stop! Look both ways! Okay, now look at the board.", "Lesson one. Eyes up, phone down." ],
+    tag:'Look both ways before you blunder.', intro:[ "Stop! Look both ways! Okay, now look at the board.", "I watch every street crossing. I'll be watching every move you make too." ],
     win:[ "Look at you, all safe and sound.", "Gold star. Don't let it go to your head." ], lose:[ "Back to the curb. Try again." ],
     lesson:{
       slides:[
@@ -242,7 +242,7 @@ const NEW_RIVALS = [
       ] } }),
   rival({ id:'mo', grab:["Signed, sealed, captured.", "Special delivery: one of your pieces, to me."], check:["Check. Knock knock, mail's here.", "Check. Your king has a package to sign for."], oops:["Return to sender. I left that open.", "Ah, wrong address. Nice catch."], name:'Mailman Mo', place:'The mail route', elo:40, skill:'The rook, the bishop and the knight', color:'#2f5d9e', voice:'rounded', rate:1, reward:27,
     blurb:'Delivers mail in straight lines, diagonals and the odd L-shaped shortcut. Never late, never lost.',
-    tag:'Special delivery: checkmate.', intro:[ "Special delivery: three new pieces. Sign here.", "I walk this route every day. Straight lines and diagonals, baby." ],
+    tag:'Special delivery: checkmate.', intro:[ "Special delivery: one checkmate, with your name on it.", "I walk this route every day. Straight lines and diagonals, baby." ],
     win:[ "Delivered. Signed, sealed, schooled.", "Package received. You're a natural." ], lose:[ "Return to sender. Try again." ],
     lesson:{
       slides:[
@@ -260,7 +260,7 @@ const NEW_RIVALS = [
       ] } }),
   rival({ id:'fran', grab:["Picked that one fresh.", "Into the basket it goes."], check:["Check. Don't make me get the pitchfork.", "Check. Your king's out of the barn."], oops:["Shoot, I left the gate open.", "Well, the fox got my chicken. Nice."], name:'Farmer Fran', place:'The farm stand', elo:60, skill:'The queen, the king and taking pieces', color:'#3a7d44', voice:'buttery', rate:0.95, reward:29,
     blurb:'Runs the farm stand. Knows queens, knows kings, sells the best peaches in the county.',
-    tag:'I grow pawns into queens.', intro:[ "Howdy. Today you meet the boss lady and the king.", "Pull up a hay bale. Class is in session." ],
+    tag:'I grow pawns into queens.', intro:[ "Howdy. Welcome to my farm. Let's see what you've got.", "Pull up a hay bale and let's play." ],
     win:[ "Well butter my biscuit. You got it.", "That's a blue ribbon right there." ], lose:[ "Back to the barn, partner. One more go." ],
     lesson:{
       slides:[
@@ -280,7 +280,7 @@ const NEW_RIVALS = [
       ] } }),
   rival({ id:'benny', grab:["Fresh out of the oven, and into my pocket.", "That piece? Sliced and wrapped."], check:["Check! Piping hot.", "Check. Rise and shine, little king."], oops:["I burned that one. Good grab.", "Ah, I took my eye off the oven."], name:'Baker Benny', place:'The corner bakery', elo:80, skill:'Check, checkmate and castling', color:'#c98b4a', voice:'rounded', rate:1, reward:31,
     blurb:'Up at 4 a.m. baking bread and explaining checkmate to anyone who walks in.',
-    tag:"Your king's toast. I baked it myself.", intro:[ "Fresh out the oven: check and checkmate.", "Grab a donut. This lesson has a lot of layers." ],
+    tag:"Your king's toast. I baked it myself.", intro:[ "Fresh out the oven: a hot checkmate, just for you.", "Grab a donut. This game has a lot of layers." ],
     win:[ "Now that's baked all the way through.", "Perfect crust. You're ready for a real game." ], lose:[ "Little doughy. Back in the oven." ],
     lesson:{
       slides:[
@@ -308,7 +308,7 @@ const NEW_RIVALS = [
   /* ---- Master Class: the five above Madame Z ---- */
   rival({ id:'sora', grab:["Patience brings gifts.", "A small gain. Enough."], check:["Check. Breathe.", "Check. Stay centered."], oops:["The student sees the gap. Good.", "A loose stone. You noticed."], name:'Sensei Sora', place:'The mountain dojo', elo:2300, skill:'Endgame technique', color:'#d7263d', voice:'airy', rate:0.9,
     blurb:'Runs a dojo at the top of the mountain. Turns a tiny edge into a win, one quiet move at a time.',
-    tag:'Breathe in. Checkmate out.', intro:[ "Bow to the board. Then lose to me.", "The endgame is where beginners and masters get sorted out." ],
+    tag:'Breathe in. Checkmate out.', intro:[ "Bow to the board. Then lose to me.", "The last few moves are where beginners and masters get sorted out." ],
     blunder:[ "The mountain saw that. The mountain is disappointed.", "One careless step. That is all I need." ],
     win:[ "Patience wins. You will learn it someday.", "Again tomorrow. And the day after." ], lose:[ "The student beat the sensei. I bow to you.", "You have earned the black belt of the board." ] }),
   rival({ id:'delphine', grab:["Darling, that piece was beneath you anyway.", "I'll have that, thank you."], check:["Check, darling.", "Check. Do try to keep up."], oops:["How common of me. Well played.", "A rare misstep. Don't get used to it."], name:'Duchess Delphine', place:'The palace ballroom', elo:2400, skill:'Opening preparation', color:'#6a0dad', voice:'airy', rate:0.95,
