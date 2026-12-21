@@ -381,9 +381,9 @@ const BSTYLES = [
   ['cocky', 'Cocky', 'Marble and gold', '#f4f2ee', '#151515', '#e2b54c', '#f0c75a', '#141418'],
   ['pro', 'Professional', 'Classic wood', '#e9cf9f', '#7a4a2a', '#3d2414', '#ecd3a5', '#2a1a12'],
   ['master', 'Tournament', 'Green match board', '#f1ecd6', '#3a774a', '#1a1a1a', '#f3f0e8', '#151515'],
-  ['walnut', 'Walnut', 'Walnut and maple inlay', '#f1d9a8', '#5a3820', '#8a4a24', '#f8e8c8', '#2a1a12'],
-  ['carrara', 'Carrara', 'Green and white marble', '#f4f2ec', '#174a3a', '#d9b35c', '#f6f3ea', '#151515'],
-  ['onyx', 'Onyx', 'Black marble, gold veins', '#efe6d0', '#17161b', '#c9a24a', '#f6f3ea', '#151515'],
+  ['walnut', 'Walnut', 'Real wood inlay', '#f1d9a8', '#5a3820', '#8a4a24', '#f8e8c8', '#2a1a12'],
+  ['carrara', 'Carrara', 'Green marble', '#f4f2ec', '#174a3a', '#d9b35c', '#f6f3ea', '#151515'],
+  ['onyx', 'Onyx', 'Black and gold', '#efe6d0', '#17161b', '#c9a24a', '#f6f3ea', '#151515'],
 ];
 // boards drawn from real material pictures: flat only. In 3D the closest 3D board stands in.
 const TEXB = { walnut: 'pro', carrara: 'master', onyx: 'cocky' };

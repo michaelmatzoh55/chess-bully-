@@ -1092,7 +1092,7 @@ header.top #streakChip .ic{width:41px;height:41px;margin:-1px 0 0}
 .bstyles button{min-height:0}
 .bstyles b,.bstyles small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .psbs .bsimg{aspect-ratio:auto;height:56px;margin:0}
-.linkbtn.credlink{display:block;margin:8px auto 0;font-size:12px;font-weight:600;color:rgba(255,255,255,.55)}
+.linkbtn.credlink{display:block;margin:8px auto 0;font-size:12px;font-weight:700;color:#6b5f52}
 .credits{margin-top:8px;font-size:11.5px;line-height:1.4;color:rgba(255,255,255,.75);text-align:center;opacity:1}
 .credits p{margin:0 0 6px}.credits a{color:#f5c84c}
 .tip{position:fixed;z-index:61;display:flex;align-items:center;gap:7px;max-width:calc(100vw - 20px);width:max-content;padding:9px 14px;border-radius:14px;background:rgba(22,17,28,.97);border:1.5px solid #f5c84c;color:#fff;font:700 14px/1.25 Rubik,sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.55);pointer-events:none;animation:tipin .18s ease-out;transition:opacity .35s}
@@ -1282,8 +1282,8 @@ body:not(.world) .setrow{background:var(--card2);border-color:var(--line)}body:n
 .fl .p img.preal[src*="/b"],img.preal[src*="/b"]{filter:drop-shadow(0 0 1.4px #fff3d6) drop-shadow(0 0 .7px #fff3d6) drop-shadow(0 3px 2px rgba(0,0,0,.45))}
 .pcsw img.preal,.plate img.preal,.bsflat img.preal{position:static;width:100%;height:100%}
 .pcgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pcgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:14px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;font:800 14px/1.1 Rubik,system-ui,sans-serif}
-.pcgrid button[aria-pressed=true]{border-color:#ffd23f;background:rgba(255,210,63,.16)}
+.pcgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:14px;border:2px solid rgba(0,0,0,.14);background:rgba(0,0,0,.05);color:inherit;font:800 14px/1.1 Rubik,system-ui,sans-serif}
+.pcgrid button[aria-pressed=true]{border-color:#e8b512;background:rgba(255,210,63,.28)}
 .pcgrid .pcsw .pc{width:30px;height:30px}
 </style>
 </head>
@@ -1301,7 +1301,7 @@ body:not(.world) .setrow{background:var(--card2);border-color:var(--line)}body:n
 </div>
 <script>
 {
-  const V = '202612210323', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612210327', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;
