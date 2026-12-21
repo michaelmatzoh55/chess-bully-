@@ -381,7 +381,13 @@ const BSTYLES = [
   ['cocky', 'Cocky', 'Marble and gold', '#f4f2ee', '#151515', '#e2b54c', '#f0c75a', '#141418'],
   ['pro', 'Professional', 'Classic wood', '#e9cf9f', '#7a4a2a', '#3d2414', '#ecd3a5', '#2a1a12'],
   ['master', 'Tournament', 'Green match board', '#f1ecd6', '#3a774a', '#1a1a1a', '#f3f0e8', '#151515'],
+  ['walnut', 'Walnut', 'Walnut and maple inlay', '#f1d9a8', '#5a3820', '#8a4a24', '#f8e8c8', '#2a1a12'],
+  ['carrara', 'Carrara', 'Green and white marble', '#f4f2ec', '#174a3a', '#d9b35c', '#f6f3ea', '#151515'],
+  ['onyx', 'Onyx', 'Black marble, gold veins', '#efe6d0', '#17161b', '#c9a24a', '#f6f3ea', '#151515'],
 ];
+// boards drawn from real material pictures: flat only. In 3D the closest 3D board stands in.
+const TEXB = { walnut: 'pro', carrara: 'master', onyx: 'cocky' };
+const styles3d = () => BSTYLES.filter(s => !TEXB[s[0]]);
 // the flat board in each board style: squares, frame, a gold rim, and pieces with a soft shine on top.
 // black pieces always get a light edge, so they never sink into a dark square
 const FLATS = {
@@ -389,9 +395,12 @@ const FLATS = {
   cocky:  { lt:'#f1ece3', dk:'#4a4250', fr:'#e2b54c', fr2:'#7a5a12', rim:'#fff1b8', pw:'#f0c75a', pwh:'#fff3c4', pws:'#3a2a06', pb:'#17151c', pbh:'#4a4452', pbs:'#e2b54c', pbl:'#e2b54c' , co:'#3a2a06' },
   pro:    { lt:'#ecd3a3', dk:'#a86f43', fr:'#4a2a16', fr2:'#1e0f06', rim:'#d9a95a', pw:'#f8e8c8', pwh:'#ffffff', pws:'#2a1a12', pb:'#2a1a12', pbh:'#5a3d2a', pbs:'#120a06', pbl:'#e9c99a' , co:'#f1d9a6' },
   master: { lt:'#f1ecd6', dk:'#3f8150', fr:'#1f1f22', fr2:'#050506', rim:'#c9b27a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2' , co:'#e8dfc4' },
+  walnut: { lt:'#f1d9a8', dk:'#5a3820', fr:'#7a4020', fr2:'#2e1608', rim:'#e7c77a', pw:'#f8e8c8', pwh:'#ffffff', pws:'#2a1a12', pb:'#2a1a12', pbh:'#5a3d2a', pbs:'#120a06', pbl:'#e9c99a', co:'#f6e3b8', tex:'walnut' },
+  carrara:{ lt:'#f4f2ec', dk:'#174a3a', fr:'#d9b35c', fr2:'#8a6420', rim:'#fff1b8', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2', co:'#2a1d05', tex:'carrara' },
+  onyx:   { lt:'#efe6d0', dk:'#17161b', fr:'#151418', fr2:'#050506', rim:'#d9b45a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#e2c27a', co:'#e8cd8a', tex:'onyx' },
 };
 const flatStyle = () => FLATS[S.settings.board] ? S.settings.board : 'pro';
-function flatVars(k){ const f = FLATS[k || flatStyle()]; return `--lt:${f.lt};--dk:${f.dk};--fr:${f.fr};--fr2:${f.fr2};--rim:${f.rim};--pwf:${f.pw};--pwh:${f.pwh};--pws:${f.pws};--pbf:${f.pb};--pbh:${f.pbh};--pbs:${f.pbs};--pbl:${f.pbl};--co:${f.co}`; }
+function flatVars(k){ const f = FLATS[k || flatStyle()]; return `--lt:${f.lt};--dk:${f.dk};--fr:${f.fr};--fr2:${f.fr2};--rim:${f.rim};--pwf:${f.pw};--pwh:${f.pwh};--pws:${f.pws};--pbf:${f.pb};--pbh:${f.pbh};--pbs:${f.pbs};--pbl:${f.pbl};--co:${f.co}` + (f.tex ? `;--sqimg:url(tex/${f.tex}.jpg);--frimg:url(tex/${f.tex}_fr.jpg)` : ''); }
 // the shine on flat pieces: one shared gradient per color, made once
 function flatDefs(){
   if (document.getElementById('flatDefs')) return;
@@ -403,7 +412,8 @@ function applySettings(){
   document.documentElement.dataset.skin = S.settings.skin;
   if (S.settings.three === false){ S.settings.three = true; S.settings.flat = true; } // the old 3D table switch is now the Flat board choice
   document.documentElement.style.cssText = flatVars();
-  self.CB3D_STYLE = S.settings.board || 'pro'; if (self.CB_3D && CB_3D.setStyle) CB_3D.setStyle(self.CB3D_STYLE);
+  document.documentElement.classList.toggle('tx', !!FLATS[flatStyle()].tex);
+  self.CB3D_STYLE = TEXB[S.settings.board] || S.settings.board || 'pro'; if (self.CB_3D && CB_3D.setStyle) CB_3D.setStyle(self.CB3D_STYLE);
   if (self.CB_3D && CB_3D.sound) CB_3D.sound(S.settings.sound !== false && S.settings.ambient !== false);
   const w3 = typeof use3d === 'function' && use3d();
   document.body.classList.toggle('world', !!w3);
@@ -413,7 +423,10 @@ function applySettings(){
 /* ---------------- board component ---------------- */
 const FILES = 'abcdefgh';
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.4 4.6 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.6 9 9z" fill="#ffd23f" stroke="#1d1b26" stroke-width="1.5"/></svg>';
-const flatPiece = (t, c) => S.settings.pieces === 'cartoon' ? `<img class="pc pcart" src="pieces/rhosgfx/${c}${t.toUpperCase()}.svg" alt="" draggable="false">` : A.piece(t, c);
+const PSETS = [['classic', 'Classic'], ['cartoon', 'Cartoon'], ['wood', 'Wood'], ['metal', 'Brass'], ['marble', 'Marble']];
+const REALP = { wood: 1, metal: 1, marble: 1 };
+const pieceImg = (set, t, c) => set === 'cartoon' ? `<img class="pc pcart" src="pieces/rhosgfx/${c}${t.toUpperCase()}.svg" alt="" draggable="false">` : REALP[set] ? `<img class="pc preal" src="pieces/${set}/${c}${t.toUpperCase()}.png" alt="" draggable="false">` : A.piece(t, c);
+const flatPiece = (t, c) => pieceImg(S.settings.pieces, t, c);
 class Board2D {
   constructor(el, o){
     this.el = el; this.o = Object.assign({ orient:'w', movable:()=>null, dests:()=>[], onMove:()=>{}, coords:true }, o);
@@ -2536,7 +2549,7 @@ function passSetup(){
     <div class="psavs" data-i="${i}">${AVS.map(k => `<button data-av="a${k}" aria-label="${A.PLAYERS[k].name}">${avArt('a' + k)}</button>`).join('')}</div></div>`;
   main.innerHTML = backHead('Pass and play', 'versus') + `${card(0)}${card(1)}` +
     (has3 ? `<p class="pslbl">Where you play</p><div class="strip pscroll psplace" id="psPlace">${[place, ...order.filter(id => id !== place)].map(id => `<button class="plc" data-p="${id}" aria-pressed="${id === place}"><img alt="" src="places/${id}.jpg" loading="lazy"><span>${plTwo(id)}</span></button>`).join('')}</div>
-      <p class="pslbl">Board</p><div class="strip psbs" id="psBs">${BSTYLES.map(([k, l, d, a, b, f, pw, pb]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}"><img class="bsimg" src="boards/${k}.jpg" alt=""><b>${esc(l)}</b></button>`).join('')}</div>` : '') +
+      <p class="pslbl">Board</p><div class="strip psbs" id="psBs">${styles3d().map(([k, l, d, a, b, f, pw, pb]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}"><img class="bsimg" src="boards/${k}.jpg" alt=""><b>${esc(l)}</b></button>`).join('')}</div>` : '') +
     `<button class="btn pink full psgo" id="psGo">Start the game</button>`;
   bindBack('versus');
   const paint = () => {
@@ -3179,7 +3192,7 @@ const VIEW_NOTE = { '3d': 'You sit at the table in each place.', flat: 'Seen fro
 // each board style as a picture: the 3D table, or a corner of the flat board with two pieces on it
 function bsGridHtml(){
   const flat = !board3d();
-  return BSTYLES.map(([k, l, d]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}">${flat ? `<span class="bsimg bsflat" style="${flatVars(k)}"><i></i><i class="d"></i><i></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i><i></i><span class="fl bsp" style="left:25%;top:50%">${A.piece('n', 'w')}</span><span class="fl bsp" style="left:50%;top:0">${A.piece('k', 'b')}</span></span>` : `<img class="bsimg" src="boards/${k}.jpg" alt="">`}<b>${l}</b><small>${d}</small></button>`).join('');
+  return (flat ? BSTYLES : styles3d()).map(([k, l, d]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}">${flat ? `<span class="bsimg bsflat${FLATS[k].tex ? ' tx' : ''}" style="${flatVars(k)}"><i></i><i class="d"></i><i></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i><i></i><span class="fl bsp" style="left:25%;top:50%">${flatPiece('n', 'w')}</span><span class="fl bsp" style="left:50%;top:0">${flatPiece('k', 'b')}</span></span>` : `<img class="bsimg" src="boards/${k}.jpg" alt="">`}<b>${l}</b><small>${d}</small></button>`).join('');
 }
 function settingsSheet(){
   const sw = (k, l, d) => `<button class="switch" role="switch" aria-checked="${!!S.settings[k]}" data-s="${k}"><span><b>${l}</b>${d ? `<br><span class="small mute">${d}</span>` : ''}</span><i></i></button>`;
@@ -3189,7 +3202,7 @@ function settingsSheet(){
     <button class="setrow pfrow" id="pfRow"><span class="avw sm">${meAv()}</span><b class="grow">${S.nick ? esc(S.nick) : 'Add your name and picture'}</b><span>Edit ›</span></button>
     ${sw('sound','Sounds','')}
     ${has3d ? `<p class="setlbl">Board</p><div class="seg" id="viewSeg"><button data-v="3d" aria-pressed="${!S.settings.flat}">3D</button><button data-v="flat" aria-pressed="${!!S.settings.flat}">Flat</button></div><p class="small mute" style="margin-top:6px" id="viewNote">${VIEW_NOTE[S.settings.flat ? 'flat' : '3d']}</p>` : ''}
-    <div id="pcsWrap"${board3d() ? ' hidden' : ''}><p class="setlbl">Pieces</p><div class="seg pcseg" id="pcsSeg">${[['classic','Classic'],['cartoon','Cartoon']].map(([k,l]) => `<button data-pc="${k}" aria-pressed="${(S.settings.pieces || 'classic') === k}"><span class="pcsw">${k === 'cartoon' ? `<img class="pc pcart" src="pieces/rhosgfx/wN.svg" alt=""><img class="pc pcart" src="pieces/rhosgfx/bN.svg" alt="">` : A.piece('n','w') + A.piece('n','b')}</span>${l}</button>`).join('')}</div></div>
+    <div id="pcsWrap"${board3d() ? ' hidden' : ''}><p class="setlbl">Pieces</p><div class="pcgrid" id="pcsSeg">${PSETS.map(([k,l]) => `<button data-pc="${k}" aria-pressed="${(S.settings.pieces || 'classic') === k}"><span class="pcsw">${pieceImg(k, 'n', 'w') + pieceImg(k, 'n', 'b')}</span>${l}</button>`).join('')}</div></div>
     <p class="setlbl">Coach help</p><div class="seg" id="helpSeg"><button data-h="more" aria-pressed="${helpMore}">More</button><button data-h="less" aria-pressed="${!helpMore}">Less</button></div>
     <p class="small mute" style="margin-top:6px">More: pieces in danger glow red, and the coach stops you after a big mistake.</p>
     <p class="setlbl">Explain the computer's moves</p><div class="seg" id="expSeg">${[['auto','Auto'],['on','On'],['off','Off']].map(([k,l]) => `<button data-x="${k}" aria-pressed="${(S.settings.explain || 'auto') === k}">${l}</button>`).join('')}</div>
@@ -3200,11 +3213,11 @@ function settingsSheet(){
     <button class="btn pink full" id="ok" style="margin-top:14px">Done</button>
     <button class="linkbtn" id="rst">Start over</button>
     <button class="linkbtn credlink" id="credBtn">Credits</button>
-    <div class="credits" id="credBox" hidden><p>Chess engine: Stockfish, GPL version 3. <a href="STOCKFISH-LICENSE.txt" target="_blank" rel="noopener">License</a> · <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Source code</a></p><p>Move rules: chess.js, © 2025 Jeff Hlywa, BSD license. <a href="CHESSJS-LICENSE.txt" target="_blank" rel="noopener">License</a></p><p>Cartoon pieces: RhosGFX, free to use (CC0).</p></div>`, (el, close) => {
+    <div class="credits" id="credBox" hidden><p>Chess engine: Stockfish, GPL version 3. <a href="STOCKFISH-LICENSE.txt" target="_blank" rel="noopener">License</a> · <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Source code</a></p><p>Move rules: chess.js, © 2025 Jeff Hlywa, BSD license. <a href="CHESSJS-LICENSE.txt" target="_blank" rel="noopener">License</a></p><p>Cartoon pieces: RhosGFX, free to use (CC0).</p><p>Wood, brass and marble pieces, and the Walnut, Carrara and Onyx boards: made for Chess Bully.</p></div>`, (el, close) => {
       $('#credBtn', el).onclick = () => { const bx = $('#credBox', el); bx.hidden = !bx.hidden; };
       $$('[data-s]', el).forEach(b => b.onclick = () => { const k = b.dataset.s; S.settings[k] = !S.settings[k]; if (k === 'sound') S.settings.ambient = S.settings.sound; b.setAttribute('aria-checked', S.settings[k]); applySettings(); save(); });
       $$('#helpSeg button', el).forEach(b => b.onclick = () => { const on = b.dataset.h === 'more'; S.settings.radar = on; S.settings.pause = on; save(); $$('#helpSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
-      $$('#pcsSeg button', el).forEach(b => b.onclick = () => { SND.tap && SND.tap(); S.settings.pieces = b.dataset.pc; save(); $$('#pcsSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      $$('#pcsSeg button', el).forEach(b => b.onclick = () => { SND.tap && SND.tap(); S.settings.pieces = b.dataset.pc; save(); $$('#pcsSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#bsGrid', el).innerHTML = bsGridHtml(); });
       $$('#expSeg button', el).forEach(b => b.onclick = () => { S.settings.explain = b.dataset.x; save(); $('#expNote', el).textContent = EXPLAIN_NOTE[b.dataset.x]; $$('#expSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $$('#viewSeg button', el).forEach(b => b.onclick = () => { SND.tap && SND.tap(); S.settings.flat = b.dataset.v === 'flat'; applySettings(); save(); $('#pcsWrap', el).hidden = board3d(); $('#viewNote', el).textContent = VIEW_NOTE[b.dataset.v]; $$('#viewSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#bsGrid', el).innerHTML = bsGridHtml(); });
       $('#bsGrid', el).onclick = (e) => { const b = e.target.closest('[data-bs]'); if (!b) return; S.settings.board = b.dataset.bs; applySettings(); save(); $$('#bsGrid button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); };
