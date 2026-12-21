@@ -1296,6 +1296,7 @@ body:not(.world) .setrow{background:var(--card2);border-color:var(--line)}body:n
 .fl .ntags{position:absolute;inset:var(--ft) var(--ft) var(--fb) var(--fb);pointer-events:none;z-index:6}
 .ntag{position:absolute;transform:translate(-50%,-100%);background:#1b1420;color:#fff3c4;font:800 11px/1 Rubik,system-ui,sans-serif;padding:3px 6px;border-radius:7px;box-shadow:0 2px 6px rgba(0,0,0,.5),0 0 0 1.5px #ffd23f;white-space:nowrap;animation:ntagIn .18s ease-out}
 .ntag.tmp{transform:translate(-50%,-112%);font-size:13px;padding:4px 8px}
+.ntag.tmp.low{transform:translate(-50%,4px)}
 .ntag.keep{transform:translate(-50%,-100%);font-size:9.5px;padding:2px 5px;background:rgba(27,20,32,.88);box-shadow:0 1px 3px rgba(0,0,0,.5)}
 @keyframes ntagIn{from{opacity:0;margin-top:4px}to{opacity:1;margin-top:0}}
 </style>
@@ -1314,7 +1315,7 @@ body:not(.world) .setrow{background:var(--card2);border-color:var(--line)}body:n
 </div>
 <script>
 {
-  const V = '202612210425', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612210429', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;

@@ -466,7 +466,7 @@ class Board2D {
     let lay = $('.ntags', bd); if (!lay){ lay = document.createElement('div'); lay.className = 'ntags'; lay.setAttribute('aria-hidden', 'true'); bd.appendChild(lay); }
     if (!keep) $$('.ntag.tmp', lay).forEach(x => x.remove());
     const [x, y] = this.xy(sq), t = document.createElement('span');
-    t.className = 'ntag' + (keep ? ' keep' : ' tmp'); t.textContent = text; t.style.left = (x * 12.5 + 6.25) + '%'; t.style.top = (keep ? y * 12.5 + 12.5 : y * 12.5) + '%';
+    t.className = 'ntag' + (keep ? ' keep' : ' tmp') + (!keep && y === 0 ? ' low' : ''); t.textContent = text; t.style.left = (x * 12.5 + 6.25) + '%'; t.style.top = (keep ? y * 12.5 + 12.5 : y * 12.5) + '%';
     lay.appendChild(t); if (!keep) setTimeout(() => t.remove(), 3200);
   }
   clearTags(){ const lay = $('.ntags', this.bd || this.el); if (lay) lay.innerHTML = ''; }
@@ -1121,8 +1121,8 @@ function coachGame(id, userColor, opt = {}){
       // on the 3D table the pill would sit on the board, so the same words go into the tip bar under it
       const tsq = sq || tapSq, tp = tsq && G.board && G.board.pos[tsq], who = c.name.split(' ').pop();
       if (G.teach && tp && !board3d()) G.board.nameTag(tsq, PINFO[tp.type][0]);
-      if ((document.body.classList.contains('imm') || $('#main .boardwrap.fl')) && $('#tipbar span')){ const nd = sq ? G.board.o.dests(sq).length : 0, dot = nd === 1 ? 'Tap the glowing dot to move it there.' : nd ? 'Tap a glowing dot to move it there.' : 'It has no move right now. Tap another piece.', txt = sq ? (G.teach && tp ? `Your ${PINFO[tp.type][0].toLowerCase()} ${PINFO[tp.type][1]}. ${dot}` : dot) : why === 'notYours' ? (G.teach && tp ? `That's ${who}'s ${PINFO[tp.type][0].toLowerCase()}. Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces.` : `Those are ${who}'s. Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces.`) : ''; if (txt) $('#tipbar span').textContent = txt; }
-      if (!h) return; h.textContent = sq ? 'Now tap a glowing dot to move it there' : why === 'notYours' ? `Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces first` : 'Tap one of your pieces, then tap where it goes'; } });
+      if ((document.body.classList.contains('imm') || $('#main .boardwrap.fl')) && $('#tipbar span')){ const nd = sq ? G.board.o.dests(sq).length : 0, dot = nd === 1 ? 'Tap the glowing dot to move it there.' : nd ? 'Tap a glowing dot to move it there.' : 'It has no move right now. Tap another piece.', txt = sq ? (G.teach && tp ? `Your ${PINFO[tp.type][0].toLowerCase()} ${PINFO[tp.type][1]}. ${dot}` : dot) : why === 'notYours' ? (G.teach && tp ? `That's ${who}'s ${PINFO[tp.type][0].toLowerCase()}. Tap one of yours at the bottom.` : `Those are ${who}'s. Tap one of yours at the bottom.`) : ''; if (txt) $('#tipbar span').textContent = txt; }
+      if (!h) return; h.textContent = sq ? 'Now tap a glowing dot to move it there' : why === 'notYours' ? 'Tap one of yours at the bottom first' : 'Tap one of your pieces, then tap where it goes'; } });
   G.board = board; self.CB_GAME = G;
   const say = (mood, line, fact, cls) => {
     $('#cbar').innerHTML = av(id, mood) + `<div class="bubble" id="bub">${cls ? `<span class="cls ${cls}">${clsName(cls)}</span>` : ''}<b>${esc(line)}</b>${fact ? `<span class="fact">${esc(fact)}</span>` : ''}</div>`;
