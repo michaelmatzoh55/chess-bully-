@@ -751,7 +751,7 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .bubble .fact{font-size:15px}
 .schok{color:#2bb3a3;flex:none}.schok .ic{width:22px;height:22px}
 .tutorcard .lkick{margin:0 0 2px}
 .tutorcard .lpath{margin:8px 0 6px}
-.tvnote{margin:6px 0 0;line-height:1.35}
+.tvnote{margin:6px 0 0;line-height:1.35;color:#f3e6cf!important}
 .tvbtns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .lplan{display:flex;align-items:flex-start;gap:10px;margin:8px 0 12px;font-size:14px;line-height:1.35}
 .lplan .linkbtn{margin:0;display:inline-block;flex:none;background:none;border:0;box-shadow:none;padding:2px 0;color:#f5c84c;font-weight:800;font-size:14px;text-decoration:underline}
@@ -1058,6 +1058,7 @@ header.top #streakChip .ic{width:41px;height:41px;margin:-1px 0 0}
 .pbar{height:9px;border-radius:9px;background:#463c50;overflow:hidden}.pbar i{display:block;height:100%;background:#ffc93c;border-radius:9px}
 .sbnav{margin-top:12px}
 .cnt{color:#ffd678;font-weight:700;font-size:14px}
+body:not(.imm) #main>.row>.cnt{color:#8a6410}
 .ptsbox{background:#281e2e;color:#fff;border:1px solid rgba(255,201,60,.35);border-radius:14px;padding:12px 14px;margin:0 0 12px}
 .ptsbox .r{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:700}.ptsbox b{color:#ffd678;font-size:20px}
 .ptsbox .pnote{margin:8px 0 0;font-weight:700;font-size:15px;color:#fff}
@@ -1320,7 +1321,7 @@ body:not(.world) .setrow{background:var(--card2);border-color:var(--line)}body:n
 </div>
 <script>
 {
-  const V = '202612210515', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612210517', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;
