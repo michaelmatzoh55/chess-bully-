@@ -2744,12 +2744,12 @@ function humanGame(opts){
     };
     opts.net.onTaunt = (t) => showTaunt(mySide === 'w' ? 'b' : 'w', t);
     const note = (h) => { const n = $('#netNote'); if (n) n.innerHTML = h; };
-    opts.net.onGone = () => { if (!over) note(`${esc(oppName())} left the game screen. Waiting for them to come back.`); };
+    opts.net.onGone = () => { if (!over) note(`${esc(oppName())} stepped away. Waiting for them to come back.`); };
     opts.net.onAway = () => { if (over) return; const away = opts.net.away ? opts.net.away() : 0;
       const nn = $('#netNote'); if (!nn) return;
       if (away < 60000){ if (!nn.textContent) opts.net.onGone(); return; }
       if ($('#claimWin')) return;
-      note(`${esc(oppName())} has been gone a minute. <button class="btn pink sm" id="claimWin" style="margin-left:6px">Take the win</button>`);
+      note(`${esc(oppName())} has been gone a minute. <button class="btn pink sm" id="claimWin" style="margin-left:6px;padding:4px 12px;min-height:0">Take the win</button>`);
       $('#claimWin').onclick = () => { if (over) return; opts.net.send({ moves: lans(), abandon: oppSide }); end(mySide, `${oppName()} left the game`); note(''); }; };
     opts.net.onBack = () => { if (!over) note(''); };
     opts.net.onNet = (up) => { if (!over) note(up ? '' : 'Your connection dropped. Reconnecting...'); };
@@ -2901,7 +2901,7 @@ async function liveGame(code, host, quick, info){
       again: () => { leave(); challenge(); } });
     cur.cleanup = leave;
     const opp = mySide === 'w' ? 'b' : 'w', pic = (side) => side === mySide ? meAv() : (avArt(avs[side]) || letterAv(nk(side)));
-    if (moves && moves.length) toast(`Back in your game with ${nk(opp)}`);
+    if (moves && moves.length) setTimeout(() => { if (!finished) toast(`Back in your game with ${nk(opp)}`); }, 900);
     else faceoff({ n: nk('w'), pic: pic('w'), lv: lvs && lvs.w }, { n: nk('b'), pic: pic('b'), lv: lvs && lvs.b }, host && !quick ? `${nk(opp)} is in. ${mySide === 'w' ? 'You move first.' : nk('w') + ' moves first.'}` : mySide === 'w' ? 'You move first' : nk('w') + ' moves first');
     if (!host || (moves && moves.length)) net.send({ moves: lastSt.moves });
     // keep the two phones in step: if they haven't got my last move, send it again; notice when they've gone quiet
