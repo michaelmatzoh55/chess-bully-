@@ -1140,7 +1140,7 @@ function coachGame(id, userColor, opt = {}){
   const board = new Board($('#bw'), { coach: id, venue: pickedPlace(), captures: true, immersive: true, hud: hudOf(S.settings.eval ? '.evalbar' : '#cbar', '#tipbar, #ml'), orient: userColor, movable: () => (!G.busy && !G.over && !G.pausing && G.ch.turn() === G.user) ? G.user : null, dests: destsFn(() => G.ch), onMove: (f, t, p) => userMove(f, t, p),
     onSelect: (sq, why, tapSq) => { const h = $('#tapHint span');
       // on the 3D table the pill would sit on the board, so the same words go into the tip bar under it
-      const tsq = sq || tapSq, tp = tsq && G.board && G.board.pos[tsq], who = c.name.split(' ').pop();
+      const tsq = sq || tapSq, tp = tsq && G.board && G.board.pos[tsq], who = shortName(c);
       if (G.teach && tp && !board3d()) G.board.nameTag(tsq, PINFO[tp.type][0]);
       if ((document.body.classList.contains('imm') || $('#main .boardwrap.fl')) && $('#tipbar span')){ const nd = sq ? G.board.o.dests(sq).length : 0, dot = nd === 1 ? 'Tap the glowing dot to move it there.' : nd ? 'Tap a glowing dot to move it there.' : 'It has no move right now. Tap another piece.', txt = sq ? (G.teach && tp ? `Your ${PINFO[tp.type][0].toLowerCase()} ${PINFO[tp.type][1]}. ${dot}` : dot) : why === 'notYours' ? (G.teach && tp ? `That's ${who}'s ${PINFO[tp.type][0].toLowerCase()}. Tap one of yours at the bottom.` : `Those are ${who}'s. Tap one of yours at the bottom.`) : ''; if (txt) $('#tipbar span').textContent = txt; }
       if (!h) return; h.textContent = sq ? 'Now tap a glowing dot to move it there' : why === 'notYours' ? 'Tap one of yours at the bottom first' : 'Tap one of your pieces, then tap where it goes'; } });
@@ -1209,7 +1209,7 @@ function coachGame(id, userColor, opt = {}){
   // both clocks: yours runs on your turn, theirs while they think. Tapping a clock explains it (and stops the time while you read)
   function clockPaint(){
     const me = G.ch.turn() === G.user;
-    [['#clk', G.clock, me], ['#clkR', G.rclock, !me]].forEach(([q, ms, on]) => { const el = $(q); if (!el) return; el.textContent = fmtClk(ms); el.classList.toggle('on', on && !G.over); el.classList.toggle('low', ms <= 30000); });
+    [['#clk', G.clock, me], ['#clkR', G.rclock, !me]].forEach(([q, ms, on]) => { const el = $(q); if (!el) return; el.textContent = fmtClk(ms); el.classList.toggle('on', on && !G.over && !G.pausing); el.classList.toggle('low', ms <= 30000); });
   }
   function startClock(){
     if (!G.clock) return;
@@ -1218,11 +1218,12 @@ function coachGame(id, userColor, opt = {}){
     let t0 = Date.now();
     G.tick = setInterval(() => {
       const now = Date.now(), dt = now - t0; t0 = now;
-      if (G.over || G.pausing) return;
+      if (G.over) return;
+      if (G.pausing){ clockPaint(); return; }
       if (G.ch.turn() === G.user) G.clock -= dt; else G.rclock -= dt;
       clockPaint();
       if (G.clock <= 0){ clearInterval(G.tick); finish('l', 'Out of time.'); }
-      else if (G.rclock <= 0){ clearInterval(G.tick); finish('w', `${c.name.split(' ').pop()} ran out of time.`); }
+      else if (G.rclock <= 0){ clearInterval(G.tick); finish('w', `${shortName(c)} ran out of time.`); }
     }, 200);
     clockPaint();
   }
@@ -1242,7 +1243,7 @@ function coachGame(id, userColor, opt = {}){
     G.busy = true;
     if ($('#tapHint')){ $('#tapHint').remove(); S.tapHints = (S.tapHints || 0) + 1; save(); }
     if (G.clock) G.clock += G.inc;
-    if (G.teach){ G.board.clearTags(); if ($('#tipbar span')) $('#tipbar span').textContent = `${c.name.split(' ').pop()} is thinking.`; }
+    if (G.teach){ G.board.clearTags(); if ($('#tipbar span')) $('#tipbar span').textContent = `${shortName(c)} is thinking.`; }
     (mv.captured ? SND.cap : SND.move)(); if (G.ch.inCheck()) SND.check();
     paint();
     if (board.mood) board.mood('think', 6000);
@@ -1320,7 +1321,7 @@ function coachGame(id, userColor, opt = {}){
       // and your turn starts when you tap, so nothing flies by
       const w = whyMove(before, mv, G.ch, ply);
       say(mv.captured ? 'happy' : 'talk', w.head, w.why);
-      if (G.teach && $('#tipbar span')) $('#tipbar span').textContent = `Read what ${c.name.split(' ').pop()} did, then tap Got it, my move.`;
+      if (G.teach && $('#tipbar span')) $('#tipbar span').textContent = `Read what ${shortName(c)} did, then tap Got it, my move.`;
       paint({ slow: true });
       if (G.ch.isGameOver()) return setTimeout(() => { G.busy = false; endCheck(); }, 1400);
       await waitWhy();
@@ -1846,7 +1847,7 @@ function courseView(id, at, sc){
     const prog = (f) => { const b = $('#main .cprog i'); if (b) b.style.width = progAt(f) + '%'; };
     const tag = st.check ? `${sc ? 'Quiz' : 'Checkup'} ${n} of ${checks}` : st.k === 'game' ? 'Mini-game' : sc ? `Step ${C.filter((s, k) => k <= i && !s.check).length} of ${C.length - checks}` : `Step ${i + 1} of ${C.length}`;
     main.innerHTML = backHead(title, home) + LS3 + `<div class="coachbar">${av(cid, 'talk')}<div class="bubble" id="bub"></div></div><div class="boardwrap" id="bw"></div>
-      <div class="cprog"><i style="width:${progAt(0)}%"></i></div><p class="center small lscnt" id="cnt"></p><div class="row" id="lsBtns"></div>${!sc && !c.boss && coachRec(id).w ? `<button class="btn ghost full sm" id="skipPlay">Skip to a real game with ${esc(c.name.split(' ').pop())}</button>` : ''}`;
+      <div class="cprog"><i style="width:${progAt(0)}%"></i></div><p class="center small lscnt" id="cnt"></p><div class="row" id="lsBtns"></div>${!sc && !c.boss && coachRec(id).w ? `<button class="btn ghost full sm" id="skipPlay">Skip to a real game with ${esc(shortName(c))}</button>` : ''}`;
     bindBack(home);
     if ($('#skipPlay')) $('#skipPlay').onclick = () => { ARRIVE = true; coachGame(id, 'w', { practice: true }); };
     lessonChrome();
@@ -2188,7 +2189,7 @@ function courseDone(id){
   if (c.boss){
     save(); if (first) addRespect(15, 'warm-up'); confetti();
     main.innerHTML = backHead(`${c.name}: warm-up`, 'coaches') + `<div class="card center lessondone">${av(id, 'smug', 'lg')}<h2>Warm-up done</h2><p>${esc(pick(c.intro))}</p><p class="small mute">${got} of ${max} stars</p></div>
-      <button class="btn pink full" id="ldPlay">Play ${esc(c.name.split(' ').pop())} for real</button><button class="btn ghost full" id="ldBack" style="margin-top:8px">${use3d() ? 'Home' : 'All rivals'}</button>`;
+      <button class="btn pink full" id="ldPlay">Play ${esc(shortName(c))} for real</button><button class="btn ghost full" id="ldBack" style="margin-top:8px">${use3d() ? 'Home' : 'All rivals'}</button>`;
     bindBack('coaches'); $('#ldBack').onclick = () => route('coaches'); $('#ldPlay').onclick = () => pregame(id, true); return;
   }
   const r = coachRec(id), firstWin = !r.w; r.w++;
@@ -2197,7 +2198,7 @@ function courseDone(id){
   const nx = D.COACHES[D.COACHES.indexOf(c) + 1], fact = pick(D.FACTS);
   main.innerHTML = backHead(`Lesson ${c.rung}: ${c.name}`, 'coaches') + `<div class="card center lessondone">${av(id, 'happy', 'lg')}<h2>Lesson ${c.rung} done!</h2><p>${esc(pick(c.win))}</p><p class="small"><b class="cst">${got} of ${max} stars</b></p><p class="small mute">+${Math.round(earn)} points</p></div>
     <div class="card factcard"><p class="small mute">Fun fact</p><h3>${esc(fact.t)}</h3><p class="small">${esc(fact.s)}</p></div>
-    <button class="btn pink full" id="ldPlay">Play ${esc(c.name.split(' ').pop())} now: real game, tips as you go</button>
+    <button class="btn pink full" id="ldPlay">Play ${esc(shortName(c))} now: real game, tips as you go</button>
     <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="ldBack">${use3d() ? 'Home' : 'All rivals'}</button>${nx ? `<button class="btn ghost grow" id="ldNext">${nx.lesson && !nx.boss ? 'Next lesson: ' + esc(nx.name) : 'Next: ' + esc(nx.name)}</button>` : ''}</div>`;
   readFact(fact.id);
   bindBack('coaches'); $('#ldBack').onclick = () => route('coaches');
