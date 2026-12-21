@@ -1450,11 +1450,11 @@ function reviewView(ms, o){
     main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Your big moments</h3><span class="tag">${i + 1} of ${ms.length}</span></div>
       <div class="coachbar" id="cbar">${av(coach, m.kind === 'slip' ? 'happy' : 'mad')}<div class="bubble" id="rvB"></div></div>
       <div class="boardwrap" id="bw"></div>
-      <div class="row" id="rvBtns" style="gap:8px;margin-top:10px"></div>`;
+      <div class="gbar" id="rvBtns" style="position:relative;z-index:2"></div>`;
     $('#backBtn').onclick = o.back;
     const say = (h) => { $('#rvB').innerHTML = h; };
     const played = { from: m.uci.slice(0, 2), to: m.uci.slice(2, 4) };
-    if (m.kind === 'slip') say(`<span class="cls ${m.cls}">${clsName(m.cls)}</span><b>${esc(pick(c[m.cls] || c.mistake))}</b><span class="fact">Move ${no}: you played ${esc(m.san)}. ${esc(m.fact || '')} Better was ${esc(m.best)}.</span>`);
+    if (m.kind === 'slip') say(`<span class="cls ${m.cls}">${clsName(m.cls)}</span><b>${esc(pick(c[m.cls] || c.mistake))}</b><span class="fact">Move ${no}: you played ${esc(m.san)}. ${esc(m.fact || '')}${/Better was|You had/.test(m.fact || '') ? '' : ` Better was ${esc(m.best)}.`}</span>`);
     else say(`<span class="cls best">Nice one</span><b>${esc(pick(c[m.cls] || c.best))}</b><span class="fact">Move ${no}: ${esc(m.san)}. ${esc(m.fact || 'That was the move.')}</span>`);
     const ch = new Chess(m.fen);
     let trying = false, done = false;
@@ -1569,7 +1569,7 @@ function drill(list, then){
     const rv = COACH[b.coach] ? b.coach : 'bully';
     main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Warm-up</h3><span class="tag">${i+1} of ${list.length}</span></div>
       <div class="coachbar" id="cbar">${av(rv,'smug')}<div class="bubble">Remember this? You played <b>${esc(b.played)}</b>${COACH[b.coach] ? ` against ${esc(COACH[b.coach].name)}` : ''}. Find the better move. You're ${side === 'w' ? 'White' : 'Black'}.</div></div>
-      <div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="shBtn">Show me</button>${then ? '<button class="btn ghost grow" id="skBtn">Skip to the game</button>' : ''}</div>`;
+      <div class="boardwrap" id="bw"></div><div class="gbar" style="position:relative;z-index:2"><button class="btn ghost grow" id="shBtn">Show me</button>${then ? '<button class="btn ghost grow" id="skBtn">Skip to the game</button>' : ''}</div>`;
     $('#backBtn').onclick = out;
     if ($('#skBtn')) $('#skBtn').onclick = out;
     const board = new Board($('#bw'), { coach: rv, orient: side, movable: () => side, dests: destsFn(() => ch), onMove: async (f, t, p) => {

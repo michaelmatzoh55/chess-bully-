@@ -206,7 +206,8 @@ function explain(fenBefore, moveUci, before, after, j){
     } else {
       const rc = new Chess(fenAfter);
       const r = rc.move(uciToObj(reply.uci));
-      if (r && r.captured){
+      if (r && /#$/.test(r.san)) facts.push(`Now they have mate in one with ${r.san}.`);
+      else if (r && r.captured){
         if (r.to === mv.to) facts.push(`Your ${NAMES[mv.piece]} on ${mv.to} just gets taken by their ${NAMES[r.piece]}.`);
         else facts.push(`They can take your ${NAMES[r.captured]} on ${r.to} with ${r.san}.`);
       } else {
@@ -224,7 +225,7 @@ function explain(fenBefore, moveUci, before, after, j){
       const bc = new Chess(fenBefore); const bm = bc.move(uciToObj(best.uci));
       const g = pvGain(fenBefore, best.pv, j.color);
       if (bm.captured && g >= 1) facts.push(`Better was ${bsan}, which wins the ${NAMES[bm.captured]}.`);
-      else if (g >= 2) facts.push(`Better was ${bsan}. The engine line ${pvSan(fenBefore, best.pv, 3).join(' ')} wins material.`);
+      else if (g >= 2) facts.push(`Better was ${bsan}, and that wins material.`);
       else facts.push(`Better was ${bsan}.`);
     }
   }
