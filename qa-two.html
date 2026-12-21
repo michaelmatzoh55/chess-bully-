@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Two phones</title>
+<style>body{margin:0;background:#1c1c22;font:14px sans-serif;color:#fff}.row{display:flex;gap:18px;padding:6px 10px}iframe{width:402px;height:716px;border:0;background:#fff;border-radius:6px}b{display:block;margin:0 0 4px}</style></head><body>
+<div style="padding:6px 10px"><input id="u" size="8" placeholder="CODE"> <input id="f" size="10" placeholder="from"> <button id="go">Tap the link on phone B</button> <button id="ra">Reload A</button> <button id="rb">Reload B</button></div>
+<div class="row"><div><b>Phone A</b><iframe id="a" src="/?slot=a"></iframe></div><div><b>Phone B</b><iframe id="b" src="/?slot=b"></iframe></div></div>
+<script>
+const $=id=>document.getElementById(id);
+$('go').onclick=()=>{const c=$('u').value.trim().toUpperCase(); if(/^[A-Z]{4}$/.test(c)) $('b').src='/?slot=b&c='+c+'&from='+encodeURIComponent($('f').value.trim());};
+$('ra').onclick=()=>{$('a').src='/?slot=a&r='+Date.now();}; $('rb').onclick=()=>{$('b').src='/?slot=b&r='+Date.now();};
+</script></body></html>

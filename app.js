@@ -2,6 +2,10 @@
 {
 const D = self.CB_DATA, A = self.CB_ART, E = self.CB_ENGINE;
 const $ = (s, r=document) => r.querySelector(s);
+// ?slot=a or ?slot=b keeps a separate save, so two copies of the app can sit side by side on one screen (used to check friend games)
+const SLOT = (/[?&]slot=([ab])(&|$)/.exec(location.search) || [])[1] || '';
+if (SLOT && self.Storage){ const P = Storage.prototype, g = P.getItem, st = P.setItem, rm = P.removeItem;
+  P.getItem = function(k){ return g.call(this, SLOT + ':' + k); }; P.setItem = function(k, v){ return st.call(this, SLOT + ':' + k, v); }; P.removeItem = function(k){ return rm.call(this, SLOT + ':' + k); }; }
 // iPhone Safari's newer floating bar sits on top of the page, so the home screen keeps clear of it
 function barPad(){
   const ua = navigator.userAgent || '', standalone = navigator.standalone || (self.matchMedia && matchMedia('(display-mode: standalone)').matches);
@@ -192,6 +196,9 @@ async function sbInit(){
   sbBoardLoad(true);
   if (S.nick) boardSync();
   setInterval(() => { if (cur.tab === 'board' && !document.hidden) sbBoardLoad(); }, 20000);
+  // a phone that slept or switched apps drops the game connection: open it again as soon as the page is back
+  const wake = () => { if (document.hidden) return; try { const rt = SB.c.realtime; if (rt && rt.isConnected && !rt.isConnected()) rt.connect(); } catch(e){} };
+  document.addEventListener('visibilitychange', wake); addEventListener('online', wake); addEventListener('pageshow', wake);
 }
 function sbSecret(){ const a = new Uint8Array(24); crypto.getRandomValues(a); return Array.from(a, b => b.toString(16).padStart(2, '0')).join(''); }
 let sbBusy = false;
@@ -233,11 +240,12 @@ async function sbBoardLoad(force){
   } catch(e){}
 }
 /* a room with the same shape as Claude's: peers, presence, onPeers, on, emit, leave */
-function sbChannel(name){
-  const me = 'p' + sbSecret().slice(0, 12);
+function sbChannel(name, key){
+  const me = /^p[a-z0-9]{12}$/.test(key || '') ? key : 'p' + sbSecret().slice(0, 12);
   const ch = SB.c.channel(name, { config: { presence: { key: me }, broadcast: { self: false, ack: false } } });
   let pres = {}, last = [], ok = false;
-  const peerCbs = new Set(), errCbs = new Set(), evCbs = { state: new Set(), emote: new Set(), tour: new Set(), res: new Set() };
+  const peerCbs = new Set(), errCbs = new Set(), upCbs = new Set(), evCbs = { state: new Set(), emote: new Set(), tour: new Set(), res: new Set() };
+  let joins = 0;
   const list = () => { const st = ch.presenceState(); return Object.keys(st).map(k => { const metas = st[k] || []; return { peer: k, sameTab: k === me, kind: 'viewer', presence: (metas[metas.length - 1] || {}).p || {} }; }); };
   const fire = () => { const now = list(); const ids = new Set(now.map(p => p.peer)), old = new Set(last.map(p => p.peer));
     const c = { peers: now, joined: now.filter(p => !old.has(p.peer)), left: last.filter(p => !ids.has(p.peer)) }; last = now;
@@ -247,13 +255,14 @@ function sbChannel(name){
   const ready = new Promise((res, rej) => {
     const to = setTimeout(() => rej(new Error('timeout')), 12000);
     ch.subscribe((st) => {
-      if (st === 'SUBSCRIBED'){ clearTimeout(to); ok = true; ch.track({ p: pres }).catch(() => {}); res(); }
+      if (st === 'SUBSCRIBED'){ clearTimeout(to); ok = true; ch.track({ p: pres }).catch(() => {}); if (joins++) upCbs.forEach(f => { try { f(); } catch(e){} }); res(); }
       else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED'){ clearTimeout(to); if (ok) errCbs.forEach(f => { try { f(); } catch(e){} }); rej(new Error(st)); }
     });
   });
   ready.catch(() => {});
   return {
-    ready,
+    ready, me,
+    onUp: (cb) => { upCbs.add(cb); return () => upCbs.delete(cb); },
     peers: list,
     presence: async (obj) => { pres = Object.assign({}, pres, obj); await ready; return ch.track({ p: pres }); },
     onPeers: (cb, err) => { peerCbs.add(cb); if (err) errCbs.add(err); setTimeout(() => { if (peerCbs.has(cb)) { try { cb({ peers: list(), joined: [], left: [] }); } catch(e){} } }, 0); return () => { peerCbs.delete(cb); if (err) errCbs.delete(err); }; },
@@ -269,7 +278,7 @@ function sbLobby(){
     peers: () => lob ? lob.peers() : [],
     presence: (o) => get().presence(o),
     onPeers: (cb, err) => get().onPeers(cb, err),
-    join: async (name) => { const r = sbChannel(name); await r.ready; return r; }
+    join: async (name, key) => { const r = sbChannel(name, key); await r.ready; return r; }
   };
 }
 function speak(coach, text){
@@ -2574,7 +2583,9 @@ function endgameView(Gm){
 
 /* ---------------- versus ---------------- */
 VIEWS.versus = () => {
+  const lr = liveRec.get(), lrOn = lr && lr.phase === 'play' && lr.colors;
   main.innerHTML = `<h1 style="margin:8px 0 12px">Versus</h1>
+  ${lrOn ? `<div class="card livebackc"><button class="coachcard" id="vBack">${A.player('#3fb6ff').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Back to your game</h3><p class="small mute">${esc(oppNick(lr))} is waiting for you.</p></div></button></div>` : ''}
   <div class="card vlv"><div class="row"><b class="grow">Your level: ${esc(levelWord(myLv()))}</b><b class="vlvn">${myLv()}</b></div><p class="small mute" style="margin:2px 0 0">Your rating. It goes up when you win and down when you lose, so games stay fair.</p></div>
   <div class="card"><button class="coachcard" id="vPass">${A.player('#c8102e').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Pass and play</h3><p class="small mute">Two players, one phone.</p></div></button></div>
   <div class="card"><button class="coachcard" id="vLive">${A.player('#3fb6ff').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Challenge a friend</h3><p class="small mute">Send a link. They tap it to play.</p></div></button></div>
@@ -2582,6 +2593,7 @@ VIEWS.versus = () => {
   <div class="card"><button class="coachcard" id="vTour">${A.player('#ffd23f').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>${TOUR ? 'Your tournament' : 'Tournament'}</h3><p class="small mute">${TOUR ? 'Tap to go back to your bracket.' : '4 or 8 friends, one link.'}</p></div></button></div>
   ${S.versus.played ? `<p class="small mute">Record: ${S.versus.won} wins from ${S.versus.played} games.</p>` : ''}`;
   $('#vPass').onclick = passSetup;
+  if ($('#vBack')) $('#vBack').onclick = () => resumeLive(liveRec.get());
   $('#vLive').onclick = liveMenu; $('#vQuick').onclick = quickMatch; $('#vTour').onclick = tourneySetup;
 };
 const WIN_CROWN = '<svg viewBox="0 0 100 60" aria-hidden="true"><defs><linearGradient id="wcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#b8860b"/></linearGradient></defs><path d="M10 52L4 14l24 18L50 4l22 28 24-18-6 38z" fill="url(#wcg)" stroke="#6b4a00" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="34" r="6" fill="#e63946" stroke="#6b4a00" stroke-width="2"/><circle cx="26" cy="40" r="4" fill="#3fb6ff" stroke="#6b4a00" stroke-width="2"/><circle cx="74" cy="40" r="4" fill="#3fb6ff" stroke="#6b4a00" stroke-width="2"/></svg>';
@@ -2631,14 +2643,18 @@ function passSetup(){
 /* A human vs human game. opts: {names:[w,b], local, mySide, net, done(result)} */
 function humanGame(opts){
   const ch = new Chess(opts.fen || undefined);
-  let over = false;
+  for (const m of (opts.moves || [])){ try { ch.move(m); } catch(e){ break; } }
+  let over = false, drawAsked = false, drawSeen = 0;
+  const lans = () => ch.history({ verbose:true }).map(m => m.lan);
   const mySide = opts.local ? null : opts.mySide;
   main.innerHTML = `${backHead(opts.title || 'Versus', 'versus')}
     <div class="row" id="topP"></div><div class="boardwrap" id="bw"></div><div class="row imm-bottom" id="botP"></div>
     <div class="movelist" id="ml"></div>
     <div class="row" id="taunts">${D.TAUNTS.map(t => `<button class="btn ghost sm" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-    <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="resign">Resign</button></div><p class="small mute" id="netNote"></p>`;
-  $('#backBtn').onclick = async () => { if (over || await confirmSheet(opts.leaveAsk || 'Leave this game?', 'Leave', 'Stay')){ const was = over; over = true; opts.onLeave && opts.onLeave(was); route(opts.backTo || 'versus'); } };
+    <div class="row" style="margin-top:8px;gap:8px">${opts.net ? '<button class="btn ghost grow" id="draw">Offer a draw</button>' : ''}<button class="btn ghost grow" id="resign">Resign</button></div><p class="small" id="netNote" style="font-weight:700"></p>`;
+  $('#backBtn').onclick = async () => { if (over || await confirmSheet(opts.leaveAsk || 'Leave this game?', 'Leave', 'Stay')){ const was = over;
+    if (!was && opts.leaveResigns && opts.net){ opts.net.send({ moves: lans(), resign: mySide }); end(mySide === 'w' ? 'b' : 'w', 'You left', true); await new Promise(r => setTimeout(r, 400)); }
+    over = true; opts.onLeave && opts.onLeave(was); route(opts.backTo || 'versus'); } };
   const orient = () => opts.local ? (S.settings.flip ? ch.turn() : 'w') : mySide;
   const face = (side) => !opts.local && side === opts.mySide ? meAv() : (avArt(opts.avs && opts.avs[side]) || A.player(side === 'w' ? '#fbf6ea' : '#2a2632'));
   const pl = (side) => `<div class="row" style="gap:8px;padding:4px 0"><span class="avw" style="width:36px;height:36px;border:2px solid var(--line)">${face(side)}</span><b class="grow">${esc(opts.names[side === 'w' ? 0 : 1])}</b>${ch.turn() === side && !over ? '<span class="tag">to move</span>' : ''}<span class="small mute" id="bub-${side}"></span></div>`;
@@ -2655,20 +2671,23 @@ function humanGame(opts){
   const after = (mv, mine) => {
     (mv.captured ? SND.cap : SND.move)(); if (ch.inCheck()) SND.check();
     paint(mv);
-    if (mine && opts.net) opts.net.send({ moves: ch.history({ verbose:true }).map(m => m.lan) });
+    if (mine && opts.net) opts.net.send({ moves: lans() });
+    if (opts.net && drawAsked && ch.history().length > drawSeen + 1){ drawAsked = false; const b = $('#draw'); if (b){ b.disabled = false; b.textContent = 'Offer a draw'; } }
     if (ch.isGameOver()) end(ch.isCheckmate() ? (ch.turn() === 'w' ? 'b' : 'w') : 'd', ch.isCheckmate() ? 'Checkmate' : 'Draw');
   };
-  const end = (winner, why) => {
+  const end = (winner, why, quiet) => {
     if (over) return; over = true;
+    const db = $('#draw'); if (db) db.disabled = true;
     S.versus.played++; if (!opts.local && winner === mySide) S.versus.won++;
     if (!opts.local && opts.oppLv) rateGame(opts.oppLv, winner === 'd' ? .5 : winner === mySide ? 1 : 0, 24);
     markActive(); save();
     if (!opts.local && winner === mySide) addRespect(30, 'versus win');
+    opts.onEnd && opts.onEnd(winner);
+    if (quiet) return;
     (winner === 'd' || opts.local || winner === mySide ? SND.win : SND.lose)();
     if (winner !== 'd') confetti();
     paint(lastOf(ch));
     const wn = winner === 'd' ? null : opts.names[winner === 'w' ? 0 : 1];
-    opts.onEnd && opts.onEnd(winner);
     if (opts.done && opts.tourney){ setTimeout(() => opts.done(winner), 300); return; }
     const iWon = !opts.local && winner === mySide;
     const head = winner === 'd' ? 'Draw' : opts.local ? `${esc(wn)} wins!` : iWon ? 'You win!' : `${esc(wn)} wins`;
@@ -2681,31 +2700,57 @@ function humanGame(opts){
     if (over) return;
     const side = opts.local ? ch.turn() : mySide;
     if (!await confirmSheet(`${opts.names[side === 'w' ? 0 : 1]}, resign?`, 'Resign', 'Keep playing')) return;
-    if (opts.net) opts.net.send({ moves: ch.history({ verbose:true }).map(m => m.lan), resign: side });
-    end(side === 'w' ? 'b' : 'w', `${opts.names[side === 'w' ? 0 : 1]} resigned`);
+    if (opts.net) opts.net.send({ moves: lans(), resign: side });
+    end(side === 'w' ? 'b' : 'w', opts.local ? `${opts.names[side === 'w' ? 0 : 1]} resigned` : 'You resigned');
+  };
+  if ($('#draw')) $('#draw').onclick = async () => {
+    if (over || drawAsked) return;
+    if (!await confirmSheet(`Offer ${opts.names[mySide === 'w' ? 1 : 0]} a draw?`, 'Offer a draw', 'Keep playing')) return;
+    if (over) return;
+    drawAsked = true; drawSeen = ch.history().length; opts.net.ping({ moves: lans(), draw: 'offer' });
+    const b = $('#draw'); b.disabled = true; b.textContent = 'Draw offered';
   };
   $('#taunts').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; const side = opts.local ? ch.turn() : mySide; showTaunt(side, b.dataset.t); if (opts.net) opts.net.taunt(b.dataset.t); };
   const showTaunt = (side, t) => { const el = $('#bub-' + side); if (el){ el.textContent = '"' + t + '"'; tone(520, .06); setTimeout(() => { if (el.textContent === '"' + t + '"') el.textContent = ''; }, 3000); } };
   paint();
   /* network hooks */
   if (opts.net){
+    const oppSide = mySide === 'w' ? 'b' : 'w', oppName = () => opts.names[oppSide === 'w' ? 0 : 1];
+    let drawSheet = false;
     opts.net.onState = (st) => {
       if (over || !st || !Array.isArray(st.moves)) return;
-      const mine = ch.history({ verbose:true }).map(m => m.lan);
+      const mine = lans();
       if (st.moves.length < mine.length) { opts.net.send({ moves: mine }); return; }
-      if (st.moves.length === mine.length && !st.resign) return;
-      const t = new Chess();
-      try { for (const m of st.moves) t.move(m); } catch(e){ return; }
       for (let i=0;i<mine.length;i++) if (mine[i] !== st.moves[i]) return;
-      const fresh = st.moves.slice(mine.length);
-      let last = null;
-      for (const m of fresh){ const side = ch.turn(); if (side === mySide) return; last = ch.move(m); }
-      if (last) after(last, false);
-      if (st.resign && st.resign !== mySide) end(mySide, `${opts.names[st.resign === 'w' ? 0 : 1]} resigned`);
+      if (st.moves.length > mine.length){
+        const t = new Chess();
+        try { for (const m of st.moves) t.move(m); } catch(e){ return; }
+        let last = null;
+        for (const m of st.moves.slice(mine.length)){ try { last = ch.move(m); } catch(e){ break; } }
+        if (last) after(last, false);
+        opts.net.seen && opts.net.seen(lans());
+        if (over) return;
+      }
+      if (st.resign === oppSide) return end(mySide, `${oppName()} resigned`);
+      if (st.abandon === mySide) return end(oppSide, `You were away too long, so ${oppName()} took the win`);
+      if (st.draw === 'yes' && drawAsked) return end('d', 'Draw agreed');
+      if (st.draw === 'no' && drawAsked){ toast(`${oppName()} wants to keep playing`); const b = $('#draw'); if (b) b.textContent = 'Offer a draw'; }
+      if (st.draw === 'offer' && !drawSheet){ drawSheet = true;
+        sheet(`<h2>${esc(oppName())} offers a draw</h2><p class="mute">A draw ends the game with no winner.</p><div class="row" style="margin-top:14px;gap:8px"><button class="btn ghost grow" data-a="n">Keep playing</button><button class="btn pink grow" data-a="y">Take the draw</button></div>`,
+          (el, close) => { el.querySelector('[data-a=n]').onclick = () => { drawSheet = false; close(); opts.net.ping({ moves: lans(), draw: 'no' }); };
+            el.querySelector('[data-a=y]').onclick = () => { drawSheet = false; close(); if (over) return; opts.net.send({ moves: lans(), draw: 'yes' }); end('d', 'Draw agreed'); }; }); }
     };
     opts.net.onTaunt = (t) => showTaunt(mySide === 'w' ? 'b' : 'w', t);
-    opts.net.onGone = () => { const n = $('#netNote'); if (n) n.textContent = 'Your opponent looks disconnected. Waiting for them to come back.'; };
-    opts.net.onBack = () => { const n = $('#netNote'); if (n) n.textContent = ''; opts.net.send({ moves: ch.history({ verbose:true }).map(m => m.lan) }); };
+    const note = (h) => { const n = $('#netNote'); if (n) n.innerHTML = h; };
+    opts.net.onGone = () => { if (!over) note(`${esc(oppName())} left the game screen. Waiting for them to come back.`); };
+    opts.net.onAway = () => { if (over) return; const away = opts.net.away ? opts.net.away() : 0;
+      const nn = $('#netNote'); if (!nn) return;
+      if (away < 60000){ if (!nn.textContent) opts.net.onGone(); return; }
+      if ($('#claimWin')) return;
+      note(`${esc(oppName())} has been gone a minute. <button class="btn pink sm" id="claimWin" style="margin-left:6px">Take the win</button>`);
+      $('#claimWin').onclick = () => { if (over) return; opts.net.send({ moves: lans(), abandon: oppSide }); end(mySide, `${oppName()} left the game`); note(''); }; };
+    opts.net.onBack = () => { if (!over) note(''); };
+    opts.net.onNet = (up) => { if (!over) note(up ? '' : 'Your connection dropped. Reconnecting...'); };
   }
 }
 
@@ -2784,27 +2829,58 @@ function joinFromLink(code, from){
   };
   go();
 }
+/* the friend game this phone is in, kept so a reload, a sleeping phone or a closed tab can go straight back to it */
+const LIVE_KEY = 'chessbully.live';
+const liveRec = {
+  get(){ try { const r = JSON.parse(localStorage.getItem(LIVE_KEY) || 'null'); if (!r || !/^[A-Z0-9]{4,24}$/i.test(r.code || '') || !/^p[a-z0-9]{12}$/.test(r.pid || '')) return null;
+    return Date.now() - (r.t || 0) < (r.phase === 'play' ? 12 * 3600e3 : 30 * 60e3) ? r : null; } catch(e){ return null; } },
+  set(r){ try { if (r){ r.t = Date.now(); localStorage.setItem(LIVE_KEY, JSON.stringify(r)); } else localStorage.removeItem(LIVE_KEY); } catch(e){} },
+  patch(code, o){ const r = liveRec.get(); if (r && r.code === code) liveRec.set(Object.assign(r, o)); }
+};
+const newPid = () => 'p' + sbSecret().slice(0, 12);
+const oppNick = (r) => { if (!r || !r.colors) return 'your friend'; const side = r.colors.w === r.pid ? 'b' : 'w'; return cleanNick(String((r.colors.nicks || {})[side] || '')) || 'your friend'; };
+function resumeLive(r){
+  if (!r) return route('versus');
+  let tries = 0;
+  const go = () => { if (!CAP.room){ if (++tries < 40) return setTimeout(go, 250); return noRoom(); } liveGame(r.code, r.host, r.quick, { resume: r, link: r.link, from: r.from }); };
+  go();
+}
 async function liveGame(code, host, quick, info){
   info = info || {};
-  const waitTxt = info.wait || (host ? (info.link ? 'Waiting for your friend to tap the link' : 'Waiting for your opponent') : info.from ? `Joining ${cleanNick(info.from) || 'your friend'}'s game` : 'Joining');
-  const TI = info.tour;
-  main.innerHTML = backHead(TI ? 'Tournament' : quick ? 'Quick match' : 'Challenge a friend', 'versus') + `<div class="card chwait" style="text-align:center">${TI ? `<p class="tround">${esc(TI.round)}</p><div class="chpics"><span class="chpic">${meAv()}</span><b class="chvs">VS</b><span class="chpic who">?</span></div>` : ''}${host && info.link ? `<div class="chpics"><span class="chpic">${meAv()}</span><b class="chvs">VS</b><span class="chpic who">?</span></div>` : ''}${quick || TI || info.link || info.from ? '' : `<p class="small mute">Game code</p><p style="font:44px Bungee,sans-serif;letter-spacing:8px;margin:4px 0">${esc(code)}</p>`}<p class="load" style="justify-content:center"><span class="spin"></span> ${esc(waitTxt)}...</p>${TI ? '<p class="small">Your game starts as soon as they open it.</p>' : ''}
-    ${host && info.link ? `<p class="small mute">Keep this screen open. The game starts when they tap it.</p><button class="btn pink full" id="chAgain" style="margin-top:10px">Send the link again</button><p class="small mute" style="margin-top:10px">Or they can type code <b>${esc(code)}</b> in Challenge a friend.</p>` : ''}</div>`;
-  if (TI) $('#backBtn').onclick = () => { TI.back(true); route('tour'); }; else bindBack('versus');
+  const TI = info.tour, back = info.resume && info.resume.code === code ? info.resume : null;
+  const old = back || (() => { const r = liveRec.get(); return r && r.code === code ? r : null; })();
+  const pid = old ? old.pid : newPid();
+  if (!TI) liveRec.set(Object.assign(old || {}, { code, pid, host: !!host, quick: !!quick, link: !!info.link, from: info.from || '', phase: old && old.phase === 'play' ? 'play' : 'wait' }));
+  const waitTxt = back && back.phase === 'play' ? `Getting you back in your game with ${oppNick(back)}` : info.wait || (host ? (info.link ? 'Waiting for your friend to tap the link' : 'Waiting for your opponent') : info.from ? `Joining ${cleanNick(info.from) || 'your friend'}'s game` : 'Joining');
+  const showLink = host && info.link && !(back && back.phase === 'play');
+  main.innerHTML = backHead(TI ? 'Tournament' : quick ? 'Quick match' : 'Challenge a friend', 'versus') + `<div class="card chwait" style="text-align:center">${TI ? `<p class="tround">${esc(TI.round)}</p><div class="chpics"><span class="chpic">${meAv()}</span><b class="chvs">VS</b><span class="chpic who">?</span></div>` : ''}${showLink ? `<div class="chpics"><span class="chpic">${meAv()}</span><b class="chvs">VS</b><span class="chpic who">?</span></div>` : ''}${quick || TI || info.link || info.from || back ? '' : `<p class="small mute">Game code</p><p style="font:44px Bungee,sans-serif;letter-spacing:8px;margin:4px 0">${esc(code)}</p>`}<p class="load" style="justify-content:center"><span class="spin"></span> ${esc(waitTxt)}...</p>${TI ? '<p class="small">Your game starts as soon as they open it.</p>' : ''}<p class="small" id="chNote" style="font-weight:700"></p>
+    ${showLink ? `<p class="small mute">The game starts when they tap it. You can leave this screen and come back.</p><button class="btn pink full" id="chAgain" style="margin-top:10px">Send the link again</button><p class="small mute" style="margin-top:10px">Or they can type code <b>${esc(code)}</b> in Challenge a friend.</p>` : ''}</div>`;
+  if (TI) $('#backBtn').onclick = () => { TI.back(true); route('tour'); }; else $('#backBtn').onclick = () => { liveRec.set(null); route('versus'); };
   if ($('#chAgain')) $('#chAgain').onclick = () => shareChallenge(code);
   let rm;
-  try { rm = await CAP.room.join('cb-' + code.toLowerCase()); } catch(e){ toast('Could not open that game. Try again.'); if (TI){ TI.back(true); return route('tour'); } return route('versus'); }
+  try { rm = await CAP.room.join('cb-' + code.toLowerCase(), pid); } catch(e){ toast('Could not open that game. Try again.'); if (TI){ TI.back(true); return route('tour'); } return route('versus'); }
   if (TI && (!TOUR || TOUR.gk !== code)){ rm.leave().catch(()=>{}); return; }
-  let started = false, colors = null, heard = false, resend = null;
+  if (!$('.chwait')){ rm.leave().catch(()=>{}); return; }
+  const keep = !TI && !!rm.me;
+  if (!TI && !keep) liveRec.set(null);
+  let started = false, colors = null, heard = false, resend = null, beat = null, theirLen = -1, lastHeard = Date.now(), awaySince = 0, finished = false;
   const unsub = [];
-  const myPeer = () => (rm.peers().find(p => p.sameTab) || {}).peer;
-  const leave = () => { clearInterval(resend); unsub.forEach(u => { try{ u(); }catch(e){} }); rm.leave().catch(()=>{}); };
+  const myPeer = () => rm.me || (rm.peers().find(p => p.sameTab) || {}).peer;
+  const leave = () => { clearInterval(resend); clearInterval(beat); unsub.forEach(u => { try{ u(); }catch(e){} }); rm.leave().catch(()=>{}); };
   cur.cleanup = leave;
-  let lastSt = { moves: [] };
-  const net = { send: (st) => { lastSt = st; return rm.emit('state', Object.assign({ colors }, st)).catch(()=>{}); }, taunt: (t) => rm.emit('emote', { t: String(t).slice(0,30) }).catch(()=>{}) };
-  const begin = (cols) => {
+  let lastSt = { moves: (back && Array.isArray(back.moves)) ? back.moves : [] };
+  const net = {
+    send: (st) => { lastSt = st; if (keep && !finished) liveRec.patch(code, { moves: st.moves }); return rm.emit('state', Object.assign({ colors }, st)).catch(()=>{}); },
+    seen: (moves) => { if (moves.length > (lastSt.moves || []).length){ lastSt = { moves }; if (keep && !finished) liveRec.patch(code, { moves }); } },
+    ping: (extra) => rm.emit('state', Object.assign({ colors, moves: lastSt.moves }, extra)).catch(()=>{}),
+    taunt: (t) => rm.emit('emote', { t: String(t).slice(0,30) }).catch(()=>{}),
+    finish: () => { finished = true; if (keep) liveRec.set(null); [1500, 4000].forEach(ms => setTimeout(() => rm.emit('state', Object.assign({ colors }, lastSt)).catch(()=>{}), ms)); },
+    away: () => awaySince ? Date.now() - awaySince : 0
+  };
+  const begin = (cols, moves) => {
     if (started) return; started = true; colors = cols;
     const mySide = cols.w === myPeer() ? 'w' : 'b';
+    if (keep) liveRec.patch(code, { phase: 'play', colors: cols, moves: moves || [] });
     const nk = (side) => cleanNick(String((cols.nicks || {})[side] || '')) || (side === 'w' ? 'White' : 'Black');
     const avs = { w: String((cols.avs || {}).w || ''), b: String((cols.avs || {}).b || '') };
     const lvs = cols.lv && typeof cols.lv === 'object' ? { w: lvOf(cols.lv.w), b: lvOf(cols.lv.b) } : null, oppLv = lvs ? lvs[mySide === 'w' ? 'b' : 'w'] : 0;
@@ -2812,22 +2888,39 @@ async function liveGame(code, host, quick, info){
       leaveAsk: 'Leave this game? You will be out of the tournament.', onEnd: (w) => TI.result(w, mySide),
       endNote: (w) => w === 'd' ? 'A draw. You play again with fresh colors.' : w === mySide ? 'You move on in the bracket.' : 'You are out of the tournament. Stay and watch who wins.',
       done: () => { TI.back(); leave(); route('tour'); } });
-    else humanGame({ names:[nk('w'), nk('b')], avs, mySide, net, oppLv, title: quick ? 'Quick match' : 'Live game', onLeave: leave,
+    else humanGame({ names:[nk('w'), nk('b')], avs, mySide, net, oppLv, moves, title: quick ? 'Quick match' : 'Live game', onLeave: leave, leaveAsk: 'Leave this game? It counts as a loss.', leaveResigns: true,
+      onEnd: () => net.finish(),
       done: () => { leave(); route('versus'); },
       rematch: () => { const c2 = newCode(); rm.emit('state', { rematch: c2 }).catch(()=>{}).then(() => { leave(); liveGame(c2, true, false, { wait: `Waiting for ${nk(mySide === 'w' ? 'b' : 'w')} to say yes` }); }); },
       again: () => { leave(); challenge(); } });
     cur.cleanup = leave;
     const opp = mySide === 'w' ? 'b' : 'w', pic = (side) => side === mySide ? meAv() : (avArt(avs[side]) || A.player(side === 'w' ? '#fbf6ea' : '#2a2632'));
-    faceoff({ n: nk('w'), pic: pic('w'), lv: lvs && lvs.w }, { n: nk('b'), pic: pic('b'), lv: lvs && lvs.b }, host && !quick ? `${nk(opp)} is in. ${mySide === 'w' ? 'You move first.' : nk('w') + ' moves first.'}` : mySide === 'w' ? 'You move first' : nk('w') + ' moves first');
-    if (!host) net.send({ moves: [] });
+    if (moves && moves.length) toast(`Back in your game with ${nk(opp)}`);
+    else faceoff({ n: nk('w'), pic: pic('w'), lv: lvs && lvs.w }, { n: nk('b'), pic: pic('b'), lv: lvs && lvs.b }, host && !quick ? `${nk(opp)} is in. ${mySide === 'w' ? 'You move first.' : nk('w') + ' moves first.'}` : mySide === 'w' ? 'You move first' : nk('w') + ' moves first');
+    if (!host || (moves && moves.length)) net.send({ moves: lastSt.moves });
+    // keep the two phones in step: if they haven't got my last move, send it again; notice when they've gone quiet
+    beat = setInterval(() => {
+      if (finished) return clearInterval(beat);
+      const oppPeer = colors.w === myPeer() ? colors.b : colors.w, here = rm.peers().some(p => p.peer === oppPeer);
+      if (here) lastHeard = Date.now();
+      if (!here && Date.now() - lastHeard > 8000){ if (!awaySince){ awaySince = lastHeard; net.onGone && net.onGone(); } else net.onAway && net.onAway(); }
+      if (theirLen < (lastSt.moves || []).length || lastSt.resign) net.send(lastSt);
+    }, 3000);
   };
+  // back from a reload or a closed tab: go straight to the board
+  if (back && back.phase === 'play' && back.colors && (back.colors.w === pid || back.colors.b === pid)) begin(back.colors, lastSt.moves);
   unsub.push(rm.on('state', (msg) => {
     if (msg.sameTab) return;
     const d = (msg.data && typeof msg.data === 'object') ? msg.data : {};
     if (d.rematch) return askRematch(msg);
     const me = myPeer();
-    if (!started && !host && d.colors && (d.colors.w === me || d.colors.b === me) && (d.colors.w === msg.peer || d.colors.b === msg.peer)) begin(d.colors);
-    if (started && colors && (msg.peer === colors.w || msg.peer === colors.b)){ heard = true; net.onState && net.onState(d); }
+    if (!started && !host && d.colors && (d.colors.w === me || d.colors.b === me) && (d.colors.w === msg.peer || d.colors.b === msg.peer)) begin(d.colors, []);
+    if (!started && d.colors && d.colors.w && d.colors.b && d.colors.w !== me && d.colors.b !== me){ const n = $('#chNote'); if (n) n.textContent = 'This game already started with someone else. Ask for a new link.'; }
+    if (started && colors && (msg.peer === colors.w || msg.peer === colors.b)){
+      heard = true; lastHeard = Date.now(); if (Array.isArray(d.moves)) theirLen = d.moves.length;
+      if (awaySince){ awaySince = 0; net.onBack && net.onBack(); }
+      net.onState && net.onState(d);
+    }
   }));
   const askRematch = (msg) => {
     if (msg.sameTab || !started || !colors || (msg.peer !== colors.w && msg.peer !== colors.b)) return;
@@ -2837,27 +2930,30 @@ async function liveGame(code, host, quick, info){
       (el, close) => { el.querySelector('[data-a=n]').onclick = close; el.querySelector('[data-a=y]').onclick = () => { $$('.ov').forEach(o => o.remove()); leave(); liveGame(c2, false); }; });
   };
   unsub.push(rm.on('emote', (msg) => { if (!msg.sameTab && started && net.onTaunt && colors && (msg.peer === colors.w || msg.peer === colors.b)) net.onTaunt(String((msg.data||{}).t || '').slice(0,30)); }));
+  // the guest waits a while and the host isn't there: say so plainly
+  if (!host && !TI){ const nt = setTimeout(() => { const n = $('#chNote'); if (!started && n && !n.textContent) n.textContent = `${cleanNick(info.from) || 'Your friend'} isn't on the game screen right now. The game starts as soon as they open Chess Bully.`; }, 12000); unsub.push(() => clearTimeout(nt)); }
+  if (rm.onUp) unsub.push(rm.onUp(() => { if (started){ net.onNet && net.onNet(true); net.send(lastSt); } else rm.presence({ nick: S.nick, ready: true, av: avArt(S.avatar) ? S.avatar : '', lv: myLv() }).catch(()=>{}); }));
   unsub.push(rm.onPeers((ch) => {
     const me = myPeer();
     if (host && !started && me){
-      const opp = ch.peers.find(p => !p.sameTab && p.kind === 'viewer' && p.presence && p.presence.ready);
+      const opp = ch.peers.find(p => !p.sameTab && p.peer !== me && p.kind === 'viewer' && p.presence && p.presence.ready);
       if (opp){
         const hostWhite = Math.random() < .5;
         const cols = { w: hostWhite ? me : opp.peer, b: hostWhite ? opp.peer : me, nicks: {} };
         cols.nicks[hostWhite ? 'w' : 'b'] = S.nick; cols.nicks[hostWhite ? 'b' : 'w'] = cleanNick(String(opp.presence.nick || '')) || 'Friend';
         cols.avs = {}; cols.avs[hostWhite ? 'w' : 'b'] = avArt(S.avatar) ? S.avatar : ''; cols.avs[hostWhite ? 'b' : 'w'] = avArt(opp.presence.av) ? opp.presence.av : '';
         cols.lv = {}; cols.lv[hostWhite ? 'w' : 'b'] = myLv(); cols.lv[hostWhite ? 'b' : 'w'] = lvOf(opp.presence.lv);
-        begin(cols);
+        begin(cols, []);
         net.send({ moves: [] });
         resend = setInterval(() => { if (heard) clearInterval(resend); else net.send(lastSt); }, 2000);
       }
     }
     if (started && colors){
       const oppPeer = colors.w === me ? colors.b : colors.w;
-      if (ch.left.some(p => p.peer === oppPeer)) net.onGone && net.onGone();
-      if (ch.joined.some(p => p.peer === oppPeer)) net.onBack && net.onBack();
+      if (ch.joined.some(p => !p.sameTab && p.peer !== oppPeer && p.peer !== me)) net.ping({});
+      if (ch.joined.some(p => p.peer === oppPeer)){ lastHeard = Date.now(); if (awaySince){ awaySince = 0; net.onBack && net.onBack(); } net.send(lastSt); }
     }
-  }, () => { toast('Lost the connection to the game.'); }));
+  }, () => { if (started) net.onNet && net.onNet(false); else toast('Lost the connection. Trying again.'); }));
   rm.presence({ nick: S.nick, ready: true, av: avArt(S.avatar) ? S.avatar : '', lv: myLv() }).catch(()=>{});
 }
 let QM_SID = null;
@@ -3335,9 +3431,10 @@ function onboarding(){
 applySettings(); paintTop(); rollWeek();
 { const lg = $('header.top .logo'); if (lg) lg.innerHTML = logoSVG(true); }
 const LINK = (() => { try { const q = new URLSearchParams(location.search), c = String(q.get('c') || '').toUpperCase(), t = String(q.get('t') || '').toUpperCase(); if (!/^[A-Z]{4}$/.test(c) && !/^[A-Z]{4}$/.test(t)) return null;
-  const from = cleanNick(String(q.get('from') || '')); try { history.replaceState(null, '', location.pathname); } catch(e){} return /^[A-Z]{4}$/.test(t) ? { t, from } : { c, from }; } catch(e){ return null; } })();
+  const from = cleanNick(String(q.get('from') || '')); try { history.replaceState(null, '', location.pathname + (SLOT ? '?slot=' + SLOT : '')); } catch(e){} return /^[A-Z]{4}$/.test(t) ? { t, from } : { c, from }; } catch(e){ return null; } })();
 if (LINK && LINK.t){ markActive(); route('versus'); joinTourFromLink(LINK.t, LINK.from); }
 else if (LINK){ markActive(); route('versus'); joinFromLink(LINK.c, LINK.from); }
+else if (liveRec.get()){ markActive(); route('versus'); resumeLive(liveRec.get()); }
 else if (!S.nick && !S.level) { route('home'); if (!use3d()) onboarding(); } else { markActive(); route('home'); }
 capsInit();
 setTimeout(() => engine(), 1500);
