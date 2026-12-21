@@ -122,7 +122,7 @@ function quests(){
   return [
     { id:'game', text:'Play a game against a rival', need:1 },
     { id:'trap', text:'Crack the trap of the day', need:1 },
-    due >= 2 ? { id:'rehab', text:'Get revenge on 2 old blunders', need:2 } : { id:'puzzle', text:'Solve 3 puzzles', need:3 },
+    due >= 2 ? { id:'rehab', text:'Fix 2 old slips in a warm-up', need:2 } : { id:'puzzle', text:'Solve 3 puzzles', need:3 },
   ];
 }
 function questProgress(id, n=1){
@@ -891,7 +891,7 @@ VIEWS.home = () => {
       <div class="strip pscroll" id="plStrip">${placeCards}</div>
       <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
       
-      ${isNew ? '' : `<div class="extras6 x4 big five"><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button><button class="xb" id="introFix" data-go="rehab" aria-label="Revenge: replay the moves that beat you">${A.icon('revenge')}<span>Revenge</span>${due ? `<em class="bdg">${due}</em>` : ''}</button><button class="xb" id="homeResp" aria-label="Points and scoreboard">${A.icon('fistbump')}<span><b>${compactNum(S.respect)}</b> pts</span></button></div>`}
+      ${isNew ? '' : `<div class="extras6 x4 big five four"><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button><button class="xb" id="homeResp" aria-label="Points and scoreboard">${A.icon('fistbump')}<span><b>${compactNum(S.respect)}</b> pts</span></button></div>`}
     </div></section>`;
   BGHUD = hudOf('#introTop', '#introPanel');
   const paint = () => {
@@ -999,10 +999,7 @@ function homeFlat(){
     ${qs.map(q => { const p = Math.min(q.need, S.quests.prog[q.id]||0); const ok = p >= q.need; return `<div class="quest"><span class="tick ${ok?'on':''}">${ok?'✓':''}</span><span class="grow">${esc(q.text)}</span><span class="small mute">${p}/${q.need}</span></div>`; }).join('')}
     <p class="small mute" style="margin-top:6px">Finish all three for 30 bonus points.</p>
   </div>
-  <div class="grid2">
-    <button class="tile" data-go="trap"><span class="small mute">Trap of the day</span><span class="big">${esc(trapToday().name)}</span><span class="small">${S.traps[today] ? 'Cracked today' : 'Learn it in a minute'}</span></button>
-    <button class="tile" data-go="rehab">${av('ex','smug','sm')}<span class="big">Revenge</span><span class="small">${due ? `${due} waiting for you` : 'Nothing due. Shocking.'}</span></button>
-  </div>
+  <button class="tile full" data-go="trap"><span class="small mute">Trap of the day</span><span class="big">${esc(trapToday().name)}</span><span class="small">${S.traps[today] ? 'Cracked today' : 'Learn it in a minute'}</span></button>
   <div class="card">
     <div class="row"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flamebold')}${(S.streak || 0).toLocaleString()} day${S.streak === 1 ? '' : 's'}</span></div>
     <div class="week" style="margin-top:10px">${week.map(d => `<span><i class="${S.days.includes(d)?'on':''}"></i>${['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()]}</span>`).join('')}</div>
@@ -1137,6 +1134,7 @@ function teachTip(ch, user, c){ return teachPlan(ch, user, c).text; }
 function coachGame(id, userColor, opt = {}){
   if (isTutor(id) && !opt.practice) return tutorView(id);
   if (COACH[id] && COACH[id].warmup && !opt.practice && !cRec(id).done) return courseView(id);
+  if (!opt.warmed && !opt.practice && dueBlunders().length && S.warmDay !== dayKey()) return warmupFirst(() => coachGame(id, userColor, Object.assign({}, opt, { warmed: true })));
   const c = COACH[id], PLAY = fairPlay(c);
   if (fairEase(c)) setTimeout(() => toast(`${shortName(c)} goes a bit easier this game, to keep it fair`), 900);
   const G = { c, ch: new Chess(), user: userColor, teach: !!opt.practice || c.league === 'beginner' || c.league === 'rookie', recs: [], s1p: null, s1: null, busy: false, over: false, pausing: null, explain: explainOn(c, opt.practice), clock: CLOCKS[c.league] ? CLOCKS[c.league].t : 0, rclock: CLOCKS[c.league] ? CLOCKS[c.league].t : 0, inc: CLOCKS[c.league] ? CLOCKS[c.league].inc : 0, tick: null, takebacks: 0 };
@@ -1271,14 +1269,15 @@ function coachGame(id, userColor, opt = {}){
     if (G.over) return;
     const j = E.judge(fenBefore, uci, s1, s2);
     const fact = E.explain(fenBefore, uci, s1, s2, j);
-    G.recs.push({ ply: G.ch.history().length - 1, san: mv.san, cls: j.cls, loss: j.loss, best: j.bestUci ? E.sanOf(fenBefore, j.bestUci) : '', fen: fenBefore });
+    const rec = { ply: G.ch.history().length - 1, san: mv.san, uci, cls: j.cls, loss: j.loss, bestUci: j.bestUci || '', bestCp: j.bestCp, best: j.bestUci ? E.sanOf(fenBefore, j.bestUci) : '', fen: fenBefore, fact };
+    G.recs.push(rec);
     const moodBy = { best:'mad', great:'mad', good:'idle', inacc:'smug', mistake:'happy', blunder:'happy' };
     const lineBy = { best:c.best, great:c.great, good:c.good, inacc:c.inacc, mistake:c.mistake, blunder:c.blunder };
     if (j.cls === 'great' || j.cls === 'best'){ SND.good(); if (j.cls === 'great') addRespect(5, 'great move'); }
     if (j.cls === 'blunder' || j.cls === 'mistake'){
       SND.bad();
       const th = E.theme(fenBefore, uci, s2, s1);
-      S.themes[th] = (S.themes[th] || 0) + 1;
+      S.themes[th] = (S.themes[th] || 0) + 1; rec.theme = th;
       if (j.bestUci && j.loss >= 15) remember({ fen: fenBefore, best: j.bestUci, bestSan: E.sanOf(fenBefore, j.bestUci), played: mv.san, theme: th, coach: id, bestCp: j.bestCp });
     }
     const showLine = G.teach || j.cls !== 'good' || Math.random() < .5;
@@ -1409,13 +1408,14 @@ function coachGame(id, userColor, opt = {}){
     if (res === 'w') confetti();
     const line = pick(res === 'w' ? c.lose : res === 'd' ? c.draw : c.win);
     speak(c, line);
-    const worst = [...G.recs].sort((a,b) => b.loss - a.loss)[0];
+    const moments = bigMoments(G.recs);
     sheet(`<div class="row">${av(id, res === 'w' ? 'mad' : 'happy', 'lg')}<div class="grow"><h2>${res === 'w' ? 'You won!' : res === 'd' ? 'Draw' : 'You lost'}</h2><p class="small mute">${esc(why)}</p></div></div>
       <div class="bubble" style="margin:12px 0 12px 8px">${esc(line)}</div>
       <div class="row"><div class="stat"><b>${acc}%</b><span>Accuracy</span></div><div class="stat"><b>${bestN}</b><span>Best moves</span></div><div class="stat"><b>${mi}</b><span>Mistakes</span></div><div class="stat"><b>${bl}</b><span>Blunders</span></div></div>
-      ${worst && worst.loss >= 15 ? `<p class="small" style="margin-top:12px"><b>Biggest slip:</b> ${esc(worst.san)}. Better was ${esc(worst.best)}. It's saved in Revenge.</p>` : ''}
-      <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-a="home">Done</button><button class="btn pink grow" data-a="again">Rematch</button></div>`,
-      (el, close, ov) => { ov.dataset.sticky = 1; el.querySelector('[data-a=home]').onclick = () => { close(); route('coaches'); }; el.querySelector('[data-a=again]').onclick = () => { close(); coachGame(id, G.user === 'w' ? 'b' : 'w', opt); }; });
+      ${moments.length ? `<button class="btn pink full" data-a="rv" style="margin-top:14px">See your ${moments.length === 1 ? 'big moment' : `${moments.length} big moments`}</button>` : ''}
+      <div class="row" style="margin-top:${moments.length ? 8 : 14}px"><button class="btn ghost grow" data-a="home">Done</button><button class="btn ${moments.length ? 'ghost' : 'pink'} grow" data-a="again">Rematch</button></div>`,
+      (el, close, ov) => { ov.dataset.sticky = 1; el.querySelector('[data-a=home]').onclick = () => { close(); route('coaches'); };
+        const rv = el.querySelector('[data-a=rv]'); if (rv) rv.onclick = () => { close(); cur.cleanup && cur.cleanup(); reviewView(moments, { coach: id, mySide: G.user, back: () => route('coaches') }); }; el.querySelector('[data-a=again]').onclick = () => { close(); coachGame(id, G.user === 'w' ? 'b' : 'w', opt); }; });
   }
 
   engine().then(() => {
@@ -1432,6 +1432,106 @@ function coachGame(id, userColor, opt = {}){
 }
 function clsName(c){ return { best:'Best', great:'Great find', good:'Good', inacc:'Meh', mistake:'Mistake', blunder:'Blunder' }[c]; }
 
+/* ---------------- after a game: your 3 big moments ---------------- */
+// the slips that cost the most, then good moves to fill the rest, in the order they happened
+function bigMoments(recs){
+  const slips = recs.filter(r => r.bestUci && r.loss >= 8 && ['blunder', 'mistake', 'inacc'].includes(r.cls)).sort((a, b) => b.loss - a.loss).slice(0, 3);
+  const rank = (r) => (r.cls === 'great' ? 2 : 0) + (/#/.test(r.san) ? 3 : /x/.test(r.san) ? 1 : 0);
+  const goods = recs.filter(r => r.cls === 'great' || (r.cls === 'best' && /[x#+]/.test(r.san))).sort((a, b) => rank(b) - rank(a)).slice(0, 3 - slips.length);
+  const worst = slips[0];
+  return [...slips.map(r => Object.assign({}, r, { kind: 'slip', worst: r === worst })), ...goods.map(r => Object.assign({}, r, { kind: 'good' }))].sort((a, b) => a.ply - b.ply);
+}
+function reviewView(ms, o){
+  const coach = COACH[o.coach] ? o.coach : 'bully', c = COACH[coach];
+  if (!ms.length){ toast('A clean game. No big moments to show.'); return o.back(); }
+  let i = 0;
+  const show = () => {
+    const m = ms[i], last = i === ms.length - 1, side = m.fen.split(' ')[1], no = Math.floor(m.ply / 2) + 1;
+    main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Your big moments</h3><span class="tag">${i + 1} of ${ms.length}</span></div>
+      <div class="coachbar" id="cbar">${av(coach, m.kind === 'slip' ? 'happy' : 'mad')}<div class="bubble" id="rvB"></div></div>
+      <div class="boardwrap" id="bw"></div>
+      <div class="row" id="rvBtns" style="gap:8px;margin-top:10px"></div>`;
+    $('#backBtn').onclick = o.back;
+    const say = (h) => { $('#rvB').innerHTML = h; };
+    const played = { from: m.uci.slice(0, 2), to: m.uci.slice(2, 4) };
+    if (m.kind === 'slip') say(`<span class="cls ${m.cls}">${clsName(m.cls)}</span><b>${esc(pick(c[m.cls] || c.mistake))}</b><span class="fact">Move ${no}: you played ${esc(m.san)}. ${esc(m.fact || '')} Better was ${esc(m.best)}.</span>`);
+    else say(`<span class="cls best">Nice one</span><b>${esc(pick(c[m.cls] || c.best))}</b><span class="fact">Move ${no}: ${esc(m.san)}. ${esc(m.fact || 'That was the move.')}</span>`);
+    const ch = new Chess(m.fen);
+    let trying = false, done = false;
+    const board = new Board($('#bw'), { coach, orient: o.mySide, movable: () => trying && !done ? side : null, dests: destsFn(() => ch), onMove: async (f, t, p) => {
+      let mv; try { mv = ch.move({ from: f, to: t, promotion: p || 'q' }); } catch(e){ return; }
+      done = true;
+      const uci = mv.from + mv.to + (mv.promotion || '');
+      board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) });
+      let ok = uci === m.bestUci;
+      if (!ok){ try { await engine(); const a = await ENG.analyse(ch.fen(), { depth: 11, multipv: 1, movetime: 1000 }); const after = a.lines[0] ? -a.lines[0].cp : 0; ok = typeof m.bestCp === 'number' && E.wp(m.bestCp) - E.wp(after) < 5; } catch(e){} }
+      if (ok){
+        SND.good(); addRespect(5, 'slip fixed');
+        S.blunders = S.blunders.filter(b => b.fen !== m.fen); save();
+        say(`<span class="cls best">Fixed</span><b>${esc(pick(c.best))}</b><span class="fact">${uci === m.bestUci ? `${esc(mv.san)} is the move.` : `${esc(mv.san)} works too.`}</span>`);
+      } else {
+        SND.bad();
+        remember({ fen: m.fen, best: m.bestUci, bestSan: m.best, played: m.san, theme: m.theme || 'other', coach: o.coach || '', bestCp: m.bestCp });
+        setTimeout(() => { ch.undo(); board.setFen(ch.fen(), { arrows: [{ from: m.bestUci.slice(0, 2), to: m.bestUci.slice(2, 4), kind: 'best' }], animate: false }); }, 700);
+        say(`<span class="cls mistake">Not quite</span><b>${esc(pick(c.mistake))}</b><span class="fact">It was ${esc(m.best)}. I'll bring this one back tomorrow in your warm-up.</span>`);
+      }
+      buttons();
+    }});
+    board.setFen(m.fen, { arrows: m.kind === 'slip' ? [{ ...played, kind: 'bad' }, { from: m.bestUci.slice(0, 2), to: m.bestUci.slice(2, 4), kind: 'best' }] : [{ ...played, kind: 'best' }], animate: false });
+    const buttons = () => {
+      const canTry = m.worst && !trying;
+      $('#rvBtns').innerHTML = `${canTry ? '<button class="btn pink grow" id="rvTry">Try it again</button>' : ''}<button class="btn ${canTry ? 'ghost' : 'pink'} grow" id="rvNext">${last ? 'Done' : 'Next moment'}</button>`;
+      if ($('#rvTry')) $('#rvTry').onclick = () => { trying = true; board.setFen(m.fen, { animate: false }); say(`<b>Find a better move than ${esc(m.san)}.</b><span class="fact">You're ${side === 'w' ? 'White' : 'Black'}. Make your move on the board.</span>`); $('#rvBtns').innerHTML = '<button class="btn ghost grow" id="rvShow">Show me</button>';
+        $('#rvShow').onclick = () => { if (done) return; done = true; remember({ fen: m.fen, best: m.bestUci, bestSan: m.best, played: m.san, theme: m.theme || 'other', coach: o.coach || '', bestCp: m.bestCp });
+          board.setFen(m.fen, { arrows: [{ from: m.bestUci.slice(0, 2), to: m.bestUci.slice(2, 4), kind: 'best' }], animate: false }); say(`<b>It was ${esc(m.best)}.</b><span class="fact">I'll bring this one back tomorrow in your warm-up.</span>`); buttons(); }; };
+      $('#rvNext').onclick = () => { SND.tap && SND.tap(); if (last) o.back(); else { i++; show(); } };
+    };
+    buttons();
+  };
+  show();
+}
+/* a friend game has no rival watching each move, so the engine looks it over once it ends */
+async function reviewHuman(lans, mySide, back, names){
+  main.innerHTML = backHead('Your big moments', 'versus') + `<div class="card chwait" style="text-align:center"><p class="load" style="justify-content:center"><span class="spin"></span> Looking over your game</p><p class="small" id="rvPct" style="font-weight:700">0%</p></div>`;
+  let gone = false; $('#backBtn').onclick = () => { gone = true; back(); };
+  const fens = [], ch = new Chess(); fens.push(ch.fen());
+  for (const m of lans){ try { ch.move(m); } catch(e){ break; } fens.push(ch.fen()); }
+  const want = new Set(); for (let k = 0; k < fens.length - 1; k++) if (fens[k].split(' ')[1] === mySide){ want.add(k); want.add(k + 1); }
+  try { await engine(); } catch(e){}
+  const res = {}; let n = 0;
+  for (const k of [...want].sort((a, b) => a - b)){
+    if (gone) return;
+    const t = new Chess(fens[k]);
+    if (t.isGameOver()) res[k] = { lines: t.isCheckmate() ? [{ uci: '', cp: -E.MATE, mate: 0, pv: [] }] : [{ uci: '', cp: 0, mate: null, pv: [] }] };
+    else { try { res[k] = await ENG.analyse(fens[k], { depth: 10, multipv: 2, movetime: 350 }); } catch(e){ res[k] = { lines: [] }; } }
+    n++; const p = $('#rvPct'); if (p) p.textContent = Math.round(n / want.size * 100) + '%';
+  }
+  if (gone) return;
+  const recs = [];
+  for (let k = 0; k < fens.length - 1; k++){
+    if (fens[k].split(' ')[1] !== mySide || !res[k] || !res[k].lines.length || !res[k + 1]) continue;
+    const uci = lans[k];
+    try {
+      const j = E.judge(fens[k], uci, res[k], res[k + 1]);
+      const fact = E.explain(fens[k], uci, res[k], res[k + 1], j);
+      const san = new Chess(fens[k]).move(E.uciToObj(uci)).san;
+      const r = { ply: k, san, uci, cls: j.cls, loss: j.loss, bestUci: j.bestUci || '', best: j.bestUci ? E.sanOf(fens[k], j.bestUci) : '', fen: fens[k], fact, bestCp: j.bestCp };
+      if (j.cls === 'blunder' || j.cls === 'mistake') r.theme = E.theme(fens[k], uci, res[k + 1], res[k]);
+      recs.push(r);
+    } catch(e){}
+  }
+  reviewView(bigMoments(recs), { coach: 'bully', mySide, back });
+}
+/* yesterday's slips come back for a quick go before the next rival game */
+function warmupFirst(go){
+  const due = dueBlunders();
+  if (!due.length || S.warmDay === dayKey()) return go();
+  S.warmDay = dayKey(); save();
+  const n = Math.min(3, due.length);
+  sheet(`<h2>Quick warm-up?</h2><p class="mute">${n === 1 ? 'One move' : `${n} moves`} from your last games, before you play. Find the better move each time.</p><div class="row" style="margin-top:14px;gap:8px"><button class="btn ghost grow" data-a="n">Skip</button><button class="btn pink grow" data-a="y">Warm up</button></div>`,
+    (el, close) => { el.querySelector('[data-a=n]').onclick = () => { close(); go(); }; el.querySelector('[data-a=y]').onclick = () => { close(); drill(due.slice(0, n), go); }; });
+}
+
 /* ---------------- blunder memory ---------------- */
 const BOXES = [1, 3, 7, 14, 30];
 function remember(b){
@@ -1446,7 +1546,7 @@ function rehabView(){
   const due = dueBlunders();
   const all = S.blunders.length;
   if (!due.length){
-    main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Revenge</h3></div>
+    main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Warm-up</h3></div>
       <div class="card"><div class="row">${av('ex','smug','lg')}<div class="bubble">${all ? `Nothing due today. I've still got ${all} of your mistakes on file though. See you tomorrow.` : 'No blunders on file yet. Go play a rival. You will make some. Trust me.'}</div></div></div>
       ${all ? `<button class="btn ghost full" id="early">Drill one early anyway</button>` : `<button class="btn pink full" data-go="coaches">Play a rival</button>`}`;
     $('#backBtn').onclick = () => route('train');
@@ -1456,20 +1556,23 @@ function rehabView(){
   }
   drill(due.slice(0, 8));
 }
-function drill(list){
+function drill(list, then){
   let i = 0, fixedNow = 0;
+  const out = () => then ? then() : route('home');
   const step = () => {
     if (i >= list.length){
-      main.innerHTML = `<div class="card"><div class="row">${av('ex', fixedNow === list.length ? 'mad' : 'smug', 'lg')}<div class="bubble">${fixedNow === list.length ? "Okay. You actually fixed them. I'm... not sure how I feel." : `You fixed ${fixedNow} of ${list.length}. The rest come back soon. Like me.`}</div></div></div><button class="btn pink full" id="dn">Done</button>`;
-      $('#dn').onclick = () => route('train'); return;
+      main.innerHTML = `<div class="card"><div class="row">${av('ex', fixedNow === list.length ? 'mad' : 'smug', 'lg')}<div class="bubble">${fixedNow === list.length ? "Okay. You actually fixed them. I'm... not sure how I feel." : `You fixed ${fixedNow} of ${list.length}. The rest come back soon. Like me.`}</div></div></div><button class="btn pink full" id="dn">${then ? "Let's play" : 'Done'}</button>`;
+      $('#dn').onclick = out; return;
     }
     const b = list[i]; const ch = new Chess(b.fen); const side = ch.turn();
     let tries = 0;
-    main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Revenge</h3><span class="tag">${i+1}/${list.length}</span></div>
-      <div class="coachbar" id="cbar">${av('ex','smug')}<div class="bubble">Remember this? You played <b>${esc(b.played)}</b> against ${esc(COACH[b.coach]?.name || 'a coach')}. ${esc(E.THEME_NAMES[b.theme] || '')}. Find the better move. You're ${side === 'w' ? 'White' : 'Black'}.</div></div>
-      <div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="shBtn">Show me</button></div>`;
-    $('#backBtn').onclick = () => route('train');
-    const board = new Board($('#bw'), { coach: 'ex', orient: side, movable: () => side, dests: destsFn(() => ch), onMove: async (f, t, p) => {
+    const rv = COACH[b.coach] ? b.coach : 'bully';
+    main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Warm-up</h3><span class="tag">${i+1} of ${list.length}</span></div>
+      <div class="coachbar" id="cbar">${av(rv,'smug')}<div class="bubble">Remember this? You played <b>${esc(b.played)}</b>${COACH[b.coach] ? ` against ${esc(COACH[b.coach].name)}` : ''}. Find the better move. You're ${side === 'w' ? 'White' : 'Black'}.</div></div>
+      <div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="shBtn">Show me</button>${then ? '<button class="btn ghost grow" id="skBtn">Skip to the game</button>' : ''}</div>`;
+    $('#backBtn').onclick = out;
+    if ($('#skBtn')) $('#skBtn').onclick = out;
+    const board = new Board($('#bw'), { coach: rv, orient: side, movable: () => side, dests: destsFn(() => ch), onMove: async (f, t, p) => {
       let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
       const uci = mv.from + mv.to + (mv.promotion || '');
       board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) });
@@ -1483,19 +1586,19 @@ function drill(list){
       if (ok){
         SND.good(); fixedNow++; b.box++; S.fixed++;
         if (b.box >= BOXES.length){ S.blunders = S.blunders.filter(x => x !== b); toast('Fixed for good'); } else b.due = addDays(dayKey(), BOXES[b.box]);
-        questProgress('rehab'); addRespect(8, 'blunder fixed');
-        $('#cbar').innerHTML = av('ex','mad') + `<div class="bubble"><span class="cls best">Fixed</span><b>${esc(pick(COACH.ex.best))}</b>${uci !== b.best ? `<span class="fact">${esc(b.bestSan)} also works.</span>` : ''}</div>`;
+        questProgress('rehab'); addRespect(8, 'slip fixed');
+        $('#cbar').innerHTML = av(rv,'mad') + `<div class="bubble"><span class="cls best">Fixed</span><b>${esc(pick(COACH[rv].best))}</b>${uci !== b.best ? `<span class="fact">${esc(b.bestSan)} also works.</span>` : ''}</div>`;
         i++; setTimeout(step, 1300);
       } else {
         SND.bad(); tries++;
-        $('#cbar').innerHTML = av('ex','happy') + `<div class="bubble"><span class="cls mistake">Nope</span><b>${esc(pick(COACH.ex.mistake))}</b><span class="fact">Try again.</span></div>`;
+        $('#cbar').innerHTML = av(rv,'happy') + `<div class="bubble"><span class="cls mistake">Nope</span><b>${esc(pick(COACH[rv].mistake))}</b><span class="fact">Try again.</span></div>`;
         setTimeout(() => { ch.undo(); board.setFen(ch.fen(), { marks: tries >= 2 ? { [b.best.slice(0,2)]: 'goal' } : {} }); }, 900);
       }
     }});
     board.setFen(ch.fen(), {});
     $('#shBtn').onclick = () => {
       board.setFen(ch.fen(), { arrows: [{ from: b.best.slice(0,2), to: b.best.slice(2,4), kind: 'best' }] });
-      $('#cbar').innerHTML = av('ex','smug') + `<div class="bubble">It was <b>${esc(b.bestSan)}</b>. I'll ask you again tomorrow.</div>`;
+      $('#cbar').innerHTML = av(rv,'smug') + `<div class="bubble">It was <b>${esc(b.bestSan)}</b>. I'll ask you again tomorrow.</div>`;
       b.due = addDays(dayKey(), 1); b.box = 0; save();
       setTimeout(() => { i++; step(); }, 2200);
     };
@@ -2691,11 +2794,12 @@ function humanGame(opts){
     paint(lastOf(ch));
     const wn = winner === 'd' ? null : opts.names[winner === 'w' ? 0 : 1];
     if (opts.done && opts.tourney){ setTimeout(() => opts.done(winner), 300); return; }
-    const iWon = !opts.local && winner === mySide;
+    const iWon = !opts.local && winner === mySide, canReview = !!opts.review && ch.history().length >= 6;
     const head = winner === 'd' ? 'Draw' : opts.local ? `${esc(wn)} wins!` : iWon ? 'You win!' : `${esc(wn)} wins`;
     sheet(`<div class="winbox${winner === 'd' ? ' draw' : ''}">${winner === 'd' ? `<div class="winpair"><span class="winpic sm">${face('w')}</span><span class="winpic sm">${face('b')}</span></div>` : `<div class="winpic"><i class="wincrown">${WIN_CROWN}</i>${face(winner)}</div>`}<h2>${head}</h2><p class="mute">${esc(why)}.</p>${opts.endNote ? `<p class="tendnote">${esc(opts.endNote(winner))}</p>` : ''}</div>
-      <div class="row" style="margin-top:14px;gap:8px"><button class="btn ${opts.endNote ? 'pink' : 'ghost'} grow" data-a="x">${opts.endNote ? 'Back to the bracket' : 'Done'}</button>${opts.rematch ? '<button class="btn pink grow" data-a="r">Rematch</button>' : ''}</div>${opts.again ? '<button class="btn ghost full" data-a="g" style="margin-top:8px">Challenge someone else</button>' : ''}`,
-      (el, close) => { el.querySelector('[data-a=x]').onclick = () => { close(); opts.done ? opts.done(winner) : route('versus'); }; const r = el.querySelector('[data-a=r]'); if (r) r.onclick = () => { close(); opts.rematch(); };
+      ${canReview ? '<button class="btn pink full" data-a="rv" style="margin-top:14px">See your big moments</button>' : ''}
+      <div class="row" style="margin-top:${canReview ? 8 : 14}px;gap:8px"><button class="btn ${opts.endNote ? 'pink' : 'ghost'} grow" data-a="x">${opts.endNote ? 'Back to the bracket' : 'Done'}</button>${opts.rematch ? `<button class="btn ${canReview ? 'ghost' : 'pink'} grow" data-a="r">Rematch</button>` : ''}</div>${opts.again ? '<button class="btn ghost full" data-a="g" style="margin-top:8px">Challenge someone else</button>' : ''}`,
+      (el, close) => { const rvb = el.querySelector('[data-a=rv]'); if (rvb) rvb.onclick = () => { close(); opts.review(lans(), mySide); }; el.querySelector('[data-a=x]').onclick = () => { close(); opts.done ? opts.done(winner) : route('versus'); }; const r = el.querySelector('[data-a=r]'); if (r) r.onclick = () => { close(); opts.rematch(); };
         const g = el.querySelector('[data-a=g]'); if (g) g.onclick = () => { close(); opts.again(); }; });
   };
   $('#resign').onclick = async () => {
@@ -2898,7 +3002,8 @@ async function liveGame(code, host, quick, info){
       onEnd: () => net.finish(),
       done: () => { leave(); route('versus'); },
       rematch: () => { const c2 = newCode(); rm.emit('state', { rematch: c2 }).catch(()=>{}).then(() => { leave(); liveGame(c2, true, false, { rematch: true, white: mySide === 'b', wait: `Waiting for ${nk(mySide === 'w' ? 'b' : 'w')} to say yes` }); }); },
-      again: () => { leave(); challenge(); } });
+      again: () => { leave(); challenge(); },
+      review: (mv, side) => { leave(); reviewHuman(mv, side, () => route('versus')); } });
     cur.cleanup = leave;
     const opp = mySide === 'w' ? 'b' : 'w', pic = (side) => side === mySide ? meAv() : (avArt(avs[side]) || letterAv(nk(side)));
     if (moves && moves.length) setTimeout(() => { if (!finished) toast(`Back in your game with ${nk(opp)}`); }, 900);
@@ -3446,5 +3551,5 @@ else if (liveRec.get()){ markActive(); route('versus'); resumeLive(liveRec.get()
 else if (!S.nick && !S.level) { route('home'); if (!use3d()) onboarding(); } else { markActive(); route('home'); }
 capsInit();
 setTimeout(() => engine(), 1500);
-self.__CB = { toast, addRespect, coachGame, whyMove, explainOn, factsView, cardsView, CARDS, schoolDone, tutorView, tutorLesson, tutorSet, planFrom, myLv, rateGame, fairPlay, fairEase, schoolNext, schoolLesson, joinFromLink, challengeLink, get S(){ return S; }, set S(v){ S = v; }, addRespect, ledger, setBoardRows: (r) => { BOARD_ROWS = r; SB.loadedAt = Date.now() + 1e9; }, weekKey, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourneySetup, joinTourFromLink, get TOUR(){ return TOUR; }, setNoShow: (ms) => { TOUR_NOSHOW = ms; }, CAP };
+self.__CB = { reviewView, bigMoments, reviewHuman, warmupFirst, dueBlunders, toast, addRespect, coachGame, whyMove, explainOn, factsView, cardsView, CARDS, schoolDone, tutorView, tutorLesson, tutorSet, planFrom, myLv, rateGame, fairPlay, fairEase, schoolNext, schoolLesson, joinFromLink, challengeLink, get S(){ return S; }, set S(v){ S = v; }, addRespect, ledger, setBoardRows: (r) => { BOARD_ROWS = r; SB.loadedAt = Date.now() + 1e9; }, weekKey, get CA(){ return COURSE_ACT; }, courseView, dailyView, dailyPick, dailyMove: (f, t) => DAILY_MOVE && DAILY_MOVE(f, t), endGame: (r) => END_GAME && END_GAME(r, 'test'), get BG(){ return BG; }, route, coachGame, lessonRung, lessonMove: (f, t) => LESSON_MOVE && LESSON_MOVE(f, t), squareTap: (sq) => SQ_TAP && SQ_TAP(sq), squareHunt, teachTip, get SLIDE_BOARD(){ return SLIDE_BOARD; }, factsView, rulebookView, VIEWS, Board, trapView, mate1View, tacticView, lessonView, openingView, endgameView, rehabView, humanGame, tourneySetup, joinTourFromLink, get TOUR(){ return TOUR; }, setNoShow: (ms) => { TOUR_NOSHOW = ms; }, CAP };
 }
