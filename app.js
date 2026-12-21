@@ -1879,7 +1879,7 @@ function courseView(id, at, sc){
         paint(); cnt(ans.length > 1 ? `Found ${found.size} of ${ans.length}` : '');
         if (found.size >= ans.length) won(miss === 0 ? 3 : miss <= 2 ? 2 : 1, esc(st.why || ''));
       } });
-      const paint = () => { const rem = ans.filter(s => !found.has(s)), g = hinted ? rem : glowOf(ch, rem); board.set(cBoard(ch), { marks: lit(Object.assign({}, marks), g), glow: g, animate: false }); };
+      const paint = () => { const rem = ans.filter(s => !found.has(s)), g = hinted ? rem : []; board.set(cBoard(ch), { marks: lit(Object.assign({}, marks), g), glow: g, animate: false }); };
       COURSE_ACT.tap = (sq) => board.o.onSquare(sq);
       hintBtn(() => { miss = Math.max(miss, 1); hinted = true; paint(); say('Here\'s a hint.', '', litWord()); });
       say(esc(st.t), esc(st.s), esc(st.do)); cnt(ans.length > 1 ? `Found 0 of ${ans.length}` : ''); paint(); return;
@@ -1889,7 +1889,7 @@ function courseView(id, at, sc){
       const rounds = st.rounds || [st]; let r = 0, miss = 0, ch, hintA = null;
       const R = () => Object.assign({}, st, rounds[r]);
       const load = () => { ch = new Chess(R().fen, { skipValidation: true }); hintA = null; prog(r / rounds.length); COURSE_ACT.want = (() => { try { const fr = new Set(ch.moves({ verbose: true }).filter(x => { const af = new Chess(ch.fen(), { skipValidation: true }); af.move({ from: x.from, to: x.to, promotion: x.promotion }); return judge(x, af) === ''; }).map(x => x.from)); return fr.size === 1 ? [...fr][0] : null; } catch(e){ return null; } })(); const bm = rounds[r].bm; paint(bm ? { from: bm.slice(0, 2), to: bm.slice(2, 4), bm: true } : undefined); say(esc(R().t || st.t), esc(R().s || st.s), esc(R().do || st.do)); cnt(''); };
-      const paint = (last) => { const g = last && !last.bm ? [] : glowOf(ch, []); const m = lit({}, g); if (ch.inCheck()){ for (const row of ch.board()) for (const x of row) if (x && x.type === 'k' && x.color === ch.turn()) m[x.square] = 'bad'; } if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } if (hintA) m[hintA.to] = 'goal'; board.set(cBoard(ch), { marks: m, glow: g, last, animate: !!last && !last.bm, labels: R().labels || null, arrows: hintA ? [hintA] : [] }); };
+      const paint = (last) => { const g = last && !last.bm ? [] : (miss || usedHint) ? glowOf(ch, []) : []; const m = lit({}, g); if (ch.inCheck()){ for (const row of ch.board()) for (const x of row) if (x && x.type === 'k' && x.color === ch.turn()) m[x.square] = 'bad'; } if (last){ m[last.from] = 'last'; m[last.to] = 'last'; } if (hintA) m[hintA.to] = 'goal'; board.set(cBoard(ch), { marks: m, glow: g, last, animate: !!last && !last.bm, labels: R().labels || null, arrows: hintA ? [hintA] : [] }); };
       const rightOne = () => ch.moves({ verbose: true }).find(m => { if (m.promotion && m.promotion !== 'q') return false; const a = new Chess(ch.fen(), { skipValidation: true }); a.move({ from: m.from, to: m.to, promotion: m.promotion ? 'q' : undefined }); return !judge(m, a); });
       const showHint = () => { const m = rightOne(); if (!m) return paint(); hintA = { from: m.from, to: m.to, kind: 'hint' }; paint(); say('Here\'s a hint.', '', `Follow the arrow: move the ${E.NAMES[m.piece]} to ${m.to}.`); };
       const judge = (m, after) => { const q = R(), w = q.want;
