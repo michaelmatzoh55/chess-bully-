@@ -1045,7 +1045,7 @@ VIEWS.coaches = () => {
   D.LEAGUES.map(l => `<h2 class="lghead" style="--lc:${l.color}">${esc(l.name)}<small>${leagueDone(l)}/5 beaten</small></h2>` + l.ids.map(id => { const c = COACH[id], i = D.COACHES.indexOf(c), r = coachRec(id); const lock = !r.unlocked;
     return `<div class="card"><button class="coachcard ${lock?'locked':''}" data-c="${c.id}">${av(c.id, r.w ? 'mad' : 'idle')}
       <div class="grow"><div class="row" style="gap:6px"><h3>${esc(c.name)}</h3>${c.boss ? `<span class="bosstag">Boss</span>` : ''}${lock ? A.icon('lock') : ''}${r.w ? '<span class="small" style="color:#7fbf3f">✓ Beaten</span>' : ''}</div>
-      <p class="small mute">${esc(coachPlaceName(c.id))} · ${c.tutor ? 'Lessons ' + tutorSet(c.id).map(l => l.n).join(', ') : 'about ' + c.elo + ' rating'}</p><p class="small"><b>Teaches:</b> ${esc(c.skill)}</p>
+      <p class="small mute">${esc(coachPlaceName(c.id))} · ${c.tutor ? 'Lessons ' + tutorSet(c.id).map(l => l.n).join(', ') : levelWord(c.elo) + ' level'}</p><p class="small"><b>Teaches:</b> ${esc(c.skill)}</p>
       <p class="small mute">${lock ? `Beat ${esc(COACH[leagueOf(c.id).ids.find(x => !coachRec(x).w)].name)} first` : `Record ${r.w}-${r.l}${r.d ? '-' + r.d : ''}`}</p></div></button></div>`; }).join('')).join('');
   $$('[data-c]').forEach(b => b.onclick = () => { const id = b.dataset.c;
     if (!coachRec(id).unlocked){ tip(b, `Beat ${D.COACHES[D.COACHES.indexOf(COACH[id]) - 1].name} first`); return; } pregame(id); });
