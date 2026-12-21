@@ -1528,7 +1528,7 @@ function warmupFirst(go){
   if (!due.length || S.warmDay === dayKey()) return go();
   S.warmDay = dayKey(); save();
   const n = Math.min(3, due.length);
-  sheet(`<h2>Quick warm-up?</h2><p class="mute">${n === 1 ? 'One move' : `${n} moves`} from your last games, before you play. Find the better move each time.</p><div class="row" style="margin-top:14px;gap:8px"><button class="btn ghost grow" data-a="n">Skip</button><button class="btn pink grow" data-a="y">Warm up</button></div>`,
+  sheet(`<h2>Quick warm-up?</h2><p class="mute">${n === 1 ? 'One move you missed in an earlier game. Find the better one before you play.' : `${n} moves you missed in earlier games. Find the better ones before you play.`}</p><div class="row" style="margin-top:14px;gap:8px"><button class="btn ghost grow" data-a="n">Skip</button><button class="btn pink grow" data-a="y">Warm up</button></div>`,
     (el, close) => { el.querySelector('[data-a=n]').onclick = () => { close(); go(); }; el.querySelector('[data-a=y]').onclick = () => { close(); drill(due.slice(0, n), go); }; });
 }
 
@@ -1561,7 +1561,9 @@ function drill(list, then){
   const out = () => then ? then() : route('home');
   const step = () => {
     if (i >= list.length){
-      main.innerHTML = `<div class="card"><div class="row">${av('ex', fixedNow === list.length ? 'mad' : 'smug', 'lg')}<div class="bubble">${fixedNow === list.length ? "Okay. You actually fixed them. I'm... not sure how I feel." : `You fixed ${fixedNow} of ${list.length}. The rest come back soon. Like me.`}</div></div></div><button class="btn pink full" id="dn">${then ? "Let's play" : 'Done'}</button>`;
+      if (then){ toast(fixedNow === list.length ? 'Warm-up done. Now play.' : `You fixed ${fixedNow} of ${list.length}. The rest come back another day.`); return out(); }
+      const lastRv = COACH[(list[list.length - 1] || {}).coach] ? list[list.length - 1].coach : 'bully';
+      main.innerHTML = `<div class="card"><div class="row">${av(lastRv, fixedNow === list.length ? 'mad' : 'smug', 'lg')}<div class="bubble">${fixedNow === list.length ? (list.length === 1 ? "Okay. You fixed it. Don't get comfortable." : "Okay. You fixed them all. Don't get comfortable.") : `You fixed ${fixedNow} of ${list.length}. The rest come back another day.`}</div></div></div><button class="btn pink full" id="dn">${then ? "Let's play" : 'Done'}</button>`;
       $('#dn').onclick = out; return;
     }
     const b = list[i]; const ch = new Chess(b.fen); const side = ch.turn();
