@@ -1248,6 +1248,7 @@ body:has(#main .boardwrap.fl) .taphint{display:none!important}
 .pcseg button{display:flex;align-items:center;justify-content:center;gap:8px}.pcsw{display:flex;gap:1px}.pcsw .pc{width:26px;height:26px;display:block}
 .fl .p .pc{filter:drop-shadow(0 2px 0 rgba(0,0,0,.38)) drop-shadow(0 5px 4px rgba(0,0,0,.28));transition:transform .16s ease-out}
 .fl .p svg.pc{position:absolute;left:-12%;top:-19%;width:124%;height:124%}
+.plt{display:none}.fl .p .plt{display:block;position:absolute;left:5%;top:4%;z-index:3;font:900 clamp(9px,2.7vw,11px)/1 Rubik,sans-serif;color:#fff6dc;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 1px #000;pointer-events:none}html.noletters .fl .p .plt{display:none}#pcsWrap .switch{margin-top:12px}
 .fl .p .ps{stroke-width:3.6}.fl .p .l{stroke-width:2.8}
 .fl .p::before{content:"";position:absolute;left:16%;right:16%;bottom:5%;height:14%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,0));transition:transform .16s ease-out,opacity .16s}
 .fl .p.selp::before,.fl .p.flying::before{transform:scale(.7);opacity:.6}.fl .p.poof::before{display:none}
@@ -1328,7 +1329,7 @@ body:not(.world) .setrow{background:var(--card2);border-color:var(--line)}body:n
 </div>
 <script>
 {
-  const V = '202612210529', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612211927', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;

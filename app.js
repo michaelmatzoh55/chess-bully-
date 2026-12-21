@@ -413,6 +413,8 @@ function applySettings(){
   if (S.settings.three === false){ S.settings.three = true; S.settings.flat = true; } // the old 3D table switch is now the Flat board choice
   document.documentElement.style.cssText = flatVars();
   document.documentElement.classList.toggle('tx', !!FLATS[flatStyle()].tex);
+  if (S.settings.letters === undefined) S.settings.letters = true;
+  document.documentElement.classList.toggle('noletters', !S.settings.letters);
   self.CB3D_STYLE = TEXB[S.settings.board] || S.settings.board || 'pro'; if (self.CB_3D && CB_3D.setStyle) CB_3D.setStyle(self.CB3D_STYLE);
   if (self.CB_3D && CB_3D.sound) CB_3D.sound(S.settings.sound !== false && S.settings.ambient !== false);
   const w3 = typeof use3d === 'function' && use3d();
@@ -498,7 +500,7 @@ class Board2D {
     $$('.sq', this.sqs).forEach(s => { const sq = s.dataset.sq; s.className = 'sq' + (((FILES.indexOf(sq[0]) + +sq[1]-1) % 2 === 0) ? ' d' : '') + (this.marks[sq] ? ' ' + this.marks[sq] : '') + (this.sel === sq ? ' sel' : ''); $$('.dot', s).forEach(d => d.remove()); });
     if (this.sel) for (const t of this.o.dests(this.sel)){ const s = $(`[data-sq="${t}"]`, this.sqs); if (s){ const d = document.createElement('i'); d.className = 'dot' + (this.pos[t] ? ' cap' : ''); s.appendChild(d); } }
     let h = '';
-    for (const [sq, p] of Object.entries(this.pos)){ const [x,y] = this.xy(sq); h += `<div class="p${this.sel === sq ? ' selp' : ''}" data-p="${sq}" style="transform:translate(${x*100}%,${y*100}%)">${flatPiece(p.type, p.color)}</div>`; }
+    for (const [sq, p] of Object.entries(this.pos)){ const [x,y] = this.xy(sq); h += `<div class="p${this.sel === sq ? ' selp' : ''}" data-p="${sq}" style="transform:translate(${x*100}%,${y*100}%)">${flatPiece(p.type, p.color)}<b class="plt" aria-hidden="true">${p.type.toUpperCase()}</b></div>`; }
     // a piece that was just taken bursts off its square
     const gone = last && animate && this.prev && this.prev[last.to] && this.pos[last.to] && this.prev[last.to].color !== this.pos[last.to].color ? this.prev[last.to] : null;
     if (gone){ const [x,y] = this.xy(last.to); h += `<div class="p poof" style="transform:translate(${x*100}%,${y*100}%)">${flatPiece(gone.type, gone.color)}<i class="ring"></i></div>`; }
@@ -3255,7 +3257,7 @@ function settingsSheet(){
     <button class="setrow pfrow" id="pfRow"><span class="avw sm">${meAv()}</span><b class="grow">${S.nick ? esc(S.nick) : 'Add your name and picture'}</b><span>Edit ›</span></button>
     ${sw('sound','Sounds','')}
     ${has3d ? `<p class="setlbl">Board</p><div class="seg" id="viewSeg"><button data-v="3d" aria-pressed="${!S.settings.flat}">3D</button><button data-v="flat" aria-pressed="${!!S.settings.flat}">Flat</button></div><p class="small mute" style="margin-top:6px" id="viewNote">${VIEW_NOTE[S.settings.flat ? 'flat' : '3d']}</p>` : ''}
-    <div id="pcsWrap"${board3d() ? ' hidden' : ''}><p class="setlbl">Pieces</p><div class="pcgrid" id="pcsSeg">${PSETS.map(([k,l]) => `<button data-pc="${k}" aria-pressed="${(S.settings.pieces || 'classic') === k}"><span class="pcsw">${pieceImg(k, 'n', 'w') + pieceImg(k, 'n', 'b')}</span>${l}</button>`).join('')}</div></div>
+    <div id="pcsWrap"${board3d() ? ' hidden' : ''}><p class="setlbl">Pieces</p><div class="pcgrid" id="pcsSeg">${PSETS.map(([k,l]) => `<button data-pc="${k}" aria-pressed="${(S.settings.pieces || 'classic') === k}"><span class="pcsw">${pieceImg(k, 'n', 'w') + pieceImg(k, 'n', 'b')}</span>${l}</button>`).join('')}</div>${sw('letters', 'Letters on pieces', 'K king, Q queen, R rook, B bishop, N knight, P pawn')}</div>
     <p class="setlbl">Coach help</p><div class="seg" id="helpSeg"><button data-h="more" aria-pressed="${helpMore}">More</button><button data-h="less" aria-pressed="${!helpMore}">Less</button></div>
     <p class="small mute" style="margin-top:6px">More: pieces in danger glow red, and the coach stops you after a big mistake.</p>
     <p class="setlbl">Rivals explain their moves</p><div class="seg" id="expSeg">${[['auto','Auto'],['on','On'],['off','Off']].map(([k,l]) => `<button data-x="${k}" aria-pressed="${(S.settings.explain || 'auto') === k}">${l}</button>`).join('')}</div>
