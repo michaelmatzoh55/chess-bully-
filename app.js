@@ -1082,19 +1082,19 @@ function coachGame(id, userColor, opt = {}){
   if (fairEase(c)) setTimeout(() => toast(`${shortName(c)} goes a bit easier this game, to keep it fair`), 900);
   const G = { c, ch: new Chess(), user: userColor, teach: !!opt.practice || c.league === 'beginner' || c.league === 'rookie', recs: [], s1p: null, s1: null, busy: false, over: false, pausing: null, explain: explainOn(c, opt.practice), clock: PLAY.clock ? 300000 : 0, tick: null, takebacks: 0 };
   main.innerHTML = `
-    <div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><h3 class="grow">${esc(c.name)}</h3><span class="load" id="engLoad"><span class="spin"></span> Waking the coach</span>${G.clock ? '<span class="clock" id="clk">5:00</span>' : ''}</div>
+    ${board3d() ? `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><h3 class="grow">${esc(c.name)}</h3><span class="load" id="engLoad"><span class="spin"></span> Waking the coach</span>${G.clock ? '<span class="clock" id="clk">5:00</span>' : ''}</div>` : `<h3 class="srh">${esc(c.name)}</h3>`}
     <div class="coachbar" id="cbar" style="--nm:${esc(JSON.stringify(c.name))}">${av(id, 'idle')}<div class="bubble" id="bub">${esc(pick(c.intro))}</div></div>
     ${S.settings.eval ? '<div class="evalbar"><i id="evi" style="width:50%"></i></div>' : ''}
-    ${board3d() ? '' : '<div class="plate" id="plTop"></div>'}<div class="boardwrap" id="bw" style="--rc:${esc(c.color || '#f5c542')}"></div>${board3d() ? '' : '<div class="plate" id="plBot"></div>'}
+    ${board3d() ? '' : `<div class="plate" id="plTop"><button class="iconbtn pback" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><span class="pin" id="plTopIn"></span><span class="load" id="engLoad"><span class="spin"></span></span>${G.clock ? '<span class="clock" id="clk">5:00</span>' : ''}</div>`}<div class="boardwrap" id="bw" style="--rc:${esc(c.color || '#f5c542')}"></div>${board3d() ? '' : '<div class="plate" id="plBot"><span class="pin" id="plBotIn"></span></div>'}
     ${(S.tapHints || 0) < 3 ? `<div class="taphint" id="tapHint">${A.icon('play')}<span>Tap one of your pieces, then tap where it goes</span></div>` : ''}
     ${G.teach ? '<div class="tipbar" id="tipbar"><i>Tip</i><span>Your move. Tap a piece, then a dot.</span></div>' : ''}
-    <div class="movelist imm-bottom" id="ml"></div>
+    <div class="movelist imm-bottom" id="ml"${!board3d() && G.teach ? ' hidden' : ''}></div>
     <div class="gbar" id="gbar"><button class="btn ghost" id="hintBtn">Hint</button><button class="btn ghost" id="tbBtn">Take back</button>${G.teach ? '' : `<button class="btn ghost" id="radBtn">Radar ${S.settings.radar ? 'on' : 'off'}</button>`}<button class="btn ghost" id="resBtn">Resign</button></div>
     <div id="pauseBar"></div>`;
   const board = new Board($('#bw'), { coach: id, venue: pickedPlace(), captures: true, immersive: true, hud: hudOf(S.settings.eval ? '.evalbar' : '#cbar', '#tipbar, #ml'), orient: userColor, movable: () => (!G.busy && !G.over && !G.pausing && G.ch.turn() === G.user) ? G.user : null, dests: destsFn(() => G.ch), onMove: (f, t, p) => userMove(f, t, p),
     onSelect: (sq, why) => { const h = $('#tapHint span');
       // on the 3D table the pill would sit on the board, so the same words go into the tip bar under it
-      if ((document.body.classList.contains('imm') || $('#main .boardwrap.fl')) && $('#tipbar span')){ const txt = sq ? 'Now tap a glowing dot to move it there.' : why === 'notYours' ? `Those are ${c.name.split(' ').pop()}'s. Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces.` : ''; if (txt) $('#tipbar span').textContent = txt; }
+      if ((document.body.classList.contains('imm') || $('#main .boardwrap.fl')) && $('#tipbar span')){ const nd = sq ? G.board.o.dests(sq).length : 0, txt = sq ? (nd === 1 ? 'Now tap the glowing dot to move it there.' : 'Now tap a glowing dot to move it there.') : why === 'notYours' ? `Those are ${c.name.split(' ').pop()}'s. Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces.` : ''; if (txt) $('#tipbar span').textContent = txt; }
       if (!h) return; h.textContent = sq ? 'Now tap a glowing dot to move it there' : why === 'notYours' ? `Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces first` : 'Tap one of your pieces, then tap where it goes'; } });
   G.board = board; self.CB_GAME = G;
   const say = (mood, line, fact, cls) => {
@@ -1117,11 +1117,12 @@ function coachGame(id, userColor, opt = {}){
     const FULL = { q:1, r:2, b:2, n:2, p:8 }, VAL = { q:9, r:5, b:3, n:3, p:1 };
     const taken = (col) => { let h = '', v = 0; for (const t of ['q','r','b','n','p']){ const k = Math.max(0, FULL[t] - (left[col][t] || 0)); v += k * VAL[t]; for (let i = 0; i < k; i++) h += `<i>${flatPiece(t, col)}</i>`; } return { h, v }; };
     const opp = G.user === 'w' ? 'b' : 'w', mine = taken(opp), theirs = taken(G.user), lead = mine.v - theirs.v;
-    const side = (who, col, nm, got, up) => `<span class="pk">${flatPiece('k', col)}</span><b>${esc(nm)}</b><span class="caps">${got.h}</span>${up > 0 ? `<em>+${up}</em>` : ''}`;
+    const side = (who, col, nm, got, up) => `<span class="pk">${flatPiece('k', col)}</span><b>${esc(nm)}</b><span class="caps">${got.h ? `<span class="cap">${got.h}</span>` : ''}</span>${up > 0 ? `<em>+${up}</em>` : ''}`;
+    const myName = S.nick && S.nick.trim().length > 1 ? S.nick.trim().slice(0, 14) : 'You';
     const turn = G.over ? null : G.ch.turn();
     const top = $('#plTop'), bot = $('#plBot');
-    top.innerHTML = side('them', opp, shortName(c), theirs, -lead) + (turn === opp ? '<span class="tm">Thinking</span>' : ''); top.classList.toggle('on', turn === opp);
-    bot.innerHTML = side('you', G.user, (S.nick || 'You').slice(0, 14), mine, lead) + (turn === G.user ? '<span class="tm">Your move</span>' : ''); bot.classList.toggle('on', turn === G.user);
+    $('#plTopIn').innerHTML = side('them', opp, c.name, theirs, -lead) + (turn === opp ? '<span class="tm">Thinking</span>' : ''); top.classList.toggle('on', turn === opp);
+    $('#plBotIn').innerHTML = side('you', G.user, myName, mine, lead) + (turn === G.user ? '<span class="tm">Your move</span>' : ''); bot.classList.toggle('on', turn === G.user);
   };
   paint();
   // a rival game opens like a real match: both players, who has White, who moves first
@@ -1868,17 +1869,19 @@ function courseView(id, at, sc){
       const ch = cChess(st.fen || st.p);
       const ans = st.ans === 'auto' ? cDests(ch, st.from) : st.ans;
       const found = new Set(), marks = {}; let miss = 0, hinted = false;
+      // one lit square reads "the lit square", more read "the 3 lit squares"
+      const litWord = () => { const n = ans.filter(s => !found.has(s)).length; return n === 1 ? 'Tap the lit square.' : `Tap the ${n} lit squares.`; };
       if (st.from) marks[st.from] = 'goal';
       const board = mk({ tapPieces: ans.every(s => ch.get(s)), squareOk: (sq) => ans.includes(sq) && !found.has(sq), onSquare: (sq) => {
         if (found.size >= ans.length || sq === st.from) return;
         if (ans.includes(sq)){ if (found.has(sq)) return; found.add(sq); marks[sq] = 'good'; SND.good(); }
-        else { miss++; if (miss >= (st.check ? 2 : 1)) hinted = true; marks[sq] = 'bad'; SND.bad ? SND.bad() : SND.move(); say(esc(pick(CMSG.bad)), esc(st.no || st.s), hinted ? 'Tap a lit square.' : esc(st.do)); setTimeout(() => { if (marks[sq] === 'bad'){ delete marks[sq]; paint(); } }, 700); }
+        else { miss++; if (miss >= (st.check ? 2 : 1)) hinted = true; marks[sq] = 'bad'; SND.bad ? SND.bad() : SND.move(); say(esc(pick(CMSG.bad)), esc(st.no || st.s), hinted ? litWord() : esc(st.do)); setTimeout(() => { if (marks[sq] === 'bad'){ delete marks[sq]; paint(); } }, 700); }
         paint(); cnt(ans.length > 1 ? `Found ${found.size} of ${ans.length}` : '');
         if (found.size >= ans.length) won(miss === 0 ? 3 : miss <= 2 ? 2 : 1, esc(st.why || ''));
       } });
       const paint = () => { const rem = ans.filter(s => !found.has(s)), g = hinted ? rem : glowOf(ch, rem); board.set(cBoard(ch), { marks: lit(Object.assign({}, marks), g), glow: g, animate: false }); };
       COURSE_ACT.tap = (sq) => board.o.onSquare(sq);
-      hintBtn(() => { miss = Math.max(miss, 1); hinted = true; paint(); say('Here\'s a hint.', '', 'Tap the lit squares.'); });
+      hintBtn(() => { miss = Math.max(miss, 1); hinted = true; paint(); say('Here\'s a hint.', '', litWord()); });
       say(esc(st.t), esc(st.s), esc(st.do)); cnt(ans.length > 1 ? `Found 0 of ${ans.length}` : ''); paint(); return;
     }
 
