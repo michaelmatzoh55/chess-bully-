@@ -2585,7 +2585,7 @@ function endgameView(Gm){
 VIEWS.versus = () => {
   const lr = liveRec.get(), lrOn = lr && lr.phase === 'play' && lr.colors;
   main.innerHTML = `<h1 style="margin:8px 0 12px">Versus</h1>
-  ${lrOn ? `<div class="card livebackc"><button class="coachcard" id="vBack">${A.player('#3fb6ff').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Back to your game</h3><p class="small mute">${esc(oppNick(lr))} is waiting for you.</p></div></button></div>` : ''}
+  ${lrOn ? `<div class="card livebackc"><button class="coachcard" id="vBack"><span class="lbpic">${(() => { const os = lr.colors.w === lr.pid ? 'b' : 'w'; return avArt((lr.colors.avs || {})[os]) || letterAv(oppNick(lr)); })()}</span><div class="grow"><h3>Back to your game</h3><p class="small mute">${esc(oppNick(lr))} is waiting for you.</p></div></button></div>` : ''}
   <div class="card vlv"><div class="row"><b class="grow">Your level: ${esc(levelWord(myLv()))}</b><b class="vlvn">${myLv()}</b></div><p class="small mute" style="margin:2px 0 0">Your rating. It goes up when you win and down when you lose, so games stay fair.</p></div>
   <div class="card"><button class="coachcard" id="vPass">${A.player('#c8102e').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Pass and play</h3><p class="small mute">Two players, one phone.</p></div></button></div>
   <div class="card"><button class="coachcard" id="vLive">${A.player('#3fb6ff').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Challenge a friend</h3><p class="small mute">Send a link. They tap it to play.</p></div></button></div>
@@ -2685,7 +2685,7 @@ function humanGame(opts){
     opts.onEnd && opts.onEnd(winner);
     if (quiet) return;
     (winner === 'd' || opts.local || winner === mySide ? SND.win : SND.lose)();
-    if (winner !== 'd') confetti();
+    if (winner !== 'd' && (opts.local || winner === mySide)) confetti();
     paint(lastOf(ch));
     const wn = winner === 'd' ? null : opts.names[winner === 'w' ? 0 : 1];
     if (opts.done && opts.tourney){ setTimeout(() => opts.done(winner), 300); return; }
@@ -2699,7 +2699,7 @@ function humanGame(opts){
   $('#resign').onclick = async () => {
     if (over) return;
     const side = opts.local ? ch.turn() : mySide;
-    if (!await confirmSheet(`${opts.names[side === 'w' ? 0 : 1]}, resign?`, 'Resign', 'Keep playing')) return;
+    if (!await confirmSheet(opts.local ? `${opts.names[side === 'w' ? 0 : 1]}, resign?` : 'Resign this game?', 'Resign', 'Keep playing')) return;
     if (opts.net) opts.net.send({ moves: lans(), resign: side });
     end(side === 'w' ? 'b' : 'w', opts.local ? `${opts.names[side === 'w' ? 0 : 1]} resigned` : 'You resigned');
   };
@@ -2767,7 +2767,7 @@ function letterAv(name){ const n = String(name || '?'), cols = ['#3f7fd8', '#7a4
   return `<svg class="av" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${cols[h % cols.length]}" stroke="#f5c84c" stroke-width="4"/><text x="50" y="66" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="900" font-size="46" fill="#fff">${esc(n.trim().charAt(0).toUpperCase() || '?')}</text></svg>`; }
 function avArt(id){ const m = /^a(\d{1,2})$/.exec(String(id || '')); return m && A.PLAYERS[+m[1]] ? A.playerAv(+m[1]) : ''; }
 function okPhoto(u){ return typeof u === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u) ? u : ''; }
-function meAv(){ const ph = okPhoto(S.photo); return ph ? `<img class="av avph" src="${ph}" alt="">` : (avArt(S.avatar) || A.player('#c8102e')); }
+function meAv(){ const ph = okPhoto(S.photo); return ph ? `<img class="av avph" src="${ph}" alt="">` : (avArt(S.avatar) || (S.nick ? letterAv(S.nick) : A.player('#c8102e'))); }
 function profileSheet(then, head){
   let pick = avArt(S.avatar) ? S.avatar : 'a0', photo = okPhoto(S.photo);
   sheet(`<h2>${esc(head || 'Your name and picture')}</h2>${head ? '<p class="mute" style="margin:2px 0 0">Type a name and you are in.</p>' : ''}<div class="pfnow" id="pfNow"></div>
@@ -2856,8 +2856,8 @@ async function liveGame(code, host, quick, info){
   const pid = old ? old.pid : newPid();
   if (!TI) liveRec.set(Object.assign(old || {}, { code, pid, host: !!host, quick: !!quick, link: !!info.link, from: info.from || '', phase: old && old.phase === 'play' ? 'play' : 'wait' }));
   const waitTxt = back && back.phase === 'play' ? `Getting you back in your game with ${oppNick(back)}` : info.wait || (host ? (info.link ? 'Waiting for your friend to tap the link' : 'Waiting for your opponent') : info.from ? `Joining ${cleanNick(info.from) || 'your friend'}'s game` : 'Joining');
-  const showLink = host && info.link && !(back && back.phase === 'play');
-  main.innerHTML = backHead(TI ? 'Tournament' : quick ? 'Quick match' : 'Challenge a friend', 'versus') + `<div class="card chwait" style="text-align:center">${TI ? `<p class="tround">${esc(TI.round)}</p><div class="chpics"><span class="chpic">${meAv()}</span><b class="chvs">VS</b><span class="chpic who">?</span></div>` : ''}${showLink ? `<div class="chpics"><span class="chpic">${meAv()}</span><b class="chvs">VS</b><span class="chpic who">?</span></div>` : ''}${quick || TI || info.link || info.from || back ? '' : `<p class="small mute">Game code</p><p style="font:44px Bungee,sans-serif;letter-spacing:8px;margin:4px 0">${esc(code)}</p>`}<p class="load" style="justify-content:center"><span class="spin"></span> ${esc(waitTxt)}...</p>${TI ? '<p class="small">Your game starts as soon as they open it.</p>' : ''}<p class="small" id="chNote" style="font-weight:700"></p>
+  const showLink = host && info.link && !(back && back.phase === 'play'), showPics = showLink || (info.rematch && !(back && back.phase === 'play'));
+  main.innerHTML = backHead(TI ? 'Tournament' : quick ? 'Quick match' : 'Challenge a friend', 'versus') + `<div class="card chwait" style="text-align:center">${TI ? `<p class="tround">${esc(TI.round)}</p><div class="chpics"><span class="chpic">${meAv()}</span><b class="chvs">VS</b><span class="chpic who">?</span></div>` : ''}${showPics ? `<div class="chpics"><span class="chpic">${meAv()}</span><b class="chvs">VS</b><span class="chpic who">?</span></div>` : ''}${quick || TI || info.link || info.from || info.rematch || back ? '' : `<p class="small mute">Game code</p><p style="font:44px Bungee,sans-serif;letter-spacing:8px;margin:4px 0">${esc(code)}</p>`}<p class="load" style="justify-content:center"><span class="spin"></span> ${esc(waitTxt)}...</p>${TI ? '<p class="small">Your game starts as soon as they open it.</p>' : ''}<p class="small" id="chNote" style="font-weight:700"></p>
     ${showLink ? `<p class="small mute">The game starts when they tap it. You can leave this screen and come back.</p><button class="btn pink full" id="chAgain" style="margin-top:10px">Send the link again</button><p class="small mute" style="margin-top:10px">Or they can type code <b>${esc(code)}</b> in Challenge a friend.</p>` : ''}</div>`;
   if (TI) $('#backBtn').onclick = () => { TI.back(true); route('tour'); }; else $('#backBtn').onclick = () => { liveRec.set(null); route('versus'); };
   if ($('#chAgain')) $('#chAgain').onclick = () => shareChallenge(code);
@@ -2870,7 +2870,7 @@ async function liveGame(code, host, quick, info){
   let started = false, colors = null, heard = false, resend = null, beat = null, theirLen = -1, lastHeard = Date.now(), awaySince = 0, finished = false;
   const unsub = [];
   const myPeer = () => rm.me || (rm.peers().find(p => p.sameTab) || {}).peer;
-  const leave = () => { clearInterval(resend); clearInterval(beat); unsub.forEach(u => { try{ u(); }catch(e){} }); rm.leave().catch(()=>{}); };
+  const leave = () => { if (started && !finished && keep && liveRec.get()) setTimeout(() => toast(`Your game is still on. Tap Versus to get back to it.`), 300); clearInterval(resend); clearInterval(beat); unsub.forEach(u => { try{ u(); }catch(e){} }); rm.leave().catch(()=>{}); };
   cur.cleanup = leave;
   let lastSt = { moves: (back && Array.isArray(back.moves)) ? back.moves : [] };
   const net = {
@@ -2895,7 +2895,7 @@ async function liveGame(code, host, quick, info){
     else humanGame({ names:[nk('w'), nk('b')], avs, mySide, net, oppLv, moves, title: quick ? 'Quick match' : 'Live game', onLeave: leave, leaveAsk: 'Leave this game? It counts as a loss.', leaveResigns: true,
       onEnd: () => net.finish(),
       done: () => { leave(); route('versus'); },
-      rematch: () => { const c2 = newCode(); rm.emit('state', { rematch: c2 }).catch(()=>{}).then(() => { leave(); liveGame(c2, true, false, { wait: `Waiting for ${nk(mySide === 'w' ? 'b' : 'w')} to say yes` }); }); },
+      rematch: () => { const c2 = newCode(); rm.emit('state', { rematch: c2 }).catch(()=>{}).then(() => { leave(); liveGame(c2, true, false, { rematch: true, white: mySide === 'b', wait: `Waiting for ${nk(mySide === 'w' ? 'b' : 'w')} to say yes` }); }); },
       again: () => { leave(); challenge(); } });
     cur.cleanup = leave;
     const opp = mySide === 'w' ? 'b' : 'w', pic = (side) => side === mySide ? meAv() : (avArt(avs[side]) || letterAv(nk(side)));
@@ -2917,6 +2917,7 @@ async function liveGame(code, host, quick, info){
     if (msg.sameTab) return;
     const d = (msg.data && typeof msg.data === 'object') ? msg.data : {};
     if (d.rematch) return askRematch(msg);
+    if (d.nope && host && !started){ const n = $('#chNote'); if (n) n.textContent = 'They said not now. Maybe next time.'; const ld = $('.chwait .load'); if (ld) ld.remove(); return; }
     const me = myPeer();
     if (!started && !host && d.colors && (d.colors.w === me || d.colors.b === me) && (d.colors.w === msg.peer || d.colors.b === msg.peer)) begin(d.colors, []);
     if (!started && d.colors && d.colors.w && d.colors.b && d.colors.w !== me && d.colors.b !== me){ const n = $('#chNote'); if (n) n.textContent = 'This game already started with someone else. Ask for a new link.'; }
@@ -2931,7 +2932,8 @@ async function liveGame(code, host, quick, info){
     const c2 = String((msg.data || {}).rematch || ''); if (!/^[A-Z]{4}$/.test(c2)) return;
     const who = cleanNick(String((colors.nicks || {})[colors.w === msg.peer ? 'w' : 'b'] || '')) || 'Your opponent';
     sheet(`<h2>${esc(who)} wants a rematch</h2><div class="row" style="margin-top:14px;gap:8px"><button class="btn ghost grow" data-a="n">Not now</button><button class="btn pink grow" data-a="y">Run it back</button></div>`,
-      (el, close) => { el.querySelector('[data-a=n]').onclick = close; el.querySelector('[data-a=y]').onclick = () => { $$('.ov').forEach(o => o.remove()); leave(); liveGame(c2, false); }; });
+      (el, close) => { el.querySelector('[data-a=n]').onclick = () => { close(); CAP.room.join('cb-' + c2.toLowerCase()).then(r => { r.emit('state', { nope: true }).catch(()=>{}); setTimeout(() => r.leave().catch(()=>{}), 2500); }).catch(()=>{}); };
+        el.querySelector('[data-a=y]').onclick = () => { $$('.ov').forEach(o => o.remove()); leave(); liveGame(c2, false, false, { rematch: true, from: who }); }; });
   };
   unsub.push(rm.on('emote', (msg) => { if (!msg.sameTab && started && net.onTaunt && colors && (msg.peer === colors.w || msg.peer === colors.b)) net.onTaunt(String((msg.data||{}).t || '').slice(0,30)); }));
   // the guest waits a while and the host isn't there: say so plainly
@@ -2942,7 +2944,7 @@ async function liveGame(code, host, quick, info){
     if (host && !started && me){
       const opp = ch.peers.find(p => !p.sameTab && p.peer !== me && p.kind === 'viewer' && p.presence && p.presence.ready);
       if (opp){
-        const hostWhite = Math.random() < .5;
+        const hostWhite = typeof info.white === 'boolean' ? info.white : Math.random() < .5;
         const cols = { w: hostWhite ? me : opp.peer, b: hostWhite ? opp.peer : me, nicks: {} };
         cols.nicks[hostWhite ? 'w' : 'b'] = S.nick; cols.nicks[hostWhite ? 'b' : 'w'] = cleanNick(String(opp.presence.nick || '')) || 'Friend';
         cols.avs = {}; cols.avs[hostWhite ? 'w' : 'b'] = avArt(S.avatar) ? S.avatar : ''; cols.avs[hostWhite ? 'b' : 'w'] = avArt(opp.presence.av) ? opp.presence.av : '';
