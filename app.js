@@ -116,7 +116,7 @@ function quests(){
   if (S.quests.day !== today) S.quests = { day: today, prog:{}, swept:false };
   const due = dueBlunders().length;
   return [
-    { id:'game', text:'Play a game against a coach', need:1 },
+    { id:'game', text:'Play a game against a rival', need:1 },
     { id:'trap', text:'Crack the trap of the day', need:1 },
     due >= 2 ? { id:'rehab', text:'Get revenge on 2 old blunders', need:2 } : { id:'puzzle', text:'Solve 3 puzzles', need:3 },
   ];
@@ -861,7 +861,7 @@ VIEWS.home = () => {
   const needsStart = !isNew && !S.ladderStart; let startPick = null;
   const startCards = D.LEAGUES.map((l, i) => `<button class="cc lvl lgpick" data-start="${l.id}" aria-pressed="false" style="--lc:${l.color}"><b>${esc(l.short)}</b><span class="lv">${esc(LEAGUE_SUB[i])}</span></button>`).join('');
   const levelCards = LEVELS.map(([k, t, sub]) => `<button class="cc lvl" data-l="${k}" aria-pressed="false"><b>${esc(t)}</b><span class="lv">${esc(sub)}</span></button>`).join('');
-  const placeCards = `<button class="plc" data-p="auto" aria-pressed="${!pickedPlace()}"><img id="autoImg" alt="" src="places/${place()}.jpg"><i class="badge">Coach's spot</i><span id="autoName">${P[CB_3D.COACH_PLACE[coach]] ? plTwo(CB_3D.COACH_PLACE[coach]) : 'Their own place'}</span></button>` +
+  const placeCards = `<button class="plc" data-p="auto" aria-pressed="${!pickedPlace()}"><img id="autoImg" alt="" src="places/${place()}.jpg"><i class="badge">Rival's spot</i><span id="autoName">${P[CB_3D.COACH_PLACE[coach]] ? plTwo(CB_3D.COACH_PLACE[coach]) : 'Their own place'}</span></button>` +
     (pickedPlace() ? [pickedPlace(), ...order.filter(id => id !== pickedPlace())] : order).map(id => `<button class="plc" data-p="${id}" aria-pressed="${pickedPlace() === id}"><img alt="" src="places/${id}.jpg" loading="lazy"><span title="${esc(P[id].label)}">${plTwo(id)}</span></button>`).join('') +
     `<button class="plc more" id="plMore" data-go="places" aria-label="See all ${order.length} places"><i class="mosaic">${['tokyo', 'aurora', 'centralpark', 'vegas'].map(id => `<img alt="" src="places/${id}.jpg" loading="lazy">`).join('')}</i><span>All ${order.length} places</span></button>`;
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
@@ -1018,7 +1018,7 @@ VIEWS.places = () => {
     <div class="boardwrap" id="bw"></div>
     <div class="imm-bottom" id="plBot"><p class="small" style="text-align:center;margin:0 0 6px">Drag to look around. Pinch to lean in.</p>
       <div class="row" style="gap:8px"><button class="btn ghost" id="plPrev" aria-label="Previous place">${A.icon('back')}</button><button class="btn pink grow" id="plUse">Play here</button><button class="btn ghost" id="plNext" aria-label="Next place" style="transform:scaleX(-1)">${A.icon('back')}</button></div>
-      <button class="btn ghost full sm" id="plAuto" style="margin-top:8px">Let each coach pick</button></div>`;
+      <button class="btn ghost full sm" id="plAuto" style="margin-top:8px">Let each rival pick</button></div>`;
   bindBack('home');
   const board = new Board($('#bw'), { always3d: true, venue: order[i], immersive: true, hud: hudOf('#plTop', '#plBot'), orient: 'w' });
   board.setFen(new Chess().fen(), { animate: false });
@@ -1027,13 +1027,13 @@ VIEWS.places = () => {
     $('#plName').innerHTML = `${esc(plName(id))}${plNick(id) ? `<small class="pp">${esc(plNick(id))}</small>` : ''}`;
     $('#plSub').textContent = `${i + 1} of ${order.length} · ${c ? c.name + "'s spot" : 'Open to everyone'}`;
     const mine = pickedPlace();
-    $('#plPick').textContent = mine === id ? 'You play here now' : mine ? 'You play at: ' + plName(mine) : 'Right now each coach picks their own place';
+    $('#plPick').textContent = mine === id ? 'You play here now' : mine ? 'You play at: ' + plName(mine) : 'Right now each rival picks their own place';
     $('#plUse').textContent = mine === id ? 'Playing here' : 'Play here';
   };
   const go = (d) => { i = (i + d + order.length) % order.length; board.setPlace && board.setPlace(order[i]); show(); };
   $('#plPrev').onclick = () => go(-1); $('#plNext').onclick = () => go(1);
   $('#plUse').onclick = () => { S.settings.place = order[i]; save(); show(); toast('All your games are here now'); };
-  $('#plAuto').onclick = () => { S.settings.place = 'auto'; save(); show(); toast('Each coach plays at their own place'); };
+  $('#plAuto').onclick = () => { S.settings.place = 'auto'; save(); show(); toast('Each rival plays at their own place'); };
   show();
 };
 
@@ -1128,7 +1128,7 @@ function coachGame(id, userColor, opt = {}){
   if (fairEase(c)) setTimeout(() => toast(`${shortName(c)} goes a bit easier this game, to keep it fair`), 900);
   const G = { c, ch: new Chess(), user: userColor, teach: !!opt.practice || c.league === 'beginner' || c.league === 'rookie', recs: [], s1p: null, s1: null, busy: false, over: false, pausing: null, explain: explainOn(c, opt.practice), clock: CLOCKS[c.league] ? CLOCKS[c.league].t : 0, rclock: CLOCKS[c.league] ? CLOCKS[c.league].t : 0, inc: CLOCKS[c.league] ? CLOCKS[c.league].inc : 0, tick: null, takebacks: 0 };
   main.innerHTML = `
-    ${board3d() ? `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><h3 class="grow">${esc(c.name)}</h3><span class="load" id="engLoad"><span class="spin"></span> Waking the coach</span>${G.clock ? `<span class="clock rc" id="clkR" role="button" aria-label="Their clock">${fmtClk(G.rclock)}</span><span class="clock" id="clk" role="button" aria-label="Your clock">${fmtClk(G.clock)}</span>` : ''}</div>` : `<h3 class="srh">${esc(c.name)}</h3>`}
+    ${board3d() ? `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><h3 class="grow">${esc(c.name)}</h3><span class="load" id="engLoad"><span class="spin"></span> Waking your rival</span>${G.clock ? `<span class="clock rc" id="clkR" role="button" aria-label="Their clock">${fmtClk(G.rclock)}</span><span class="clock" id="clk" role="button" aria-label="Your clock">${fmtClk(G.clock)}</span>` : ''}</div>` : `<h3 class="srh">${esc(c.name)}</h3>`}
     <div class="coachbar" id="cbar" style="--nm:${esc(JSON.stringify(c.name))}">${av(id, 'idle')}<div class="bubble" id="bub">${esc(pick(c.intro))}</div></div>
     ${S.settings.eval ? '<div class="evalbar"><i id="evi" style="width:50%"></i></div>' : ''}
     ${board3d() ? '' : `<div class="plate" id="plTop"><button class="iconbtn pback" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><span class="pin" id="plTopIn"></span><span class="load" id="engLoad"><span class="spin"></span></span>${G.clock ? `<span class="clock rc" id="clkR" role="button" aria-label="Their clock">${fmtClk(G.rclock)}</span>` : ''}</div>`}<div class="boardwrap" id="bw" style="--rc:${esc(c.color || '#f5c542')}"></div>${board3d() ? '' : `<div class="plate" id="plBot"><span class="pin" id="plBotIn"></span>${G.clock ? `<span class="clock" id="clk" role="button" aria-label="Your clock">${fmtClk(G.clock)}</span>` : ''}</div>`}
@@ -1408,7 +1408,7 @@ function coachGame(id, userColor, opt = {}){
   engine().then(() => {
     const ld = $('#engLoad'); if (ld) ld.remove();
     if (G.over) return;
-    if (ENG.kind === 'mini') toast('The coach is half asleep: basic engine mode');
+    if (ENG.kind === 'mini') toast('Slow connection, so your rival plays a simpler game for now');
     const go = () => {
       startClock();
       if (userColor === 'w') userTurn();
@@ -1434,8 +1434,8 @@ function rehabView(){
   const all = S.blunders.length;
   if (!due.length){
     main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Revenge</h3></div>
-      <div class="card"><div class="row">${av('ex','smug','lg')}<div class="bubble">${all ? `Nothing due today. I've still got ${all} of your mistakes on file though. See you tomorrow.` : 'No blunders on file yet. Go play a coach. You will make some. Trust me.'}</div></div></div>
-      ${all ? `<button class="btn ghost full" id="early">Drill one early anyway</button>` : `<button class="btn pink full" data-go="coaches">Play a coach</button>`}`;
+      <div class="card"><div class="row">${av('ex','smug','lg')}<div class="bubble">${all ? `Nothing due today. I've still got ${all} of your mistakes on file though. See you tomorrow.` : 'No blunders on file yet. Go play a rival. You will make some. Trust me.'}</div></div></div>
+      ${all ? `<button class="btn ghost full" id="early">Drill one early anyway</button>` : `<button class="btn pink full" data-go="coaches">Play a rival</button>`}`;
     $('#backBtn').onclick = () => route('train');
     bindGo();
     const e = $('#early'); if (e) e.onclick = () => drill([...S.blunders].sort((a,b) => a.due < b.due ? -1 : 1).slice(0, 5));
@@ -1505,7 +1505,7 @@ VIEWS.train = () => {
   const cnt = (a, b) => `${a} of ${b}`;
   const pt = (id, ic, t, sub) => `<button class="ptile" ${id === 'trap' ? 'data-go="trap"' : `id="${id}"`}><span class="lico">${ic}</span><span class="grow"><b>${t}</b><small>${sub}</small></span></button>`;
   main.innerHTML = `<div class="lhead"><h1>Learn</h1></div>
-  <div class="card schcard lcourse"><div class="lctop">${av('bully', 'talk', 'sm')}<p class="lmeta grow">${sDone} of ${L.length} lessons done</p></div>${bar(sDone, L.length)}
+  <div class="card schcard lcourse"><div class="lctop">${av('bully', 'talk', 'sm')}<p class="lmeta grow">${!sDone && planFrom() ? `You start at lesson ${planFrom() + 1}, since you know the moves` : `${sDone} of ${L.length} lessons done`}</p></div>${bar(sDone, L.length)}
     <h2>${sNx ? `Lesson ${sNx.n}: ${esc(sNx.t)}` : 'Every lesson done'}</h2><p class="lsub">${sNx ? esc(sNx.sub) : 'Replay any lesson to sharpen up.'}</p>
     <button class="btn pink full" id="tSchool">${sNx ? (sRec(sNx.id).at ? `Continue lesson ${sNx.n}` : `Start lesson ${sNx.n}`) : 'Replay'}</button>
     <div class="lpath">${near.map(step).join('')}</div>
@@ -2571,7 +2571,7 @@ function endgameView(Gm){
 /* ---------------- versus ---------------- */
 VIEWS.versus = () => {
   main.innerHTML = `<h1 style="margin:8px 0 12px">Versus</h1>
-  <div class="card vlv"><div class="row"><b class="grow">Your level: ${esc(levelWord(myLv()))}</b><b class="vlvn">${myLv()}</b></div></div>
+  <div class="card vlv"><div class="row"><b class="grow">Your level: ${esc(levelWord(myLv()))}</b><b class="vlvn">${myLv()}</b></div><p class="small mute" style="margin:2px 0 0">Your rating. It goes up when you win and down when you lose, so games stay fair.</p></div>
   <div class="card"><button class="coachcard" id="vPass">${A.player('#c8102e').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Pass and play</h3><p class="small mute">Two players, one phone.</p></div></button></div>
   <div class="card"><button class="coachcard" id="vLive">${A.player('#3fb6ff').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Challenge a friend</h3><p class="small mute">Send a link. They tap it to play.</p></div></button></div>
   <div class="card"><button class="coachcard" id="vQuick">${A.player('#7fbf3f').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Quick match</h3><p class="small mute">Play someone near your level now.</p></div></button></div>
@@ -2865,7 +2865,7 @@ async function quickMatch(){
     const r = CAP.room; let done = false;
     // nobody after 15 seconds: keep looking, but offer a coach or a friend so nobody waits forever
     const altT = setTimeout(() => { if (done || !$('#qmAlt')) return;
-      $('#qmAlt').innerHTML = `<p style="margin:12px 0 8px;font-weight:700">Nobody's free right now. I'll keep looking while you wait, or:</p><div class="row"><button class="btn ghost grow" id="qmFriend">Challenge a friend</button><button class="btn pink grow" id="qmCoach">Play a coach</button></div>`;
+      $('#qmAlt').innerHTML = `<p style="margin:12px 0 8px;font-weight:700">Nobody's free right now. I'll keep looking while you wait, or:</p><div class="row"><button class="btn ghost grow" id="qmFriend">Challenge a friend</button><button class="btn pink grow" id="qmCoach">Play a rival</button></div>`;
       $('#qmFriend').onclick = () => { SND.tap && SND.tap(); cur.cleanup && cur.cleanup(); liveMenu(); };
       $('#qmCoach').onclick = () => { SND.tap && SND.tap(); cur.cleanup && cur.cleanup(); route('home'); }; }, 15000);
     const sid = Math.random().toString(36).slice(2, 10); QM_SID = sid;
@@ -3217,10 +3217,10 @@ VIEWS.board = () => {
       <div class="row statrow"><div class="stat"><b>${(+S.weekRespect).toLocaleString()}</b><span>This week</span></div><div class="stat"><b>${(+S.respect).toLocaleString()}</b><span>All time</span></div><div class="stat"><b>${S.streak}</b><span>Day streak</span></div></div>
       <div class="card"><h3>Where your points came from</h3><p class="small mute">All time. This is the same number as the fist at the top.</p>${brk(L.all, L.allStart, S.respect)}</div>
       <div class="card"><h3>This week</h3><p class="small mute">Since ${niceDay(wk)}. Every week starts Monday at midnight.</p>${brk(L.wk, L.wkKey === wk ? L.wkStart : 0, S.weekRespect)}</div>
-      <div class="row statrow"><div class="stat"><b>${S.wins}</b><span>Coach wins</span></div><div class="stat"><b>${S.bestStreak}</b><span>Best streak</span></div><div class="stat"><b>${S.fixed}</b><span>Blunders fixed</span></div></div>
-      <div class="card"><h3>Accuracy, last ${last.length} games</h3>${accs.length > 1 ? `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--pink)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><p class="small mute">Latest ${accs[accs.length-1]}%</p>` : '<p class="small mute">Play two coach games to see your trend.</p>'}</div>
+      <div class="row statrow"><div class="stat"><b>${S.wins}</b><span>Rival wins</span></div><div class="stat"><b>${S.bestStreak}</b><span>Best streak</span></div><div class="stat"><b>${S.fixed}</b><span>Blunders fixed</span></div></div>
+      <div class="card"><h3>Accuracy, last ${last.length} games</h3>${accs.length > 1 ? `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--pink)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><p class="small mute">Latest ${accs[accs.length-1]}%</p>` : '<p class="small mute">Play two games against rivals to see your trend.</p>'}</div>
       <div class="card"><h3 class="cardh">${A.icon('trophy')}Trophy shelf</h3><div class="trophies" style="margin-top:12px">${D.COACHES.map(c => `<div class="${coachRec(c.id).w ? 'yes' : 'no'}" style="--lc:${LEAGUE[c.league].color}">${av(c.id, coachRec(c.id).w ? 'mad' : 'idle')}${esc(c.name)}<span class="tn">${coachRec(c.id).w ? '\u2713 Beaten' : esc(LEAGUE[c.league].short)}</span></div>`).join('')}</div></div>
-      <div class="card"><h3>What the coaches remember</h3>${themes.length ? themes.map(([t,n]) => `<div class="quest"><span class="grow">${esc(E.THEME_NAMES[t] || t)}</span><b>${n}</b></div>`).join('') : '<p class="small mute">Nothing yet. Enjoy it while it lasts.</p>'}</div><div class="navpad"></div>`;
+      <div class="card"><h3>What your rivals remember</h3>${themes.length ? themes.map(([t,n]) => `<div class="quest"><span class="grow">${esc(E.THEME_NAMES[t] || t)}</span><b>${n}</b></div>`).join('') : '<p class="small mute">Nothing yet. Enjoy it while it lasts.</p>'}</div><div class="navpad"></div>`;
   } else {
     const n = rows.length, sub = week ? `Week of ${niceDay(wk)} · starts over Monday` : 'Every point you have ever earned';
     const banner = alone ? `<div class="banner"><b>Only you so far.</b> Ranks start when another player joins.</div>`
@@ -3230,7 +3230,7 @@ VIEWS.board = () => {
       ${alone ? '' : `<div class="podium">${[1,0,2].map(i => rows[i] ? `<div>${face(rows[i])}<span class="pn">${rows[i].me ? 'You' : esc(rows[i].name)}</span><i style="height:${[90,64,48][i]}px">${i+1}</i></div>` : '').join('')}</div>`}
       ${banner}
       <p class="lbhead"><span>${alone ? 'Player' : `Players (${n})`}</span><span>${week ? 'Points this week' : 'All-time points'}</span></p><ol class="lb">${rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="rk">${alone ? '' : i+1}</span>${face(r, 'sm')}<span class="grow"><b>${nm(r)}</b>${r.me && week ? `<br><span class="small">${(+S.respect).toLocaleString()} all time${r.streak ? ` · ${r.streak}-day streak` : ''}</span>` : r.streak ? `<br><span class="small">${r.streak}-day streak</span>` : ''}</span><span class="pts">${(+r.pts).toLocaleString()}</span></li>`).join('')}</ol>
-      <p class="small bsub">${SB.c || CAP.db ? 'Everyone who plays Chess Bully shows up here once they earn points.' : 'Other players show up here when you are online.'} Coaches are not on this list.</p><div class="navpad"></div>`;
+      <p class="small bsub">${SB.c || CAP.db ? 'Everyone who plays Chess Bully shows up here once they earn points.' : 'Other players show up here when you are online.'} Rivals are not on this list.</p><div class="navpad"></div>`;
   }
   $$('#bSeg button').forEach(b => b.onclick = () => { boardTab = b.dataset.b; VIEWS.board(); });
   if ($('#bJoin')) $('#bJoin').onclick = () => profileSheet(() => VIEWS.board());

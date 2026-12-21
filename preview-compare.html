@@ -1,4 +1,5 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width"><style>body{margin:0;background:#222;color:#fff;font:700 20px system-ui;display:flex;gap:14px;padding:10px}div{width:402px}iframe{width:402px;height:716px;border:0;display:block}</style></head><body><script>
+const H=new URLSearchParams(location.search).get('h')||716;
 const L=decodeURIComponent(location.hash.slice(1)).split('|');
-document.body.innerHTML=L.map(x=>{const[t,h]=x.split('@');return `<div><p style="margin:0 0 6px">${t}</p><iframe src="preview-flat.html#${h}"></iframe></div>`}).join('');
+document.body.innerHTML=L.map(x=>{const[t,h]=x.split('@');return `<div><p style="margin:0 0 6px">${t}</p><iframe style="height:${H}px" src="preview-flat.html#${h}"></iframe></div>`}).join('');
 </script></body></html>
