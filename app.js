@@ -451,7 +451,7 @@ const FILES = 'abcdefgh';
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.4 4.6 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.6 9 9z" fill="#ffd23f" stroke="#1d1b26" stroke-width="1.5"/></svg>';
 const PSETS = [['classic', 'Classic'], ['cartoon', 'Cartoon'], ['wood', 'Wood'], ['metal', 'Brass'], ['marble', 'Marble'], ['grand', 'Grand Marble'], ['bully', 'Bully Set']];
 const REALP = { wood: 1, metal: 1, marble: 1, bully: 1, grand: 1 };
-const PCV = { grand: 2 }; // bump when a set's piece pictures change, so phones fetch the new ones
+const PCV = { grand: 3 }; // bump when a set's piece pictures change, so phones fetch the new ones
 const pieceImg = (set, t, c) => set === 'cartoon' ? `<img class="pc pcart" src="pieces/rhosgfx/${c}${t.toUpperCase()}.svg" alt="" draggable="false">` : REALP[set] ? `<img class="pc preal" src="pieces/${set}/${c}${t.toUpperCase()}.png${PCV[set] ? '?v=' + PCV[set] : ''}" alt="" draggable="false">` : A.piece(t, c);
 const flatPiece = (t, c) => pieceImg(S.settings.pieces, t, c);
 // what each piece is called and how it moves, for beginners
