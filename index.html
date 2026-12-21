@@ -1331,8 +1331,9 @@ html.set-bully .plate .clock.low{background:#d9363e;color:#fff;box-shadow:0 0 0 
 html.set-bully .plate .clock.low:not(.on){background:#5a1a1e;color:#ffb3b3}
 html.set-bully .clock:not(.low){background:#120d14;color:#e8bf4a}
 
+.fl .p img.preal[src*="/grand/"]{left:-17%;top:-27%;width:134%;height:134%}
 /* Grand Marble Set: white pieces get a thin dark edge so they stand out on the gray marble squares; brass clock */
-html.set-grand .fl .p img.preal[src*="/grand/w"]{filter:drop-shadow(0 0 1px rgba(10,16,15,.9)) drop-shadow(0 3px 2px rgba(0,0,0,.45))}
+.fl .p img.preal[src*="/grand/w"]{filter:drop-shadow(0 0 1px rgba(10,16,15,.9)) drop-shadow(0 3px 2px rgba(0,0,0,.45))}
 html.set-grand .plate .clock{background:#1d2a28;color:#e6cd85;box-shadow:inset 0 0 0 1.5px rgba(217,189,106,.55)}
 html.set-grand .plate .clock.on{background:linear-gradient(#f3dc94,#c9a24a);color:#14201e;box-shadow:0 0 0 2px #1d2a28,0 0 0 3.5px #d9bd6a,0 0 14px rgba(217,189,106,.45)}
 html.set-grand .plate .clock.low{background:#d9363e;color:#fff;box-shadow:0 0 0 2px #ff8a8a}
@@ -1354,7 +1355,7 @@ html.set-grand .clock:not(.low){background:#1d2a28;color:#e6cd85}
 </div>
 <script>
 {
-  const V = '202612212300', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612212302', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;
