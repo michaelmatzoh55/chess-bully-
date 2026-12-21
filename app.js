@@ -394,10 +394,13 @@ const BSTYLES = [
   ['carrara', 'Carrara', 'Green marble', '#f4f2ec', '#174a3a', '#d9b35c', '#f6f3ea', '#151515'],
   ['onyx', 'Onyx', 'Black and gold', '#efe6d0', '#17161b', '#c9a24a', '#f6f3ea', '#151515'],
   ['bully', 'Bully Set', 'Our logo colors', '#f3e8d2', '#6c0c1a', '#e8bf4a', '#fbf3e2', '#141016'],
+  ['grand', 'Grand Marble', 'Green marble and brass', '#b0a596', '#2e3938', '#d9bd6a', '#e9e4da', '#1d2a28'],
 ];
 // store sets: a board, pieces and a clock that go together. Not for sale yet, so anyone can pick them for now.
-const STORE_SETS = { bully: { name: 'The Bully Set', board: 'bully', pieces: 'bully', say: 'Board, pieces and clock in our logo colors' } };
-const STORE_ITEMS = { board: { bully: 1 }, pieces: { bully: 1 } };
+const STORE_SETS = {
+  grand: { name: 'Grand Marble Set', board: 'grand', pieces: 'grand', say: 'Marble board and pieces, brass trim, matching clock' },
+  bully: { name: 'The Bully Set', board: 'bully', pieces: 'bully', say: 'Board, pieces and clock in our logo colors' } };
+const STORE_ITEMS = { board: { bully: 1, grand: 1 }, pieces: { bully: 1, grand: 1 } };
 const storeTag = '<i class="stag">Store</i>';
 const setOn = (k) => S.settings.board === STORE_SETS[k].board && (board3d() || S.settings.pieces === STORE_SETS[k].pieces);
 // boards drawn from real material pictures: flat only. In 3D the closest 3D board stands in.
@@ -413,6 +416,7 @@ const FLATS = {
   walnut: { lt:'#f1d9a8', dk:'#5a3820', fr:'#7a4020', fr2:'#2e1608', rim:'#e7c77a', pw:'#f8e8c8', pwh:'#ffffff', pws:'#2a1a12', pb:'#2a1a12', pbh:'#5a3d2a', pbs:'#120a06', pbl:'#e9c99a', co:'#f3cf7a', cs:'d', tex:'walnut' },
   carrara:{ lt:'#f4f2ec', dk:'#174a3a', fr:'#d9b35c', fr2:'#8a6420', rim:'#fff1b8', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2', co:'#2a1d05', cs:'l', tex:'carrara' },
   onyx:   { lt:'#efe6d0', dk:'#17161b', fr:'#151418', fr2:'#050506', rim:'#d9b45a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#d9b45a', pbl:'#e2c27a', co:'#e8cd8a', cs:'d', tex:'onyx' },
+  grand:  { lt:'#b0a596', dk:'#2e3938', fr:'#2e3938', fr2:'#121817', rim:'#d9bd6a', pw:'#e9e4da', pwh:'#ffffff', pws:'#1d2a28', pb:'#1d2a28', pbh:'#4a5a56', pbs:'#d9bd6a', pbl:'#d9bd6a', co:'#e6cd85', cs:'d', tex:'grand' },
   bully:  { lt:'#f3e8d2', dk:'#6c0c1a', fr:'#141016', fr2:'#050406', rim:'#e8bf4a', pw:'#fbf3e2', pwh:'#ffffff', pws:'#1a1218', pb:'#17121a', pbh:'#463c4c', pbs:'#e8bf4a', pbl:'#e8bf4a', co:'#e8bf4a', cs:'d', tex:'bully' },
 };
 const flatStyle = () => FLATS[S.settings.board] ? S.settings.board : 'pro';
@@ -434,7 +438,7 @@ function applySettings(){
   if (S.settings.letters === undefined) S.settings.letters = true;
   document.documentElement.classList.toggle('noletters', !S.settings.letters);
   document.body.classList.toggle('bgblur', !!S.settings.blurBg);
-  document.documentElement.classList.toggle('set-bully', S.settings.board === 'bully');
+  for (const k in STORE_SETS) document.documentElement.classList.toggle('set-' + k, S.settings.board === STORE_SETS[k].board);
   self.CB3D_STYLE = TEXB[S.settings.board] || S.settings.board || 'pro'; if (self.CB_3D && CB_3D.setStyle) CB_3D.setStyle(self.CB3D_STYLE);
   if (self.CB_3D && CB_3D.sound) CB_3D.sound(S.settings.sound !== false && S.settings.ambient !== false);
   const w3 = typeof use3d === 'function' && use3d();
@@ -445,8 +449,8 @@ function applySettings(){
 /* ---------------- board component ---------------- */
 const FILES = 'abcdefgh';
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.4 4.6 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.6 9 9z" fill="#ffd23f" stroke="#1d1b26" stroke-width="1.5"/></svg>';
-const PSETS = [['classic', 'Classic'], ['cartoon', 'Cartoon'], ['wood', 'Wood'], ['metal', 'Brass'], ['marble', 'Marble'], ['bully', 'Bully Set']];
-const REALP = { wood: 1, metal: 1, marble: 1, bully: 1 };
+const PSETS = [['classic', 'Classic'], ['cartoon', 'Cartoon'], ['wood', 'Wood'], ['metal', 'Brass'], ['marble', 'Marble'], ['grand', 'Grand Marble'], ['bully', 'Bully Set']];
+const REALP = { wood: 1, metal: 1, marble: 1, bully: 1, grand: 1 };
 const pieceImg = (set, t, c) => set === 'cartoon' ? `<img class="pc pcart" src="pieces/rhosgfx/${c}${t.toUpperCase()}.svg" alt="" draggable="false">` : REALP[set] ? `<img class="pc preal" src="pieces/${set}/${c}${t.toUpperCase()}.png" alt="" draggable="false">` : A.piece(t, c);
 const flatPiece = (t, c) => pieceImg(S.settings.pieces, t, c);
 // what each piece is called and how it moves, for beginners
@@ -3579,7 +3583,7 @@ function settingsSheet(){
     <button class="btn pink full" id="ok" style="margin-top:14px">Done</button>
     <button class="linkbtn" id="rst">Start over</button>
     <button class="linkbtn credlink" id="credBtn">Credits</button>
-    <div class="credits" id="credBox" hidden><p>Chess engine: Stockfish, GPL version 3. <a href="STOCKFISH-LICENSE.txt" target="_blank" rel="noopener">License</a> · <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Source code</a></p><p>Move rules: chess.js, © 2025 Jeff Hlywa, BSD license. <a href="CHESSJS-LICENSE.txt" target="_blank" rel="noopener">License</a></p><p>Cartoon pieces: RhosGFX, free to use (CC0).</p><p>Wood, brass, marble and Bully Set pieces, and the Walnut, Carrara, Onyx and Bully Set boards: made for Chess Bully.</p><p>Wood photos on the Classic wood and Walnut boards: Poly Haven, free to use (CC0).</p></div>`, (el, close) => {
+    <div class="credits" id="credBox" hidden><p>Chess engine: Stockfish, GPL version 3. <a href="STOCKFISH-LICENSE.txt" target="_blank" rel="noopener">License</a> · <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Source code</a></p><p>Move rules: chess.js, © 2025 Jeff Hlywa, BSD license. <a href="CHESSJS-LICENSE.txt" target="_blank" rel="noopener">License</a></p><p>Cartoon pieces: RhosGFX, free to use (CC0).</p><p>Wood, brass, marble and Bully Set pieces, and the Walnut, Carrara, Onyx and Bully Set boards: made for Chess Bully.</p><p>Grand Marble Set: from "A Beautiful Game" by Moeen Sayed and Mujtaba Sayed, released by the MaterialX Project (ASWF), glTF version by Ed Mackey. CC BY 4.0. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">License</a>. Drawn flat for Chess Bully.</p><p>Wood photos on the Classic wood and Walnut boards: Poly Haven, free to use (CC0).</p></div>`, (el, close) => {
       $('#credBtn', el).onclick = () => { const bx = $('#credBox', el); bx.hidden = !bx.hidden; };
       $$('[data-s]', el).forEach(b => b.onclick = () => { const k = b.dataset.s; S.settings[k] = !S.settings[k]; if (k === 'sound') S.settings.ambient = S.settings.sound; b.setAttribute('aria-checked', S.settings[k]); applySettings(); save(); });
       $$('#helpSeg button', el).forEach(b => b.onclick = () => { const on = b.dataset.h === 'more'; S.settings.radar = on; S.settings.pause = on; save(); $$('#helpSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
