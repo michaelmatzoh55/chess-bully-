@@ -73,10 +73,11 @@ const BOARDS = [
     defs: `<linearGradient id="marbW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbfaf6"/><stop offset="1" stop-color="#e7e3da"/></linearGradient>
            <linearGradient id="marbG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f5d4c"/><stop offset="1" stop-color="#173528"/></linearGradient>`,
     extra: (S, N) => veins(S, N) },
-  { name: 'Neon Street', why: 'Black glass squares with glowing pink and blue edges, like a city at night. Made for the Night Market and Rooftop places.', tag: 'Creative',
-    lt: '#262a3d', dk: '#12141f', fr: ['#2b2140', '#150f22', '#07050c'], co: '#ff5fd2', glow: true },
+  { name: 'Neon Street', why: 'Black glass squares with glowing pink and blue edges, like a city at night. It comes with its own glowing pieces so they show up on the dark squares.', tag: 'Creative',
+    lt: '#262a3d', dk: '#12141f', fr: ['#2b2140', '#150f22', '#07050c'], co: '#ffffff', halo: '#ff2fbf', glow: true,
+    pcs: { w: { a: '#ffffff', b: '#c9f4ff', c: '#7fe3ff', s: '#3fd0ff', d: '#1a7fa6', w: 2.6 }, b: { a: '#ffd1f2', b: '#ff5fd2', c: '#b0168a', s: '#ffe0f6', d: '#5a0a46', w: 2.6 } } },
   { name: 'Royal Velvet', why: 'Deep wine red and cream, with a thin gold line around every square and a gold-trimmed black frame. For the Master League.', tag: 'Exclusive',
-    lt: '#f3e6cc', dk: '#6d1a2c', fr: ['#2a2024', '#141012', '#050404'], co: '#e9c46a', inlay: '#c9a24a' },
+    lt: '#f3e6cc', dk: '#6d1a2c', fr: ['#2a2024', '#141012', '#050404'], co: '#ffe9a8', halo: '#000000', inlay: '#c9a24a' },
   { name: 'Tournament Roll-up', why: 'The green and cream vinyl mat players carry to real tournaments, with printed letters on a white edge. Honest and easy on the eyes.', tag: 'Accurate',
     lt: '#eeeed2', dk: '#6f9a55', fr: ['#fbfbf7', '#ecece4', '#d7d7cc'], co: '#3d5a2c' },
   { name: 'Frozen Pond', why: 'Frosted ice squares with skate scratches, in a brushed silver frame. Pairs with the Glass pieces.', tag: 'Creative',
@@ -102,11 +103,11 @@ function boardSVG(B){
     if (B.glow) sq += `<rect x="${x * S + 1}" y="${y * S + 1}" width="${S - 2}" height="${S - 2}" rx="3" fill="none" stroke="${dark ? '#3fd0ff' : '#ff5fd2'}" stroke-width="1.2" opacity=".55"/>`;
   }
   let pcs = '';
-  for (const [k, [t, c]] of Object.entries(LAYOUT.at)){ const [x, y] = k.split(',').map(Number); pcs += piece(t, CLASSIC[c], x * S + 2, y * S + 1, S - 4); }
+  for (const [k, [t, c]] of Object.entries(LAYOUT.at)){ const [x, y] = k.split(',').map(Number); pcs += piece(t, (B.pcs || CLASSIC)[c], x * S + 2, y * S + 1, S - 4); }
   const lab = (i, s) => `<text x="${s}" font-family="-apple-system,Segoe UI,sans-serif" font-weight="800" font-size="12" fill="${B.co}" text-anchor="middle">${i}</text>`;
   let coords = '';
-  for (let x = 0; x < N; x++) coords += `<text x="${F + x * S + S / 2}" y="${H - 5}" font-family="-apple-system,Segoe UI,sans-serif" font-weight="800" font-size="12" fill="${B.co}" text-anchor="middle">${'abcdef'[x]}</text>`;
-  for (let y = 0; y < R; y++) coords += `<text x="${F / 2}" y="${F + y * S + S / 2 + 4}" font-family="-apple-system,Segoe UI,sans-serif" font-weight="800" font-size="12" fill="${B.co}" text-anchor="middle">${8 - y}</text>`;
+  for (let x = 0; x < N; x++) coords += `<text x="${F + x * S + S / 2}" y="${H - 5}" font-family="-apple-system,Segoe UI,sans-serif" font-weight="900" font-size="14" fill="${B.co}" stroke="${B.halo || 'rgba(255,255,255,.75)'}" stroke-width="2.5" paint-order="stroke" text-anchor="middle">${'abcdef'[x]}</text>`;
+  for (let y = 0; y < R; y++) coords += `<text x="${F / 2}" y="${F + y * S + S / 2 + 4}" font-family="-apple-system,Segoe UI,sans-serif" font-weight="900" font-size="14" fill="${B.co}" stroke="${B.halo || 'rgba(255,255,255,.75)'}" stroke-width="2.5" paint-order="stroke" text-anchor="middle">${8 - y}</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs>${B.defs || ''}<linearGradient id="${uid}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${B.fr[0]}"/><stop offset=".5" stop-color="${B.fr[1]}"/><stop offset="1" stop-color="${B.fr[2]}"/></linearGradient>
     <radialGradient id="${uid}l" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient></defs>
     <rect width="${W}" height="${H}" rx="14" fill="url(#${uid}f)"/>
@@ -117,7 +118,7 @@ function boardSVG(B){
 
 // ---------- piece finishes ----------
 const FINISHES = [
-  { name: 'Staunton Wood', why: 'Boxwood and ebony, like a real tournament set. Shows the grain, the collars and a proper horse head.', tag: 'Accurate', pick: true, bg: ['#d9b98c', '#8a5a32'],
+  { name: 'Staunton Wood', why: 'Boxwood and ebony, like a real tournament set, with collars, wide bases and a proper horse head.', tag: 'Accurate', pick: true, bg: ['#d9b98c', '#8a5a32'],
     w: { a: '#fff4dc', b: '#e9cf9f', c: '#c9a26b', s: '#3a2412', d: '#7a5230' }, b: { a: '#6a4a36', b: '#2b1a10', c: '#120a05', s: '#050302', d: '#c9a26b' } },
   { name: 'Brass and Onyx', why: 'Polished brass against black stone with brass edges. Heavy and expensive looking.', tag: 'Exclusive', bg: ['#2a2430', '#141018'],
     w: { a: '#fff1b0', b: '#e1b24a', c: '#9a6a14', s: '#3a2604', d: '#7a5410' }, b: { a: '#4a4652', b: '#16141a', c: '#050407', s: '#d8a93c', d: '#e7c46a', w: 2.6 } },
@@ -155,7 +156,7 @@ const CLOCKS = [
       <rect x="66" y="74" width="92" height="52" rx="6" fill="#0d1a12" stroke="#2c4a36" stroke-width="2"/><rect x="172" y="74" width="92" height="52" rx="6" fill="#0d1a12" stroke="#2c4a36" stroke-width="2"/>
       ${seg(112, 112, '4:58', true, '#79f2a0', 34)}${seg(218, 112, '5:00', true, '#cfe9d8', 34)}
       <circle cx="112" cy="138" r="5" fill="#2bff7a"/><circle cx="218" cy="138" r="5" fill="#26302a"/></svg>` },
-  { name: 'Bully Street Clock', why: 'Our own clock: a chunky red case with the fist logo, huge yellow numbers, and a "Your move" light. Only in Chess Bully.', tag: 'Exclusive',
+  { name: 'Bully Street Clock', why: 'Our own clock: a chunky red case in Chess Bully colors, huge yellow numbers, and a "Your move" light. Only in Chess Bully.', tag: 'Exclusive',
     svg: () => `<svg viewBox="0 0 330 200" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bred" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4b5c"/><stop offset="1" stop-color="#9a0f22"/></linearGradient></defs>
       <rect width="330" height="200" rx="12" fill="#1c1820"/><ellipse cx="165" cy="184" rx="140" ry="8" fill="rgba(0,0,0,.5)"/>
       <rect x="30" y="44" width="270" height="130" rx="26" fill="url(#bred)" stroke="#1a0508" stroke-width="4"/><rect x="40" y="52" width="250" height="10" rx="5" fill="rgba(255,255,255,.25)"/>
