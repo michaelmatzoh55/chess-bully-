@@ -1285,7 +1285,7 @@ body:not(.world) .setrow{background:var(--card2);border-color:var(--line)}body:n
 .tx .fl .bd{background:var(--frimg) center/cover,var(--fr)}
 .bsflat.tx{background:var(--sqimg) 0 0/200% 400%;border-image:var(--frimg) 30 stretch}
 .bsflat.tx i{background:transparent}
-.fl .p img.preal,img.preal{display:block;position:absolute;left:-14%;top:-24%;width:128%;height:128%;object-fit:contain;-webkit-user-drag:none;user-select:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))}
+.fl .p img.preal,img.preal{display:block;position:absolute;left:-10%;top:-17%;width:120%;height:120%;object-fit:contain;-webkit-user-drag:none;user-select:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))}
 .fl .p img.preal[src*="/b"],img.preal[src*="/b"]{filter:drop-shadow(0 0 1.4px #fff3d6) drop-shadow(0 0 .7px #fff3d6) drop-shadow(0 3px 2px rgba(0,0,0,.45))}
 .pcsw img.preal,.plate img.preal,.bsflat img.preal{position:static;width:100%;height:100%}
 .pcgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -1327,7 +1327,7 @@ body:not(.world) .setrow{background:var(--card2);border-color:var(--line)}body:n
 </div>
 <script>
 {
-  const V = '202612210448', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612210454', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;
