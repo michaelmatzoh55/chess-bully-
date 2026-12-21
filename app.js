@@ -1870,7 +1870,7 @@ function courseView(id, at, sc){
       const ans = st.ans === 'auto' ? cDests(ch, st.from) : st.ans;
       const found = new Set(), marks = {}; let miss = 0, hinted = false;
       // one lit square reads "the lit square", more read "the 3 lit squares"
-      const litWord = () => { const n = ans.filter(s => !found.has(s)).length; return n === 1 ? 'Tap the lit square.' : `Tap the ${n} lit squares.`; };
+      const litWord = () => { const rem = ans.filter(s => !found.has(s)), n = rem.length; return n === 1 ? `Tap the lit square, ${rem[0]}.` : `Tap the ${n} lit squares.`; };
       if (st.from) marks[st.from] = 'goal';
       const board = mk({ tapPieces: ans.every(s => ch.get(s)), squareOk: (sq) => ans.includes(sq) && !found.has(sq), onSquare: (sq) => {
         if (found.size >= ans.length || sq === st.from) return;
