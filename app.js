@@ -397,7 +397,7 @@ const FLATS = {
   master: { lt:'#f1ecd6', dk:'#3f8150', fr:'#1f1f22', fr2:'#050506', rim:'#c9b27a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2' , co:'#e6c66e', cs:'d' },
   walnut: { lt:'#f1d9a8', dk:'#5a3820', fr:'#7a4020', fr2:'#2e1608', rim:'#e7c77a', pw:'#f8e8c8', pwh:'#ffffff', pws:'#2a1a12', pb:'#2a1a12', pbh:'#5a3d2a', pbs:'#120a06', pbl:'#e9c99a', co:'#f3cf7a', cs:'d', tex:'walnut' },
   carrara:{ lt:'#f4f2ec', dk:'#174a3a', fr:'#d9b35c', fr2:'#8a6420', rim:'#fff1b8', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2', co:'#2a1d05', cs:'l', tex:'carrara' },
-  onyx:   { lt:'#efe6d0', dk:'#17161b', fr:'#151418', fr2:'#050506', rim:'#d9b45a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#e2c27a', co:'#e8cd8a', cs:'d', tex:'onyx' },
+  onyx:   { lt:'#efe6d0', dk:'#17161b', fr:'#151418', fr2:'#050506', rim:'#d9b45a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#d9b45a', pbl:'#e2c27a', co:'#e8cd8a', cs:'d', tex:'onyx' },
 };
 const flatStyle = () => FLATS[S.settings.board] ? S.settings.board : 'pro';
 function flatVars(k){ const f = FLATS[k || flatStyle()]; return `--lt:${f.lt};--dk:${f.dk};--fr:${f.fr};--fr2:${f.fr2};--rim:${f.rim};--pwf:${f.pw};--pwh:${f.pwh};--pws:${f.pws};--pbf:${f.pb};--pbh:${f.pbh};--pbs:${f.pbs};--pbl:${f.pbl};--co:${f.co}` + `;--cos:${f.cs === 'l' ? '0 1px 0 rgba(255,246,214,.8),0 -1px 0 rgba(60,40,0,.25)' : '0 1px 0 #000,0 0 3px rgba(0,0,0,.85),0 2px 4px rgba(0,0,0,.6)'}` + (f.tex ? `;--sqimg:url(tex/${f.tex}.jpg);--frimg:url(tex/${f.tex}_fr.jpg)` : ''); }
@@ -467,7 +467,7 @@ class Board2D {
     if (!keep) $$('.ntag.tmp', lay).forEach(x => x.remove());
     const [x, y] = this.xy(sq), t = document.createElement('span');
     t.className = 'ntag' + (keep ? ' keep' : ' tmp'); t.textContent = text; t.style.left = (x * 12.5 + 6.25) + '%'; t.style.top = (keep ? y * 12.5 + 12.5 : y * 12.5) + '%';
-    lay.appendChild(t); if (!keep) setTimeout(() => t.remove(), 1800);
+    lay.appendChild(t); if (!keep) setTimeout(() => t.remove(), 3200);
   }
   clearTags(){ const lay = $('.ntags', this.bd || this.el); if (lay) lay.innerHTML = ''; }
   sqAt(e){ const b = this.sqs.getBoundingClientRect(); const x = Math.floor((e.clientX-b.left)/b.width*8), y = Math.floor((e.clientY-b.top)/b.height*8); if (x<0||y<0||x>7||y>7) return null; return this.o.orient === 'w' ? FILES[x]+(8-y) : FILES[7-x]+(y+1); }
