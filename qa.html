@@ -1,4 +1,3 @@
 <!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>qa</title>
-<style>body{margin:0;background:#333}iframe{width:402px;height:716px;border:0;display:block}</style>
-<iframe id="f"></iframe>
-<script>document.getElementById('f').src = 'preview-flat.html' + location.hash;</script>
+<style>body{margin:0;background:#333;display:flex;flex-wrap:wrap;gap:6px}iframe{width:402px;height:716px;border:0;display:block}</style>
+<script>decodeURIComponent(location.hash.slice(1)).split('|').forEach(h => { const f = document.createElement('iframe'); f.src = 'preview-flat.html#' + h; document.body.appendChild(f); });</script>
