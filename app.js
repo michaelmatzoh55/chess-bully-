@@ -391,16 +391,16 @@ const styles3d = () => BSTYLES.filter(s => !TEXB[s[0]]);
 // the flat board in each board style: squares, frame, a gold rim, and pieces with a soft shine on top.
 // black pieces always get a light edge, so they never sink into a dark square
 const FLATS = {
-  kid:    { lt:'#fff1b8', dk:'#43a447', fr:'#d9363e', fr2:'#8f1b22', rim:'#ffd23f', pw:'#fff6ea', pwh:'#ffffff', pws:'#1c1a24', pb:'#1f3a9e', pbh:'#4f6fd8', pbs:'#0c1640', pbl:'#cfe0ff' , co:'#fff6ea' },
-  cocky:  { lt:'#f1ece3', dk:'#4a4250', fr:'#e2b54c', fr2:'#7a5a12', rim:'#fff1b8', pw:'#f0c75a', pwh:'#fff3c4', pws:'#3a2a06', pb:'#17151c', pbh:'#4a4452', pbs:'#e2b54c', pbl:'#e2b54c' , co:'#3a2a06' },
-  pro:    { lt:'#ecd3a3', dk:'#a86f43', fr:'#4a2a16', fr2:'#1e0f06', rim:'#d9a95a', pw:'#f8e8c8', pwh:'#ffffff', pws:'#2a1a12', pb:'#2a1a12', pbh:'#5a3d2a', pbs:'#120a06', pbl:'#e9c99a' , co:'#f1d9a6' },
-  master: { lt:'#f1ecd6', dk:'#3f8150', fr:'#1f1f22', fr2:'#050506', rim:'#c9b27a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2' , co:'#e8dfc4' },
-  walnut: { lt:'#f1d9a8', dk:'#5a3820', fr:'#7a4020', fr2:'#2e1608', rim:'#e7c77a', pw:'#f8e8c8', pwh:'#ffffff', pws:'#2a1a12', pb:'#2a1a12', pbh:'#5a3d2a', pbs:'#120a06', pbl:'#e9c99a', co:'#f6e3b8', tex:'walnut' },
-  carrara:{ lt:'#f4f2ec', dk:'#174a3a', fr:'#d9b35c', fr2:'#8a6420', rim:'#fff1b8', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2', co:'#2a1d05', tex:'carrara' },
-  onyx:   { lt:'#efe6d0', dk:'#17161b', fr:'#151418', fr2:'#050506', rim:'#d9b45a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#e2c27a', co:'#e8cd8a', tex:'onyx' },
+  kid:    { lt:'#fff1b8', dk:'#43a447', fr:'#d9363e', fr2:'#8f1b22', rim:'#ffd23f', pw:'#fff6ea', pwh:'#ffffff', pws:'#1c1a24', pb:'#1f3a9e', pbh:'#4f6fd8', pbs:'#0c1640', pbl:'#cfe0ff' , co:'#ffe9a8', cs:'d' },
+  cocky:  { lt:'#f1ece3', dk:'#4a4250', fr:'#e2b54c', fr2:'#7a5a12', rim:'#fff1b8', pw:'#f0c75a', pwh:'#fff3c4', pws:'#3a2a06', pb:'#17151c', pbh:'#4a4452', pbs:'#e2b54c', pbl:'#e2b54c' , co:'#3a2606', cs:'l', tex:'cocky' },
+  pro:    { lt:'#ecd3a3', dk:'#a86f43', fr:'#4a2a16', fr2:'#1e0f06', rim:'#d9a95a', pw:'#f8e8c8', pwh:'#ffffff', pws:'#2a1a12', pb:'#2a1a12', pbh:'#5a3d2a', pbs:'#120a06', pbl:'#e9c99a' , co:'#f3cf7a', cs:'d', tex:'pro' },
+  master: { lt:'#f1ecd6', dk:'#3f8150', fr:'#1f1f22', fr2:'#050506', rim:'#c9b27a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2' , co:'#e6c66e', cs:'d' },
+  walnut: { lt:'#f1d9a8', dk:'#5a3820', fr:'#7a4020', fr2:'#2e1608', rim:'#e7c77a', pw:'#f8e8c8', pwh:'#ffffff', pws:'#2a1a12', pb:'#2a1a12', pbh:'#5a3d2a', pbs:'#120a06', pbl:'#e9c99a', co:'#f3cf7a', cs:'d', tex:'walnut' },
+  carrara:{ lt:'#f4f2ec', dk:'#174a3a', fr:'#d9b35c', fr2:'#8a6420', rim:'#fff1b8', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2', co:'#2a1d05', cs:'l', tex:'carrara' },
+  onyx:   { lt:'#efe6d0', dk:'#17161b', fr:'#151418', fr2:'#050506', rim:'#d9b45a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#e2c27a', co:'#e8cd8a', cs:'d', tex:'onyx' },
 };
 const flatStyle = () => FLATS[S.settings.board] ? S.settings.board : 'pro';
-function flatVars(k){ const f = FLATS[k || flatStyle()]; return `--lt:${f.lt};--dk:${f.dk};--fr:${f.fr};--fr2:${f.fr2};--rim:${f.rim};--pwf:${f.pw};--pwh:${f.pwh};--pws:${f.pws};--pbf:${f.pb};--pbh:${f.pbh};--pbs:${f.pbs};--pbl:${f.pbl};--co:${f.co}` + (f.tex ? `;--sqimg:url(tex/${f.tex}.jpg);--frimg:url(tex/${f.tex}_fr.jpg)` : ''); }
+function flatVars(k){ const f = FLATS[k || flatStyle()]; return `--lt:${f.lt};--dk:${f.dk};--fr:${f.fr};--fr2:${f.fr2};--rim:${f.rim};--pwf:${f.pw};--pwh:${f.pwh};--pws:${f.pws};--pbf:${f.pb};--pbh:${f.pbh};--pbs:${f.pbs};--pbl:${f.pbl};--co:${f.co}` + `;--cos:${f.cs === 'l' ? '0 1px 0 rgba(255,246,214,.8),0 -1px 0 rgba(60,40,0,.25)' : '0 1px 0 #000,0 0 3px rgba(0,0,0,.85),0 2px 4px rgba(0,0,0,.6)'}` + (f.tex ? `;--sqimg:url(tex/${f.tex}.jpg);--frimg:url(tex/${f.tex}_fr.jpg)` : ''); }
 // the shine on flat pieces: one shared gradient per color, made once
 function flatDefs(){
   if (document.getElementById('flatDefs')) return;
@@ -427,6 +427,8 @@ const PSETS = [['classic', 'Classic'], ['cartoon', 'Cartoon'], ['wood', 'Wood'],
 const REALP = { wood: 1, metal: 1, marble: 1 };
 const pieceImg = (set, t, c) => set === 'cartoon' ? `<img class="pc pcart" src="pieces/rhosgfx/${c}${t.toUpperCase()}.svg" alt="" draggable="false">` : REALP[set] ? `<img class="pc preal" src="pieces/${set}/${c}${t.toUpperCase()}.png" alt="" draggable="false">` : A.piece(t, c);
 const flatPiece = (t, c) => pieceImg(S.settings.pieces, t, c);
+// what each piece is called and how it moves, for beginners
+const PINFO = { p: ['Pawn', 'steps straight ahead and takes on a slant'], n: ['Knight', 'jumps in an L shape'], b: ['Bishop', 'slides on a slant'], r: ['Rook', 'slides straight, up, down or across'], q: ['Queen', 'slides any way, straight or on a slant'], k: ['King', 'steps one square any way'] };
 class Board2D {
   constructor(el, o){
     this.el = el; this.o = Object.assign({ orient:'w', movable:()=>null, dests:()=>[], onMove:()=>{}, coords:true }, o);
@@ -458,6 +460,16 @@ class Board2D {
   }
   setOrient(o){ if (o === this.o.orient) return; this.o.orient = o; this.buildSquares(); this.draw(null); }
   xy(sq){ const f = FILES.indexOf(sq[0]), r = +sq[1]-1; return this.o.orient === 'w' ? [f, 7-r] : [7-f, r]; }
+  // small name tags over pieces (beginner games): keep = stays until cleared, else fades after a moment
+  nameTag(sq, text, keep){
+    const bd = this.bd || $('.bd', this.el); if (!bd) return;
+    let lay = $('.ntags', bd); if (!lay){ lay = document.createElement('div'); lay.className = 'ntags'; lay.setAttribute('aria-hidden', 'true'); bd.appendChild(lay); }
+    if (!keep) $$('.ntag.tmp', lay).forEach(x => x.remove());
+    const [x, y] = this.xy(sq), t = document.createElement('span');
+    t.className = 'ntag' + (keep ? ' keep' : ' tmp'); t.textContent = text; t.style.left = (x * 12.5 + 6.25) + '%'; t.style.top = (keep ? y * 12.5 + 12.5 : y * 12.5) + '%';
+    lay.appendChild(t); if (!keep) setTimeout(() => t.remove(), 1800);
+  }
+  clearTags(){ const lay = $('.ntags', this.bd || this.el); if (lay) lay.innerHTML = ''; }
   sqAt(e){ const b = this.sqs.getBoundingClientRect(); const x = Math.floor((e.clientX-b.left)/b.width*8), y = Math.floor((e.clientY-b.top)/b.height*8); if (x<0||y<0||x>7||y>7) return null; return this.o.orient === 'w' ? FILES[x]+(8-y) : FILES[7-x]+(y+1); }
   /* pos: {sq:{type,color}} */
   set(pos, opt={}){ this.prev = this.pos; this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.sel = this.autoPick(); this.slow = !!opt.slow; this.draw(opt.last ? opt.last : null, opt.animate !== false); }
@@ -515,7 +527,7 @@ class Board2D {
       this.sel = sq; this.draw(null); this.o.onSelect && this.o.onSelect(sq);
       this.drag = { sq, x:e.clientX, y:e.clientY, el: $(`[data-p="${sq}"]`, this.pcs), moved:false };
       try { this.bd.setPointerCapture(e.pointerId); } catch(_){}
-    } else { const had = this.sel; if (this.sel && !(this.o.autoSel && this.sel === this.autoPick())){ this.sel = null; this.draw(null); } if (side && p && p.color !== side) this.o.onSelect && this.o.onSelect(null, 'notYours'); this.o.onMiss && this.o.onMiss(sq, had); }
+    } else { const had = this.sel; if (this.sel && !(this.o.autoSel && this.sel === this.autoPick())){ this.sel = null; this.draw(null); } if (side && p && p.color !== side) this.o.onSelect && this.o.onSelect(null, 'notYours', sq); this.o.onMiss && this.o.onMiss(sq, had); }
   }
   moveP(e){
     const d = this.drag; if (!d || !d.el) return;
@@ -1105,9 +1117,11 @@ function coachGame(id, userColor, opt = {}){
     <div class="gbar" id="gbar"><button class="btn ghost" id="hintBtn">Hint</button><button class="btn ghost" id="tbBtn">Take back</button>${G.teach ? '' : `<button class="btn ghost" id="radBtn">Radar ${S.settings.radar ? 'on' : 'off'}</button>`}<button class="btn ghost" id="resBtn">Resign</button></div>
     <div id="pauseBar"></div>`;
   const board = new Board($('#bw'), { coach: id, venue: pickedPlace(), captures: true, immersive: true, hud: hudOf(S.settings.eval ? '.evalbar' : '#cbar', '#tipbar, #ml'), orient: userColor, movable: () => (!G.busy && !G.over && !G.pausing && G.ch.turn() === G.user) ? G.user : null, dests: destsFn(() => G.ch), onMove: (f, t, p) => userMove(f, t, p),
-    onSelect: (sq, why) => { const h = $('#tapHint span');
+    onSelect: (sq, why, tapSq) => { const h = $('#tapHint span');
       // on the 3D table the pill would sit on the board, so the same words go into the tip bar under it
-      if ((document.body.classList.contains('imm') || $('#main .boardwrap.fl')) && $('#tipbar span')){ const nd = sq ? G.board.o.dests(sq).length : 0, txt = sq ? (nd === 1 ? 'Now tap the glowing dot to move it there.' : 'Now tap a glowing dot to move it there.') : why === 'notYours' ? `Those are ${c.name.split(' ').pop()}'s. Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces.` : ''; if (txt) $('#tipbar span').textContent = txt; }
+      const tsq = sq || tapSq, tp = tsq && G.board && G.board.pos[tsq], who = c.name.split(' ').pop();
+      if (G.teach && tp && !board3d()) G.board.nameTag(tsq, PINFO[tp.type][0]);
+      if ((document.body.classList.contains('imm') || $('#main .boardwrap.fl')) && $('#tipbar span')){ const nd = sq ? G.board.o.dests(sq).length : 0, dot = nd === 1 ? 'Tap the glowing dot to move it there.' : nd ? 'Tap a glowing dot to move it there.' : 'It has no move right now. Tap another piece.', txt = sq ? (G.teach && tp ? `Your ${PINFO[tp.type][0].toLowerCase()} ${PINFO[tp.type][1]}. ${dot}` : dot) : why === 'notYours' ? (G.teach && tp ? `That's ${who}'s ${PINFO[tp.type][0].toLowerCase()}. Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces.` : `Those are ${who}'s. Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces.`) : ''; if (txt) $('#tipbar span').textContent = txt; }
       if (!h) return; h.textContent = sq ? 'Now tap a glowing dot to move it there' : why === 'notYours' ? `Tap one of your ${G.user === 'w' ? 'white' : 'black'} pieces first` : 'Tap one of your pieces, then tap where it goes'; } });
   G.board = board; self.CB_GAME = G;
   const say = (mood, line, fact, cls) => {
@@ -1187,6 +1201,7 @@ function coachGame(id, userColor, opt = {}){
     if (G.over) return;
     paint({ animate: false });
     if (G.teach && $('#tipbar span')){ const t = teachTip(G.ch, G.user, c); $('#tipbar span').textContent = t || 'Your move. Tap a piece, then a dot.'; }
+    if (G.teach && !board3d() && G.ch.history().length < 2){ const r = G.user === 'w' ? '1' : '8', pr = G.user === 'w' ? '2' : '7'; G.board.clearTags(); [['a' + r, 'r'], ['b' + r, 'n'], ['c' + r, 'b'], ['d' + r, 'q'], ['e' + r, 'k'], ['h' + pr, 'p']].forEach(([s, t]) => G.board.nameTag(s, PINFO[t][0], true)); }
     G.s1fen = G.ch.fen();
     G.s1p = ENG.analyse(G.s1fen, { depth: 12, multipv: 2, movetime: 2500 });
     G.s1p.then(r => { if (S.settings.eval && $('#evi') && r.lines[0]) $('#evi').style.width = E.wp(r.lines[0].cp) + '%'; });
@@ -1198,6 +1213,7 @@ function coachGame(id, userColor, opt = {}){
     G.busy = true;
     if ($('#tapHint')){ $('#tapHint').remove(); S.tapHints = (S.tapHints || 0) + 1; save(); }
     if (G.clock) G.clock += 3000;
+    if (G.teach){ G.board.clearTags(); if ($('#tipbar span')) $('#tipbar span').textContent = `${c.name.split(' ').pop()} is thinking.`; }
     (mv.captured ? SND.cap : SND.move)(); if (G.ch.inCheck()) SND.check();
     paint();
     if (board.mood) board.mood('think', 6000);
@@ -1274,6 +1290,7 @@ function coachGame(id, userColor, opt = {}){
       // and your turn starts when you tap, so nothing flies by
       const w = whyMove(before, mv, G.ch, ply);
       say(mv.captured ? 'happy' : 'talk', w.head, w.why);
+      if (G.teach && $('#tipbar span')) $('#tipbar span').textContent = `Read what ${c.name.split(' ').pop()} did, then tap Got it, my move.`;
       paint({ slow: true });
       if (G.ch.isGameOver()) return setTimeout(() => { G.busy = false; endCheck(); }, 1400);
       await waitWhy();
