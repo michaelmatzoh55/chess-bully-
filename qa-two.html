@@ -1,9 +1,16 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Two phones</title>
 <style>body{margin:0;background:#1c1c22;font:14px sans-serif;color:#fff}.row{display:flex;gap:18px;padding:6px 10px}iframe{width:402px;height:716px;border:0;background:#fff;border-radius:6px}b{display:block;margin:0 0 4px}</style></head><body>
-<div style="padding:6px 10px"><input id="u" size="8" placeholder="CODE"> <input id="f" size="10" placeholder="from"> <button id="go">Tap the link on phone B</button> <button id="ra">Reload A</button> <button id="rb">Reload B</button></div>
+<div style="padding:6px 10px"><input id="u" size="8" placeholder="CODE"> <input id="f" size="10" placeholder="from"> <button id="go">Tap the link on phone B</button> <button id="ra">Reload A</button> <button id="rb">Reload B</button> <input id="m" size="6" placeholder="e2e4"> <button id="pa">Move on A</button> <button id="pb">Move on B</button> <button id="ha">A goes Home</button> <button id="hb">B goes Home</button></div>
 <div class="row"><div><b>Phone A</b><iframe id="a" src="/?slot=a"></iframe></div><div><b>Phone B</b><iframe id="b" src="/?slot=b"></iframe></div></div>
 <script>
 const $=id=>document.getElementById(id);
 $('go').onclick=()=>{const c=$('u').value.trim().toUpperCase(); if(/^[A-Z]{4}$/.test(c)) $('b').src='/?slot=b&c='+c+'&from='+encodeURIComponent($('f').value.trim());};
 $('ra').onclick=()=>{$('a').src='/?slot=a&r='+Date.now();}; $('rb').onclick=()=>{$('b').src='/?slot=b&r='+Date.now();};
+function sq(d, s){ return d.querySelector('.sq[data-sq="'+s+'"]'); }
+function tapSq(fr, s){ const w=fr.contentWindow, d=w.document, el=sq(d,s), bd=d.querySelector('.bd'); if(!el||!bd) return; const r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
+  for (const t of ['pointerdown','pointerup']) bd.dispatchEvent(new w.PointerEvent(t,{clientX:x,clientY:y,bubbles:true,pointerId:1,isPrimary:true})); }
+function play(fr){ const v=$('m').value.trim().toLowerCase(); if(!/^[a-h][1-8][a-h][1-8]$/.test(v)) return; tapSq(fr, v.slice(0,2)); setTimeout(()=>tapSq(fr, v.slice(2,4)), 150); }
+$('pa').onclick=()=>play($('a')); $('pb').onclick=()=>play($('b'));
+$('ha').onclick=()=>$('a').contentWindow.__CB.route('home'); $('hb').onclick=()=>$('b').contentWindow.__CB.route('home');
+for (const f of [$('a'),$('b')]) f.addEventListener('load',()=>{ try { const st=f.contentDocument.createElement('style'); st.textContent='::-webkit-scrollbar{display:none}html{scrollbar-width:none}'; f.contentDocument.head.appendChild(st); } catch(e){} });
 </script></body></html>

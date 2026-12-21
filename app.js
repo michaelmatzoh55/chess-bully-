@@ -2656,7 +2656,7 @@ function humanGame(opts){
     if (!was && opts.leaveResigns && opts.net){ opts.net.send({ moves: lans(), resign: mySide }); end(mySide === 'w' ? 'b' : 'w', 'You left', true); await new Promise(r => setTimeout(r, 400)); }
     over = true; opts.onLeave && opts.onLeave(was); route(opts.backTo || 'versus'); } };
   const orient = () => opts.local ? (S.settings.flip ? ch.turn() : 'w') : mySide;
-  const face = (side) => !opts.local && side === opts.mySide ? meAv() : (avArt(opts.avs && opts.avs[side]) || A.player(side === 'w' ? '#fbf6ea' : '#2a2632'));
+  const face = (side) => !opts.local && side === opts.mySide ? meAv() : (avArt(opts.avs && opts.avs[side]) || (opts.net ? letterAv(opts.names[side === 'w' ? 0 : 1]) : A.player(side === 'w' ? '#fbf6ea' : '#2a2632')));
   const pl = (side) => `<div class="row" style="gap:8px;padding:4px 0"><span class="avw" style="width:36px;height:36px;border:2px solid var(--line)">${face(side)}</span><b class="grow">${esc(opts.names[side === 'w' ? 0 : 1])}</b>${ch.turn() === side && !over ? '<span class="tag">to move</span>' : ''}<span class="small mute" id="bub-${side}"></span></div>`;
   const board = new Board($('#bw'), { venue: opts.venue || pickedPlace() || 'night', captures: true, immersive: true, hud: hudOf('#topP', '#botP'), orient: orient(), movable: () => over ? null : opts.local ? ch.turn() : (ch.turn() === mySide ? mySide : null), dests: destsFn(() => ch), onMove: (f, t, p) => {
     let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
@@ -2761,6 +2761,10 @@ function needNick(then){
 }
 /* your picture: one of the drawn ones (that's what other players see) and, if you like, a photo that stays on this phone */
 const AVS = [0, 1, 2, 3, 4, 5, 6, 7];
+/* a player who never picked a picture: the first letter of their name on a colored circle */
+function letterAv(name){ const n = String(name || '?'), cols = ['#3f7fd8', '#7a4fd0', '#1f9a7a', '#d8673f', '#c8102e', '#2f8f3f'];
+  let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return `<svg class="av" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${cols[h % cols.length]}" stroke="#f5c84c" stroke-width="4"/><text x="50" y="66" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="900" font-size="46" fill="#fff">${esc(n.trim().charAt(0).toUpperCase() || '?')}</text></svg>`; }
 function avArt(id){ const m = /^a(\d{1,2})$/.exec(String(id || '')); return m && A.PLAYERS[+m[1]] ? A.playerAv(+m[1]) : ''; }
 function okPhoto(u){ return typeof u === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u) ? u : ''; }
 function meAv(){ const ph = okPhoto(S.photo); return ph ? `<img class="av avph" src="${ph}" alt="">` : (avArt(S.avatar) || A.player('#c8102e')); }
@@ -2810,7 +2814,7 @@ function liveMenu(){
   if (!CAP.room) return noRoom();
   needNick(() => {
     main.innerHTML = backHead('Challenge a friend', 'versus') + `<div class="card chcard"><div class="chpics"><span class="chpic">${meAv()}</span><b class="chvs">VS</b><span class="chpic who">?</span></div>
-      <h2>Who wants smoke?</h2><p class="mute">Send a link by text. They tap it, type a name, and you play. No codes.</p>
+      <h2>Who wants smoke?</h2><p class="mute">Send a link by text. They tap it, type a name, and you play.</p>
       <button class="btn pink full chgo" id="chGo">${A.icon('versus')} Challenge a friend</button><button class="btn ghost full" id="chCopy" style="margin-top:8px">Copy the link instead</button></div>
       <details class="chcode"><summary>Got a game code?</summary><div class="row" style="gap:8px;margin-top:8px"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off" style="text-transform:uppercase;letter-spacing:4px;font:20px Bungee,sans-serif;text-align:center"><button class="btn" id="jn">Join</button></div></details>`;
     bindBack('versus');
@@ -2894,7 +2898,7 @@ async function liveGame(code, host, quick, info){
       rematch: () => { const c2 = newCode(); rm.emit('state', { rematch: c2 }).catch(()=>{}).then(() => { leave(); liveGame(c2, true, false, { wait: `Waiting for ${nk(mySide === 'w' ? 'b' : 'w')} to say yes` }); }); },
       again: () => { leave(); challenge(); } });
     cur.cleanup = leave;
-    const opp = mySide === 'w' ? 'b' : 'w', pic = (side) => side === mySide ? meAv() : (avArt(avs[side]) || A.player(side === 'w' ? '#fbf6ea' : '#2a2632'));
+    const opp = mySide === 'w' ? 'b' : 'w', pic = (side) => side === mySide ? meAv() : (avArt(avs[side]) || letterAv(nk(side)));
     if (moves && moves.length) toast(`Back in your game with ${nk(opp)}`);
     else faceoff({ n: nk('w'), pic: pic('w'), lv: lvs && lvs.w }, { n: nk('b'), pic: pic('b'), lv: lvs && lvs.b }, host && !quick ? `${nk(opp)} is in. ${mySide === 'w' ? 'You move first.' : nk('w') + ' moves first.'}` : mySide === 'w' ? 'You move first' : nk('w') + ' moves first');
     if (!host || (moves && moves.length)) net.send({ moves: lastSt.moves });
