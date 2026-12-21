@@ -428,6 +428,14 @@ const REALP = { wood: 1, metal: 1, marble: 1 };
 const pieceImg = (set, t, c) => set === 'cartoon' ? `<img class="pc pcart" src="pieces/rhosgfx/${c}${t.toUpperCase()}.svg" alt="" draggable="false">` : REALP[set] ? `<img class="pc preal" src="pieces/${set}/${c}${t.toUpperCase()}.png" alt="" draggable="false">` : A.piece(t, c);
 const flatPiece = (t, c) => pieceImg(S.settings.pieces, t, c);
 // what each piece is called and how it moves, for beginners
+const CLOCKS = { pro: { t: 600000, inc: 5000, say: '10 minutes each, plus 5 seconds after every move' }, master: { t: 300000, inc: 3000, say: '5 minutes each, plus 3 seconds after every move' } };
+function clockHelp(league, onDone){
+  const k = CLOCKS[league] || CLOCKS.pro;
+  sheet(`<h2>How the chess clock works</h2>
+    <ul class="clkhelp"><li><b>You each get your own time.</b> ${esc(k.say)}.</li><li><b>Only your clock runs on your turn.</b> When you move, yours stops and theirs starts.</li><li><b>Run out and you lose,</b> even if you're ahead on the board.</li><li><b>Under 30 seconds</b> your clock turns red. Move fast.</li></ul>
+    <button class="btn pink full" id="clkGo">${onDone ? 'Start the game' : 'Got it'}</button>`, (el, close, ov) => { ov.dataset.sticky = 1; $('#clkGo', el).onclick = () => { S.clockSeen = 1; save(); close(); onDone && onDone(); }; });
+}
+const fmtClk = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const PINFO = { p: ['Pawn', 'steps straight ahead and takes on a slant'], n: ['Knight', 'jumps in an L shape'], b: ['Bishop', 'slides on a slant'], r: ['Rook', 'slides straight, up, down or across'], q: ['Queen', 'slides any way, straight or on a slant'], k: ['King', 'steps one square any way'] };
 class Board2D {
   constructor(el, o){
@@ -469,7 +477,17 @@ class Board2D {
     t.className = 'ntag' + (keep ? ' keep' : ' tmp') + (!keep && y === 0 ? ' low' : ''); t.textContent = text; t.style.left = (x * 12.5 + 6.25) + '%'; t.style.top = (keep ? y * 12.5 + 12.5 : y * 12.5) + '%';
     lay.appendChild(t); if (!keep) setTimeout(() => t.remove(), 3200);
   }
-  clearTags(){ const lay = $('.ntags', this.bd || this.el); if (lay) lay.innerHTML = ''; }
+  clearTags(){ const lay = $('.ntags', this.bd || this.el); if (lay) lay.innerHTML = ''; this.frameNames(false); }
+  // before the first move, the frame under your back row names each piece instead of showing a to h
+  frameNames(on){
+    const bd = this.bd || $('.bd', this.el); if (!bd) return;
+    let row = $('.fnames', bd);
+    if (!on){ if (row) row.remove(); bd.classList.remove('named'); return; }
+    if (!row){ row = document.createElement('div'); row.className = 'fnames'; row.setAttribute('aria-hidden', 'true'); bd.appendChild(row); }
+    const w = this.o.orient === 'w', r = w ? '1' : '8';
+    row.innerHTML = [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const sq = (w ? FILES[i] : FILES[7 - i]) + r, p = this.pos[sq]; return `<span style="--i:${i}">${p ? PINFO[p.type][0] : ''}</span>`; }).join('');
+    bd.classList.add('named');
+  }
   sqAt(e){ const b = this.sqs.getBoundingClientRect(); const x = Math.floor((e.clientX-b.left)/b.width*8), y = Math.floor((e.clientY-b.top)/b.height*8); if (x<0||y<0||x>7||y>7) return null; return this.o.orient === 'w' ? FILES[x]+(8-y) : FILES[7-x]+(y+1); }
   /* pos: {sq:{type,color}} */
   set(pos, opt={}){ this.prev = this.pos; this.pos = pos; this.marks = opt.marks || {}; this.arrowList = opt.arrows || []; this.stars = opt.stars || []; this.sel = this.autoPick(); this.slow = !!opt.slow; this.draw(opt.last ? opt.last : null, opt.animate !== false); }
@@ -855,6 +873,7 @@ VIEWS.home = () => {
     <div class="introPanel" id="introPanel">
       ${isNew ? `<div class="step"><span class="num">1</span>How good are you?</div>` : needsStart ? `<div class="step"><span class="num">1</span>Pick your league</div>` : `<div class="step lgstep"><span class="num">1</span><div class="lgseg" id="lgSeg">${lgTabs()}</div></div>`}
       <div class="strip${isNew || needsStart ? ' grid6' : ' grid5'}" id="lvlStrip">${isNew ? levelCards : needsStart ? startCards : rungCards(lg)}</div>
+      <p class="clknote" id="clkNote"${!isNew && !needsStart && CLOCKS[lg.id] ? '' : ' hidden'}>${CLOCKS[lg.id] ? `Games here use a chess clock: ${esc(CLOCKS[lg.id].say.split(',')[0])}. <button class="linkbtn" id="clkHow">How it works</button>` : ''}</p>
       <div class="step"><span class="num">2</span>Pick where you wanna be<em class="swipe">Swipe for more ›</em></div>
       <div class="strip pscroll" id="plStrip">${placeCards}</div>
       <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
@@ -881,12 +900,14 @@ VIEWS.home = () => {
     coach = INTRO.coach = id; paint();
   });
   bindRungs();
+  { const hb = $('#clkHow'); if (hb) hb.onclick = () => clockHelp(lg.id, null); }
   $$('#lgSeg [data-lg]').forEach(b => b.onclick = () => {
     const l = LEAGUE[b.dataset.lg];
     if (!leagueOpen(l)){ const prev = D.LEAGUES[D.LEAGUES.indexOf(l) - 1]; tip(b, `Beat ${COACH[prev.ids[4]].name}, the ${prev.short} boss, to move up`); return; }
     lg = l; INTRO_LG.id = l.id; SND.tap && SND.tap();
     $$('#lgSeg [data-lg]').forEach(x => x.setAttribute('aria-pressed', x === b));
     $('#lvlStrip').innerHTML = rungCards(l); bindRungs();
+    { const n = $('#clkNote'); if (n){ n.hidden = !CLOCKS[l.id]; n.innerHTML = CLOCKS[l.id] ? `Games here use a chess clock: ${esc(CLOCKS[l.id].say.split(',')[0])}. <button class="linkbtn" id="clkHow">How it works</button>` : ''; const hb = $('#clkHow'); if (hb) hb.onclick = () => clockHelp(l.id, null); } }
     const pickable = l.ids.filter(id => coachRec(id).unlocked);
     coach = INTRO.coach = pickable.find(id => !coachRec(id).w) || pickable[pickable.length - 1];
     paint(); $('#lvlStrip').scrollLeft = 0;
@@ -1105,12 +1126,12 @@ function coachGame(id, userColor, opt = {}){
   if (COACH[id] && COACH[id].warmup && !opt.practice && !cRec(id).done) return courseView(id);
   const c = COACH[id], PLAY = fairPlay(c);
   if (fairEase(c)) setTimeout(() => toast(`${shortName(c)} goes a bit easier this game, to keep it fair`), 900);
-  const G = { c, ch: new Chess(), user: userColor, teach: !!opt.practice || c.league === 'beginner' || c.league === 'rookie', recs: [], s1p: null, s1: null, busy: false, over: false, pausing: null, explain: explainOn(c, opt.practice), clock: PLAY.clock ? 300000 : 0, tick: null, takebacks: 0 };
+  const G = { c, ch: new Chess(), user: userColor, teach: !!opt.practice || c.league === 'beginner' || c.league === 'rookie', recs: [], s1p: null, s1: null, busy: false, over: false, pausing: null, explain: explainOn(c, opt.practice), clock: CLOCKS[c.league] ? CLOCKS[c.league].t : 0, rclock: CLOCKS[c.league] ? CLOCKS[c.league].t : 0, inc: CLOCKS[c.league] ? CLOCKS[c.league].inc : 0, tick: null, takebacks: 0 };
   main.innerHTML = `
-    ${board3d() ? `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><h3 class="grow">${esc(c.name)}</h3><span class="load" id="engLoad"><span class="spin"></span> Waking the coach</span>${G.clock ? '<span class="clock" id="clk">5:00</span>' : ''}</div>` : `<h3 class="srh">${esc(c.name)}</h3>`}
+    ${board3d() ? `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><h3 class="grow">${esc(c.name)}</h3><span class="load" id="engLoad"><span class="spin"></span> Waking the coach</span>${G.clock ? `<span class="clock rc" id="clkR" role="button" aria-label="Their clock">${fmtClk(G.rclock)}</span><span class="clock" id="clk" role="button" aria-label="Your clock">${fmtClk(G.clock)}</span>` : ''}</div>` : `<h3 class="srh">${esc(c.name)}</h3>`}
     <div class="coachbar" id="cbar" style="--nm:${esc(JSON.stringify(c.name))}">${av(id, 'idle')}<div class="bubble" id="bub">${esc(pick(c.intro))}</div></div>
     ${S.settings.eval ? '<div class="evalbar"><i id="evi" style="width:50%"></i></div>' : ''}
-    ${board3d() ? '' : `<div class="plate" id="plTop"><button class="iconbtn pback" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><span class="pin" id="plTopIn"></span><span class="load" id="engLoad"><span class="spin"></span></span>${G.clock ? '<span class="clock" id="clk">5:00</span>' : ''}</div>`}<div class="boardwrap" id="bw" style="--rc:${esc(c.color || '#f5c542')}"></div>${board3d() ? '' : '<div class="plate" id="plBot"><span class="pin" id="plBotIn"></span></div>'}
+    ${board3d() ? '' : `<div class="plate" id="plTop"><button class="iconbtn pback" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><span class="pin" id="plTopIn"></span><span class="load" id="engLoad"><span class="spin"></span></span>${G.clock ? `<span class="clock rc" id="clkR" role="button" aria-label="Their clock">${fmtClk(G.rclock)}</span>` : ''}</div>`}<div class="boardwrap" id="bw" style="--rc:${esc(c.color || '#f5c542')}"></div>${board3d() ? '' : `<div class="plate" id="plBot"><span class="pin" id="plBotIn"></span>${G.clock ? `<span class="clock" id="clk" role="button" aria-label="Your clock">${fmtClk(G.clock)}</span>` : ''}</div>`}
     ${(S.tapHints || 0) < 3 ? `<div class="taphint" id="tapHint">${A.icon('play')}<span>Tap one of your pieces, then tap where it goes</span></div>` : ''}
     ${G.teach ? '<div class="tipbar" id="tipbar"><i>Tip</i><span>Your move. Tap a piece, then a dot.</span></div>' : ''}
     <div class="movelist imm-bottom" id="ml"${!board3d() && G.teach ? ' hidden' : ''}></div>
@@ -1148,8 +1169,8 @@ function coachGame(id, userColor, opt = {}){
     const myName = S.nick && S.nick.trim().length > 1 ? S.nick.trim().slice(0, 14) : 'You';
     const turn = G.over ? null : G.ch.turn();
     const top = $('#plTop'), bot = $('#plBot');
-    $('#plTopIn').innerHTML = side('them', opp, c.name, theirs, -lead) + (turn === opp ? '<span class="tm">Thinking</span>' : ''); top.classList.toggle('on', turn === opp);
-    $('#plBotIn').innerHTML = side('you', G.user, myName, mine, lead) + (turn === G.user ? '<span class="tm">Your move</span>' : ''); bot.classList.toggle('on', turn === G.user);
+    $('#plTopIn').innerHTML = side('them', opp, c.name, theirs, -lead) + (turn === opp && !G.clock ? '<span class="tm">Thinking</span>' : ''); top.classList.toggle('on', turn === opp);
+    $('#plBotIn').innerHTML = side('you', G.user, myName, mine, lead) + (turn === G.user && !G.clock ? '<span class="tm">Your move</span>' : ''); bot.classList.toggle('on', turn === G.user);
   };
   paint();
   // a rival game opens like a real match: both players, who has White, who moves first
@@ -1185,23 +1206,31 @@ function coachGame(id, userColor, opt = {}){
     if (G.s1fen === fen && G.s1p){ setTimeout(() => ENG && ENG.stop(), 900); return G.s1p; }
     return ENG.analyse(fen, { depth: 12, multipv: 2, movetime: 1500 });
   }
+  // both clocks: yours runs on your turn, theirs while they think. Tapping a clock explains it (and stops the time while you read)
+  function clockPaint(){
+    const me = G.ch.turn() === G.user;
+    [['#clk', G.clock, me], ['#clkR', G.rclock, !me]].forEach(([q, ms, on]) => { const el = $(q); if (!el) return; el.textContent = fmtClk(ms); el.classList.toggle('on', on && !G.over); el.classList.toggle('low', ms <= 30000); });
+  }
   function startClock(){
     if (!G.clock) return;
     clearInterval(G.tick);
+    $$('#clk, #clkR').forEach(el => el.onclick = () => { if (G.over) return; const was = G.pausing; G.pausing = G.pausing || 'help'; clockHelp(c.league, null); const w = setInterval(() => { if (!$('.ov #clkGo')){ clearInterval(w); if (G.pausing === 'help') G.pausing = was; } }, 300); });
     let t0 = Date.now();
     G.tick = setInterval(() => {
-      if (G.over || G.pausing || G.ch.turn() !== G.user){ t0 = Date.now(); return; }
-      const now = Date.now(); G.clock -= now - t0; t0 = now;
-      const el = $('#clk'); if (!el) return;
-      const s = Math.max(0, Math.ceil(G.clock/1000)); el.textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; el.classList.toggle('low', s <= 30);
+      const now = Date.now(), dt = now - t0; t0 = now;
+      if (G.over || G.pausing) return;
+      if (G.ch.turn() === G.user) G.clock -= dt; else G.rclock -= dt;
+      clockPaint();
       if (G.clock <= 0){ clearInterval(G.tick); finish('l', 'Out of time.'); }
+      else if (G.rclock <= 0){ clearInterval(G.tick); finish('w', `${c.name.split(' ').pop()} ran out of time.`); }
     }, 200);
+    clockPaint();
   }
   function userTurn(){
     if (G.over) return;
     paint({ animate: false });
     if (G.teach && $('#tipbar span')){ const t = teachTip(G.ch, G.user, c); $('#tipbar span').textContent = t || 'Your move. Tap a piece, then a dot.'; }
-    if (G.teach && !board3d() && G.ch.history().length < 2){ const r = G.user === 'w' ? '1' : '8', pr = G.user === 'w' ? '2' : '7'; G.board.clearTags(); [['a' + r, 'r'], ['b' + r, 'n'], ['c' + r, 'b'], ['d' + r, 'q'], ['e' + r, 'k'], ['h' + pr, 'p']].forEach(([s, t]) => G.board.nameTag(s, PINFO[t][0], true)); }
+    if (G.teach && !board3d() && G.ch.history().length < 2){ G.board.clearTags(); G.board.frameNames(true); }
     G.s1fen = G.ch.fen();
     G.s1p = ENG.analyse(G.s1fen, { depth: 12, multipv: 2, movetime: 2500 });
     G.s1p.then(r => { if (S.settings.eval && $('#evi') && r.lines[0]) $('#evi').style.width = E.wp(r.lines[0].cp) + '%'; });
@@ -1212,7 +1241,7 @@ function coachGame(id, userColor, opt = {}){
     let mv; try { mv = G.ch.move({ from, to, promotion: promo || 'q' }); } catch(e){ paint({ animate:false }); return; }
     G.busy = true;
     if ($('#tapHint')){ $('#tapHint').remove(); S.tapHints = (S.tapHints || 0) + 1; save(); }
-    if (G.clock) G.clock += 3000;
+    if (G.clock) G.clock += G.inc;
     if (G.teach){ G.board.clearTags(); if ($('#tipbar span')) $('#tipbar span').textContent = `${c.name.split(' ').pop()} is thinking.`; }
     (mv.captured ? SND.cap : SND.move)(); if (G.ch.inCheck()) SND.check();
     paint();
@@ -1284,6 +1313,7 @@ function coachGame(id, userColor, opt = {}){
     if (G.over) return;
     const before = new Chess(G.ch.fen()), ply = G.ch.history().length;
     let mv; try { mv = G.ch.move(E.uciToObj(uci)); } catch(e){ const ms = G.ch.moves({ verbose:true }); mv = G.ch.move(ms[0]); }
+    if (G.clock) G.rclock += G.inc;
     (mv.captured ? SND.cap : SND.move)(); if (G.ch.inCheck()) SND.check();
     if (G.explain){
       // the move glides over slowly, its two squares stay lit, the coach says what it did and why,
@@ -1378,9 +1408,12 @@ function coachGame(id, userColor, opt = {}){
     const ld = $('#engLoad'); if (ld) ld.remove();
     if (G.over) return;
     if (ENG.kind === 'mini') toast('The coach is half asleep: basic engine mode');
-    startClock();
-    if (userColor === 'w') userTurn();
-    else { G.busy = true; say('smug', pick(c.intro), ''); ENG.analyse(G.ch.fen(), { depth: Math.max(8, PLAY.depth), multipv: PLAY.K, movetime: 1200 }).then(coachMove); }
+    const go = () => {
+      startClock();
+      if (userColor === 'w') userTurn();
+      else { G.busy = true; say('smug', pick(c.intro), ''); ENG.analyse(G.ch.fen(), { depth: Math.max(8, PLAY.depth), multipv: PLAY.K, movetime: 1200 }).then(coachMove); }
+    };
+    if (G.clock && !S.clockSeen && !self.CB_FASTLEAD) clockHelp(c.league, go); else go();
   });
 }
 function clsName(c){ return { best:'Best', great:'Great find', good:'Good', inacc:'Meh', mistake:'Mistake', blunder:'Blunder' }[c]; }
@@ -3230,7 +3263,7 @@ function settingsSheet(){
     <button class="btn pink full" id="ok" style="margin-top:14px">Done</button>
     <button class="linkbtn" id="rst">Start over</button>
     <button class="linkbtn credlink" id="credBtn">Credits</button>
-    <div class="credits" id="credBox" hidden><p>Chess engine: Stockfish, GPL version 3. <a href="STOCKFISH-LICENSE.txt" target="_blank" rel="noopener">License</a> · <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Source code</a></p><p>Move rules: chess.js, © 2025 Jeff Hlywa, BSD license. <a href="CHESSJS-LICENSE.txt" target="_blank" rel="noopener">License</a></p><p>Cartoon pieces: RhosGFX, free to use (CC0).</p><p>Wood, brass and marble pieces, and the Walnut, Carrara and Onyx boards: made for Chess Bully.</p></div>`, (el, close) => {
+    <div class="credits" id="credBox" hidden><p>Chess engine: Stockfish, GPL version 3. <a href="STOCKFISH-LICENSE.txt" target="_blank" rel="noopener">License</a> · <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Source code</a></p><p>Move rules: chess.js, © 2025 Jeff Hlywa, BSD license. <a href="CHESSJS-LICENSE.txt" target="_blank" rel="noopener">License</a></p><p>Cartoon pieces: RhosGFX, free to use (CC0).</p><p>Wood, brass and marble pieces, and the Walnut, Carrara and Onyx boards: made for Chess Bully.</p><p>Wood photos on the Classic wood and Walnut boards: Poly Haven, free to use (CC0).</p></div>`, (el, close) => {
       $('#credBtn', el).onclick = () => { const bx = $('#credBox', el); bx.hidden = !bx.hidden; };
       $$('[data-s]', el).forEach(b => b.onclick = () => { const k = b.dataset.s; S.settings[k] = !S.settings[k]; if (k === 'sound') S.settings.ambient = S.settings.sound; b.setAttribute('aria-checked', S.settings[k]); applySettings(); save(); });
       $$('#helpSeg button', el).forEach(b => b.onclick = () => { const on = b.dataset.h === 'more'; S.settings.radar = on; S.settings.pause = on; save(); $$('#helpSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });

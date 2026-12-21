@@ -1246,7 +1246,7 @@ body:has(#main .boardwrap.fl) .taphint{display:none!important}
 .plate .caps img.pcart,.plate .pk img.pcart{padding:0}
 .pcseg button{display:flex;align-items:center;justify-content:center;gap:8px}.pcsw{display:flex;gap:1px}.pcsw .pc{width:26px;height:26px;display:block}
 .fl .p .pc{filter:drop-shadow(0 2px 0 rgba(0,0,0,.38)) drop-shadow(0 5px 4px rgba(0,0,0,.28));transition:transform .16s ease-out}
-.fl .p svg.pc{position:absolute;left:-7%;top:-11%;width:114%;height:114%}
+.fl .p svg.pc{position:absolute;left:-12%;top:-19%;width:124%;height:124%}
 .fl .p .ps{stroke-width:3.6}.fl .p .l{stroke-width:2.8}
 .fl .p::before{content:"";position:absolute;left:16%;right:16%;bottom:5%;height:14%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,0));transition:transform .16s ease-out,opacity .16s}
 .fl .p.selp::before,.fl .p.flying::before{transform:scale(.7);opacity:.6}.fl .p.poof::before{display:none}
@@ -1285,7 +1285,7 @@ body:not(.world) .setrow{background:var(--card2);border-color:var(--line)}body:n
 .tx .fl .bd{background:var(--frimg) center/cover,var(--fr)}
 .bsflat.tx{background:var(--sqimg) 0 0/200% 400%;border-image:var(--frimg) 30 stretch}
 .bsflat.tx i{background:transparent}
-.fl .p img.preal,img.preal{display:block;position:absolute;left:-8%;top:-15%;width:116%;height:116%;object-fit:contain;-webkit-user-drag:none;user-select:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))}
+.fl .p img.preal,img.preal{display:block;position:absolute;left:-14%;top:-24%;width:128%;height:128%;object-fit:contain;-webkit-user-drag:none;user-select:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))}
 .fl .p img.preal[src*="/b"],img.preal[src*="/b"]{filter:drop-shadow(0 0 1.4px #fff3d6) drop-shadow(0 0 .7px #fff3d6) drop-shadow(0 3px 2px rgba(0,0,0,.45))}
 .pcsw img.preal,.plate img.preal,.bsflat img.preal{position:static;width:100%;height:100%}
 .pcgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -1299,6 +1299,18 @@ body:not(.world) .setrow{background:var(--card2);border-color:var(--line)}body:n
 .ntag.tmp.low{transform:translate(-50%,4px)}
 .ntag.keep{transform:translate(-50%,-100%);font-size:9.5px;padding:2px 5px;background:rgba(27,20,32,.88);box-shadow:0 1px 3px rgba(0,0,0,.5)}
 @keyframes ntagIn{from{opacity:0;margin-top:4px}to{opacity:1;margin-top:0}}
+
+.fl .p img.pcart{position:absolute;left:-8%;top:-13%;width:116%;height:116%;padding:0}
+.fl .fnames{position:absolute;inset:0;pointer-events:none;z-index:4}
+.fl .fnames span{position:absolute;bottom:0;height:var(--fb);left:calc(var(--fb) + (100% - var(--ft) - var(--fb)) * var(--i) / 8);width:calc((100% - var(--ft) - var(--fb)) / 8);display:grid;place-items:center;font:800 clamp(8px,2.5vw,10px)/1 Rubik,sans-serif;color:var(--co,#fff);text-shadow:var(--cos);white-space:nowrap;letter-spacing:-.2px}
+.fl .bd.named .frco .f{opacity:0}
+.plate .clock{flex:none;margin-left:auto;min-width:64px;text-align:center;font:800 19px/1 Rubik,sans-serif;font-variant-numeric:tabular-nums;padding:6px 9px;border-radius:9px;background:#15111c;color:#8d8798;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12);cursor:pointer}
+.plate .clock.on{background:#fff6dc;color:#17121c;box-shadow:0 0 0 2px #ffd23f,0 0 14px rgba(255,210,63,.45)}
+.plate .clock.low{background:#d9363e;color:#fff;box-shadow:0 0 0 2px #ff8a8a}
+.plate .clock.low:not(.on){background:#5a1a1e;color:#ffb3b3}
+.clkhelp{margin:6px 0 16px;padding-left:20px;display:grid;gap:9px;font-size:16px;line-height:1.35}
+.clknote{margin:8px 2px 0;font-size:14px;font-weight:600;color:var(--text,#fff)}
+.clknote .linkbtn{display:inline;margin-left:4px}
 </style>
 </head>
 <body class="intro">
@@ -1315,7 +1327,7 @@ body:not(.world) .setrow{background:var(--card2);border-color:var(--line)}body:n
 </div>
 <script>
 {
-  const V = '202612210432', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612210448', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;
