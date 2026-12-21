@@ -413,6 +413,7 @@ function applySettings(){
 /* ---------------- board component ---------------- */
 const FILES = 'abcdefgh';
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.4 4.6 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.6 9 9z" fill="#ffd23f" stroke="#1d1b26" stroke-width="1.5"/></svg>';
+const flatPiece = (t, c) => S.settings.pieces === 'cartoon' ? `<img class="pc pcart" src="pieces/rhosgfx/${c}${t.toUpperCase()}.svg" alt="" draggable="false">` : A.piece(t, c);
 class Board2D {
   constructor(el, o){
     this.el = el; this.o = Object.assign({ orient:'w', movable:()=>null, dests:()=>[], onMove:()=>{}, coords:true }, o);
@@ -454,10 +455,10 @@ class Board2D {
     $$('.sq', this.sqs).forEach(s => { const sq = s.dataset.sq; s.className = 'sq' + (((FILES.indexOf(sq[0]) + +sq[1]-1) % 2 === 0) ? ' d' : '') + (this.marks[sq] ? ' ' + this.marks[sq] : '') + (this.sel === sq ? ' sel' : ''); $$('.dot', s).forEach(d => d.remove()); });
     if (this.sel) for (const t of this.o.dests(this.sel)){ const s = $(`[data-sq="${t}"]`, this.sqs); if (s){ const d = document.createElement('i'); d.className = 'dot' + (this.pos[t] ? ' cap' : ''); s.appendChild(d); } }
     let h = '';
-    for (const [sq, p] of Object.entries(this.pos)){ const [x,y] = this.xy(sq); h += `<div class="p${this.sel === sq ? ' selp' : ''}" data-p="${sq}" style="transform:translate(${x*100}%,${y*100}%)">${A.piece(p.type, p.color)}</div>`; }
+    for (const [sq, p] of Object.entries(this.pos)){ const [x,y] = this.xy(sq); h += `<div class="p${this.sel === sq ? ' selp' : ''}" data-p="${sq}" style="transform:translate(${x*100}%,${y*100}%)">${flatPiece(p.type, p.color)}</div>`; }
     // a piece that was just taken bursts off its square
     const gone = last && animate && this.prev && this.prev[last.to] && this.pos[last.to] && this.prev[last.to].color !== this.pos[last.to].color ? this.prev[last.to] : null;
-    if (gone){ const [x,y] = this.xy(last.to); h += `<div class="p poof" style="transform:translate(${x*100}%,${y*100}%)">${A.piece(gone.type, gone.color)}<i class="ring"></i></div>`; }
+    if (gone){ const [x,y] = this.xy(last.to); h += `<div class="p poof" style="transform:translate(${x*100}%,${y*100}%)">${flatPiece(gone.type, gone.color)}<i class="ring"></i></div>`; }
     for (const sq of this.stars){ const [x,y] = this.xy(sq); h += `<div class="star" style="transform:translate(${x*100}%,${y*100}%)">${STAR}</div>`; }
     this.pcs.innerHTML = h;
     if (last && animate){
@@ -1024,25 +1025,56 @@ function pregame(id, again){
 /* ---------------- coach game ---------------- */
 let END_GAME = null; // lets the test page end a coach game
 /* teach-as-you-play: a short tip before each of your moves, fitted to the league */
-function teachTip(ch, user, c){
-  const opp = user === 'w' ? 'b' : 'w', W = user === 'w', ply = ch.history().length, N = E.NAMES;
-  if (ch.inCheck()) return "You're in check. Move the king, block, or take the attacker.";
-  const mine = new Set(ch.moves({ verbose: true }).filter(m => m.captured).map(m => m.to));
-  const free = E.hanging(ch, opp).find(h => mine.has(h.square));
-  if (free) return `Their ${N[free.type]} on ${free.square} is free. Take it?`;
-  const risk = E.hanging(ch, user)[0];
-  if (risk) return `Your ${N[risk.type]} on ${risk.square} can be taken. Move or guard it.`;
-  if (c.league !== 'beginner') return '';
-  const hist = ch.history({ verbose: true }).filter(m => m.color === user), moved = (sq) => hist.some(m => m.from === sq);
-  const center = W ? ['e4', 'd4'] : ['e5', 'd5'], kn = W ? ['g1', 'b1'] : ['g8', 'b8'], bi = W ? ['f1', 'c1'] : ['f8', 'c8'];
-  if (ply < 16){
-    if (!hist.some(m => m.piece === 'p' && center.includes(m.to))) return `Tap the pawn in front of your king, then the dot on ${center[0]}.`;
-    if (kn.some(sq => !moved(sq) && ch.get(sq) && ch.get(sq).type === 'n')) return `Bring a knight (the horse) out, to ${W ? 'f3 or c3' : 'f6 or c6'}.`;
-    if (bi.some(sq => !moved(sq) && ch.get(sq) && ch.get(sq).type === 'b')) return 'Get your bishops out. Pieces at home do nothing.';
-    if (!hist.some(m => m.flags.includes('k') || m.flags.includes('q'))) return 'Castle soon to tuck your king away.';
+/* One plan for the learner's next move. The tip, the coach's Hint line and the Hint arrow all come from it,
+   so they always point to the same move, and it is always a move that fits the board right now. */
+function teachPlan(ch, user, c){
+  const opp = user === 'w' ? 'b' : 'w', W = user === 'w', ply = ch.history().length, N = E.NAMES, VAL = { p:1, n:3, b:3, r:5, q:9, k:0 };
+  const legal = ch.moves({ verbose: true });
+  const risk = (cc) => E.hanging(cc, user).reduce((t, h) => t + VAL[h.type], 0);
+  const now = risk(ch);
+  // a move is safe when it leaves the moved piece guarded and puts nothing else of yours up for grabs
+  const safe = (m) => { const t = new Chess(ch.fen()); t.move(m); if (t.isCheckmate()) return true;
+    if (E.hanging(t, user).some(h => h.square === m.to)) return false;
+    if (risk(t) > now) return false;
+    for (const r of t.moves({ verbose: true })){ t.move(r); const mate = t.isCheckmate(); t.undo(); if (mate) return false; }
+    return true; };
+  const find = (from, to) => legal.find(m => m.from === from && m.to === to);
+  const mateIn1 = legal.find(m => { const t = new Chess(ch.fen()); t.move(m); return t.isCheckmate(); });
+  if (mateIn1) return { m: mateIn1, text: `Checkmate is on the board: move your ${N[mateIn1.piece]} to ${mateIn1.to}.` };
+  if (ch.inCheck()){
+    const out = legal.filter(safe), take = out.find(m => m.captured), king = out.find(m => m.piece === 'k'), m = take || king || out[0] || legal[0];
+    const how = m.captured ? `take the piece giving check with your ${N[m.piece]} on ${m.to}` : m.piece === 'k' ? `move your king to ${m.to}` : `put your ${N[m.piece]} in the way on ${m.to}`;
+    return { m, text: `You're in check. Best way out: ${how}.` };
   }
-  return pick(["Check what their last move attacks.", "Look for checks, captures, then threats.", "Find a piece with no job and use it.", "Ahead? Trade pieces. Behind? Keep them."]);
+  const prey = E.hanging(ch, opp);
+  const grabs = legal.filter(m => m.captured && (prey.some(h => h.square === m.to) || VAL[m.captured] > VAL[m.piece]) && safe(m)).sort((x, y) => VAL[y.captured] - VAL[x.captured]);
+  if (grabs.length){ const m = grabs[0], open = !ch.attackers(m.to, opp).length; return { m, text: open ? `Their ${N[m.captured]} on ${m.to} is free: nothing guards it. Take it with your ${N[m.piece]}.` : `Take their ${N[m.captured]} on ${m.to} with your ${N[m.piece]}. It's worth more than your ${N[m.piece]}.` }; }
+  const mineRisk = E.hanging(ch, user).sort((x, y) => VAL[y.type] - VAL[x.type])[0];
+  if (mineRisk){
+    const outs = legal.filter(m => m.from === mineRisk.square && safe(m)).sort((x, y) => Math.abs(3.5 - 'abcdefgh'.indexOf(x.to[0])) - Math.abs(3.5 - 'abcdefgh'.indexOf(y.to[0])));
+    if (outs.length) return { m: outs[0], text: `Your ${N[mineRisk.type]} on ${mineRisk.square} can be taken. Move it to ${outs[0].to}.` };
+    const guard = legal.filter(m => m.from !== mineRisk.square && safe(m)).find(m => { const t = new Chess(ch.fen()); t.move(m); return !E.hanging(t, user).some(h => h.square === mineRisk.square); });
+    if (guard) return { m: guard, text: `Your ${N[mineRisk.type]} on ${mineRisk.square} can be taken. Guard it: move your ${N[guard.piece]} to ${guard.to}.` };
+  }
+  if (c && c.league !== 'beginner') return { m: null, text: '' };
+  if (ply < 20){
+    const h = (sq) => W ? sq : sq[0] + (9 - +sq[1]);
+    const myPawn = (sq) => { const x = ch.get(sq); return x && x.type === 'p' && x.color === user; };
+    if (!myPawn(h('e4')) && !myPawn(h('d4'))){
+      for (const [f, t, word] of [[h('e2'), h('e4'), 'king'], [h('d2'), h('d4'), 'queen']]){ const m = find(f, t); if (m && safe(m)) return { m, text: `Tap the pawn in front of your ${word}, then the dot on ${t}. It grabs the middle.` }; }
+    }
+    for (const [f, ts] of [[h('g1'), [h('f3')]], [h('b1'), [h('c3'), h('d2')]]]){
+      for (const t of ts){ const m = find(f, t); if (m && safe(m)) return { m, text: `Bring your knight (the horse) from ${f} out to ${t}.` }; }
+    }
+    for (const [f, ts] of [[h('f1'), [h('c4'), h('e2'), h('d3'), h('b5')]], [h('c1'), [h('f4'), h('e3'), h('g5'), h('d2')]]]){
+      for (const t of ts){ const m = find(f, t); if (m && safe(m)) return { m, text: `Bring your bishop from ${f} out to ${t}.` }; }
+    }
+    const oo = legal.find(m => m.flags.includes('k')) || legal.find(m => m.flags.includes('q'));
+    if (oo && safe(oo)) return { m: oo, text: `Castle: tap your king, then the dot on ${oo.to}. Your rook jumps over to guard it.` };
+  }
+  return { m: null, text: pick(["Check what their last move attacks.", "Look for checks, captures, then threats.", "Find a piece with no job and use it.", "Ahead? Trade pieces. Behind? Keep them."]) };
 }
+function teachTip(ch, user, c){ return teachPlan(ch, user, c).text; }
 function coachGame(id, userColor, opt = {}){
   if (isTutor(id) && !opt.practice) return tutorView(id);
   if (COACH[id] && COACH[id].warmup && !opt.practice && !cRec(id).done) return courseView(id);
@@ -1083,9 +1115,9 @@ function coachGame(id, userColor, opt = {}){
     if (!$('#plTop')) return;
     const left = { w:{}, b:{} }; for (const row of G.ch.board()) for (const x of row) if (x) left[x.color][x.type] = (left[x.color][x.type] || 0) + 1;
     const FULL = { q:1, r:2, b:2, n:2, p:8 }, VAL = { q:9, r:5, b:3, n:3, p:1 };
-    const taken = (col) => { let h = '', v = 0; for (const t of ['q','r','b','n','p']){ const k = Math.max(0, FULL[t] - (left[col][t] || 0)); v += k * VAL[t]; for (let i = 0; i < k; i++) h += `<i>${A.piece(t, col)}</i>`; } return { h, v }; };
+    const taken = (col) => { let h = '', v = 0; for (const t of ['q','r','b','n','p']){ const k = Math.max(0, FULL[t] - (left[col][t] || 0)); v += k * VAL[t]; for (let i = 0; i < k; i++) h += `<i>${flatPiece(t, col)}</i>`; } return { h, v }; };
     const opp = G.user === 'w' ? 'b' : 'w', mine = taken(opp), theirs = taken(G.user), lead = mine.v - theirs.v;
-    const side = (who, col, nm, got, up) => `<span class="pk">${A.piece('k', col)}</span><b>${esc(nm)}</b><span class="caps">${got.h}</span>${up > 0 ? `<em>+${up}</em>` : ''}`;
+    const side = (who, col, nm, got, up) => `<span class="pk">${flatPiece('k', col)}</span><b>${esc(nm)}</b><span class="caps">${got.h}</span>${up > 0 ? `<em>+${up}</em>` : ''}`;
     const turn = G.over ? null : G.ch.turn();
     const top = $('#plTop'), bot = $('#plBot');
     top.innerHTML = side('them', opp, shortName(c), theirs, -lead) + (turn === opp ? '<span class="tm">Thinking</span>' : ''); top.classList.toggle('on', turn === opp);
@@ -1106,12 +1138,18 @@ function coachGame(id, userColor, opt = {}){
     if (G.over || G.ch.turn() !== G.user || G.busy) return;
     G.busy = true; $('#hintBtn').disabled = true;
     const fen = G.ch.fen();
-    const res = await analysisFor(fen);
+    // beginners, and any game where the full engine didn't load, get the same move the tip names
+    const plan = (G.teach || (ENG && ENG.kind === 'mini')) ? teachPlan(G.ch, G.user, c) : null;
+    const res = plan && plan.m ? null : await analysisFor(fen);
     G.busy = false; $('#hintBtn').disabled = false;
-    if (G.ch.fen() !== fen || !res.lines[0]) return;
-    const u = res.lines[0].uci; if (!G.teach) addRespect(-2);
-    paint({ arrows: [{ from: u.slice(0,2), to: u.slice(2,4), kind: 'hint' }], animate: false });
-    say('smug', pick(c.hint), `Try ${E.sanOf(fen, u)}.`);
+    if (G.ch.fen() !== fen) return;
+    const mv = plan && plan.m ? plan.m : res && res.lines[0] ? (() => { try { return new Chess(fen).move(E.uciToObj(res.lines[0].uci)); } catch(e){ return null; } })() : null;
+    if (!mv) return;
+    if (!G.teach) addRespect(-2);
+    paint({ arrows: [{ from: mv.from, to: mv.to, kind: 'hint' }], animate: false });
+    const words = plan && plan.m ? plan.text : `Move your ${E.NAMES[mv.piece]} from ${mv.from} to ${mv.to}.`;
+    if ($('#tipbar span')) $('#tipbar span').textContent = words;
+    say('smug', pick(c.hint), `Try this: ${moveWords(mv).replace(/^./, x => x.toLowerCase())}. Follow the arrow.`);
   };
   $('#tbBtn').onclick = () => takeBack();
 
@@ -3148,6 +3186,7 @@ function settingsSheet(){
     <button class="setrow pfrow" id="pfRow"><span class="avw sm">${meAv()}</span><b class="grow">${S.nick ? esc(S.nick) : 'Add your name and picture'}</b><span>Edit ›</span></button>
     ${sw('sound','Sounds','')}
     ${has3d ? `<p class="setlbl">Board</p><div class="seg" id="viewSeg"><button data-v="3d" aria-pressed="${!S.settings.flat}">3D</button><button data-v="flat" aria-pressed="${!!S.settings.flat}">Flat</button></div><p class="small mute" style="margin-top:6px" id="viewNote">${VIEW_NOTE[S.settings.flat ? 'flat' : '3d']}</p>` : ''}
+    <div id="pcsWrap"${board3d() ? ' hidden' : ''}><p class="setlbl">Pieces</p><div class="seg pcseg" id="pcsSeg">${[['classic','Classic'],['cartoon','Cartoon']].map(([k,l]) => `<button data-pc="${k}" aria-pressed="${(S.settings.pieces || 'classic') === k}"><span class="pcsw">${k === 'cartoon' ? `<img class="pc pcart" src="pieces/rhosgfx/wN.svg" alt=""><img class="pc pcart" src="pieces/rhosgfx/bN.svg" alt="">` : A.piece('n','w') + A.piece('n','b')}</span>${l}</button>`).join('')}</div></div>
     <p class="setlbl">Coach help</p><div class="seg" id="helpSeg"><button data-h="more" aria-pressed="${helpMore}">More</button><button data-h="less" aria-pressed="${!helpMore}">Less</button></div>
     <p class="small mute" style="margin-top:6px">More: pieces in danger glow red, and the coach stops you after a big mistake.</p>
     <p class="setlbl">Explain the computer's moves</p><div class="seg" id="expSeg">${[['auto','Auto'],['on','On'],['off','Off']].map(([k,l]) => `<button data-x="${k}" aria-pressed="${(S.settings.explain || 'auto') === k}">${l}</button>`).join('')}</div>
@@ -3158,12 +3197,13 @@ function settingsSheet(){
     <button class="btn pink full" id="ok" style="margin-top:14px">Done</button>
     <button class="linkbtn" id="rst">Start over</button>
     <button class="linkbtn credlink" id="credBtn">Credits</button>
-    <div class="credits" id="credBox" hidden><p>Chess engine: Stockfish, GPL version 3. <a href="STOCKFISH-LICENSE.txt" target="_blank" rel="noopener">License</a> · <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Source code</a></p><p>Move rules: chess.js, © 2025 Jeff Hlywa, BSD license. <a href="CHESSJS-LICENSE.txt" target="_blank" rel="noopener">License</a></p></div>`, (el, close) => {
+    <div class="credits" id="credBox" hidden><p>Chess engine: Stockfish, GPL version 3. <a href="STOCKFISH-LICENSE.txt" target="_blank" rel="noopener">License</a> · <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Source code</a></p><p>Move rules: chess.js, © 2025 Jeff Hlywa, BSD license. <a href="CHESSJS-LICENSE.txt" target="_blank" rel="noopener">License</a></p><p>Cartoon pieces: RhosGFX, free to use (CC0).</p></div>`, (el, close) => {
       $('#credBtn', el).onclick = () => { const bx = $('#credBox', el); bx.hidden = !bx.hidden; };
       $$('[data-s]', el).forEach(b => b.onclick = () => { const k = b.dataset.s; S.settings[k] = !S.settings[k]; if (k === 'sound') S.settings.ambient = S.settings.sound; b.setAttribute('aria-checked', S.settings[k]); applySettings(); save(); });
       $$('#helpSeg button', el).forEach(b => b.onclick = () => { const on = b.dataset.h === 'more'; S.settings.radar = on; S.settings.pause = on; save(); $$('#helpSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      $$('#pcsSeg button', el).forEach(b => b.onclick = () => { SND.tap && SND.tap(); S.settings.pieces = b.dataset.pc; save(); $$('#pcsSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $$('#expSeg button', el).forEach(b => b.onclick = () => { S.settings.explain = b.dataset.x; save(); $('#expNote', el).textContent = EXPLAIN_NOTE[b.dataset.x]; $$('#expSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
-      $$('#viewSeg button', el).forEach(b => b.onclick = () => { SND.tap && SND.tap(); S.settings.flat = b.dataset.v === 'flat'; applySettings(); save(); $('#viewNote', el).textContent = VIEW_NOTE[b.dataset.v]; $$('#viewSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#bsGrid', el).innerHTML = bsGridHtml(); });
+      $$('#viewSeg button', el).forEach(b => b.onclick = () => { SND.tap && SND.tap(); S.settings.flat = b.dataset.v === 'flat'; applySettings(); save(); $('#pcsWrap', el).hidden = board3d(); $('#viewNote', el).textContent = VIEW_NOTE[b.dataset.v]; $$('#viewSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#bsGrid', el).innerHTML = bsGridHtml(); });
       $('#bsGrid', el).onclick = (e) => { const b = e.target.closest('[data-bs]'); if (!b) return; S.settings.board = b.dataset.bs; applySettings(); save(); $$('#bsGrid button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); };
       $('#rem', el).onclick = () => { close(); remindSheet(); };
       $('#planRow', el).onclick = () => { close(); planSheet(); };
