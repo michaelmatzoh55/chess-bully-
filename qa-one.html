@@ -1,3 +1,11 @@
-<!doctype html><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width"><body style="margin:0;background:#222">
-<iframe id="b" style="width:402px;height:716px;border:0;display:block" src="about:blank"></iframe>
-<script>document.getElementById('b').src='/'+location.search;</script>
+<!doctype html><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width"><body style="margin:0;background:#222;display:flex;gap:8px">
+<iframe id="b" style="width:402px;height:716px;border:0;display:block;flex:none" src="about:blank"></iframe>
+<div style="display:flex;flex-direction:column;gap:6px;padding:6px"><input id="m" size="6" placeholder="e2e4"><button id="pb">Move</button><button id="rv">Review a game</button></div>
+<script>
+const $=id=>document.getElementById(id);
+$('b').src='/'+location.search;
+function tapSq(fr, s){ const w=fr.contentWindow, d=w.document, el=d.querySelector('.sq[data-sq="'+s+'"]'), bd=d.querySelector('.bd'); if(!el||!bd) return; const r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
+  for (const t of ['pointerdown','pointerup']) bd.dispatchEvent(new w.PointerEvent(t,{clientX:x,clientY:y,bubbles:true,pointerId:1,isPrimary:true})); }
+$('pb').onclick=()=>{ const v=$('m').value.trim().toLowerCase(); if(!/^[a-h][1-8][a-h][1-8]$/.test(v)) return; tapSq($('b'), v.slice(0,2)); setTimeout(()=>tapSq($('b'), v.slice(2,4)), 150); };
+$('rv').onclick=()=>{ const w=$('b').contentWindow; w.__CB.reviewHuman(['e2e4','e7e5','d1h5','b8c6','f1c4','g8f6','h5f7'],'b',()=>w.__CB.route('versus')); };
+</script>
