@@ -2583,9 +2583,10 @@ function endgameView(Gm){
 
 /* ---------------- versus ---------------- */
 VIEWS.versus = () => {
-  const lr = liveRec.get(), lrOn = lr && lr.phase === 'play' && lr.colors;
+  const lr = liveRec.get(), lrOn = lr && lr.phase === 'play' && lr.colors, lrWait = lr && !lrOn && lr.host && lr.link;
   main.innerHTML = `<h1 style="margin:8px 0 12px">Versus</h1>
   ${lrOn ? `<div class="card livebackc"><button class="coachcard" id="vBack"><span class="lbpic">${(() => { const os = lr.colors.w === lr.pid ? 'b' : 'w'; return avArt((lr.colors.avs || {})[os]) || letterAv(oppNick(lr)); })()}</span><div class="grow"><h3>Back to your game</h3><p class="small mute">${esc(oppNick(lr))} is waiting for you.</p></div></button></div>` : ''}
+  ${lrWait ? `<div class="card livebackc"><button class="coachcard" id="vOpen"><span class="lbpic">${meAv()}</span><div class="grow"><h3>Your challenge is open</h3><p class="small mute">Tap to wait for your friend there.</p></div></button></div>` : ''}
   <div class="card vlv"><div class="row"><b class="grow">Your level: ${esc(levelWord(myLv()))}</b><b class="vlvn">${myLv()}</b></div><p class="small mute" style="margin:2px 0 0">Your rating. It goes up when you win and down when you lose, so games stay fair.</p></div>
   <div class="card"><button class="coachcard" id="vPass">${A.player('#c8102e').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Pass and play</h3><p class="small mute">Two players, one phone.</p></div></button></div>
   <div class="card"><button class="coachcard" id="vLive">${A.player('#3fb6ff').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>Challenge a friend</h3><p class="small mute">Send a link. They tap it to play.</p></div></button></div>
@@ -2593,6 +2594,7 @@ VIEWS.versus = () => {
   <div class="card"><button class="coachcard" id="vTour">${A.player('#ffd23f').replace('class="av"','class="av" style="width:64px;height:64px"')}<div class="grow"><h3>${TOUR ? 'Your tournament' : 'Tournament'}</h3><p class="small mute">${TOUR ? 'Tap to go back to your bracket.' : '4 or 8 friends, one link.'}</p></div></button></div>
   ${S.versus.played ? `<p class="small mute">Record: ${S.versus.won} wins from ${S.versus.played} games.</p>` : ''}`;
   $('#vPass').onclick = passSetup;
+  if ($('#vOpen')) $('#vOpen').onclick = () => resumeLive(liveRec.get());
   if ($('#vBack')) $('#vBack').onclick = () => resumeLive(liveRec.get());
   $('#vLive').onclick = liveMenu; $('#vQuick').onclick = quickMatch; $('#vTour').onclick = tourneySetup;
 };
@@ -2650,8 +2652,8 @@ function humanGame(opts){
   main.innerHTML = `${backHead(opts.title || 'Versus', 'versus')}
     <div class="row" id="topP"></div><div class="boardwrap" id="bw"></div><div class="row imm-bottom" id="botP"></div>
     <div class="movelist" id="ml"></div>
-    <div class="row" id="taunts">${D.TAUNTS.map(t => `<button class="btn ghost sm" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-    <div class="row" style="margin-top:8px;gap:8px">${opts.net ? '<button class="btn ghost grow" id="draw">Offer a draw</button>' : ''}<button class="btn ghost grow" id="resign">Resign</button></div><p class="small" id="netNote" style="font-weight:700"></p>`;
+    <p class="small" id="netNote"></p><div class="row" id="taunts">${D.TAUNTS.map(t => `<button class="btn ghost sm" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <div class="row" style="margin-top:8px;gap:8px">${opts.net ? '<button class="btn ghost grow" id="draw">Offer a draw</button>' : ''}<button class="btn ghost grow" id="resign">Resign</button></div>`;
   $('#backBtn').onclick = async () => { if (over || await confirmSheet(opts.leaveAsk || 'Leave this game?', 'Leave', 'Stay')){ const was = over;
     if (!was && opts.leaveResigns && opts.net){ opts.net.send({ moves: lans(), resign: mySide }); end(mySide === 'w' ? 'b' : 'w', 'You left', true); await new Promise(r => setTimeout(r, 400)); }
     over = true; opts.onLeave && opts.onLeave(was); route(opts.backTo || 'versus'); } };

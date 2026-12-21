@@ -855,7 +855,7 @@ body.world.scrolled header.top{background:rgba(12,10,16,.96);box-shadow:0 1px 0 
 .avgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}.avgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 6px;border-radius:16px;border:3px solid transparent;background:none;cursor:pointer;color:#fff}
 .avgrid .avpic{display:block;width:100%;max-width:74px;aspect-ratio:1}
 .avgrid .avpic svg{width:100%;height:100%;display:block}
-.avgrid b{font-size:13px;line-height:1.1;white-space:nowrap}.sheet .avgrid button{color:#3a2618}#netNote:not(:empty){position:fixed;left:12px;right:12px;bottom:calc(14px + var(--bar-b,0px) + env(safe-area-inset-bottom,0px));z-index:40;margin:0;padding:10px 14px;border-radius:14px;background:rgba(20,14,24,.94);color:#fff6dc;border:2px solid #f5c84c;box-shadow:0 6px 20px rgba(0,0,0,.4);text-align:center;font-size:14px;line-height:1.35}#netNote .btn{vertical-align:middle}.livebackc{border:3px solid #c8102e!important}.lbpic{width:64px;height:64px;flex:none;display:block}.lbpic svg{width:100%;height:100%}#pfNo[hidden]{display:none}.avgrid button[aria-pressed=true]{border-color:#f5c84c;background:rgba(245,200,76,.16);box-shadow:0 0 0 2px rgba(245,200,76,.35)}
+.avgrid b{font-size:13px;line-height:1.1;white-space:nowrap}.sheet .avgrid button{color:#3a2618}#netNote:empty{display:none}#main:has(#netNote:not(:empty)) #taunts{display:none}#netNote:not(:empty){margin:6px 0 0;padding:8px 12px;border-radius:14px;background:rgba(20,14,24,.94);color:#fff6dc;border:2px solid #f5c84c;text-align:center;font-size:13px;font-weight:700;line-height:1.3}#netNote .btn{vertical-align:middle}.livebackc{border:3px solid #c8102e!important}.lbpic{width:64px;height:64px;flex:none;display:block}.lbpic svg{width:100%;height:100%}#pfNo[hidden]{display:none}.avgrid button[aria-pressed=true]{border-color:#f5c84c;background:rgba(245,200,76,.16);box-shadow:0 0 0 2px rgba(245,200,76,.35)}
 .pfnow .avw{margin:8px auto 0}.pfrow{gap:12px}.pfrow b{text-align:left}.pfrow>span:last-child{flex:none}
 .joincard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:inherit;font:inherit;border:2px solid #f5c84c!important;cursor:pointer;margin-top:10px}.joincard .avw{width:48px;height:48px}.joincard .go{font-size:28px;color:#f5c84c;font-weight:800}
 .bsub{color:var(--mute);text-shadow:none;margin:8px 2px 0;font-weight:600}
@@ -1329,7 +1329,7 @@ body:not(.world) .setrow{background:var(--card2);border-color:var(--line)}body:n
 </div>
 <script>
 {
-  const V = '202612212005', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612212010', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;
