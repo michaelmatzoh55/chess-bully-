@@ -727,18 +727,45 @@ function whyMove(before, mv, after, ply = 99){
 function destsFn(getChess){ return (sq) => getChess().moves({ square: sq, verbose: true }).map(m => m.to); }
 
 /* ---------------- engine boot ---------------- */
-let ENG = null, engReady = null, engLabel = '';
+let ENG = null, engReady = null, engLabel = '', sfReady = null, G_SF = null;
+// Stockfish, the engine that grades moves. Resolves to it, or to null if it can't load.
+// ?slowsf=N (seconds) holds its load back, to test a slow phone.
+function realEngine(){
+  if (!sfReady){
+    sfReady = (async () => {
+      const hold = +(new URLSearchParams(location.search).get('slowsf') || 0);
+      if (hold) await sleep(hold * 1000);
+      const u = new E.UciEngine();
+      try { await u.start(l => { engLabel = l; }); }
+      catch(e){ return null; }
+      if (ENG && ENG.kind === 'mini'){ ENG = u; engLabel = 'Stockfish 18'; }
+      return u;
+    })();
+  }
+  return sfReady;
+}
+// the engine the rival plays with: Stockfish if it loads in time, else a simple stand-in until Stockfish arrives
 function engine(){
   if (!engReady){
     engReady = (async () => {
-      const u = new E.UciEngine();
-      try { await u.start(l => { engLabel = l; }); ENG = u; }
-      catch(e){ ENG = new E.MiniEngine(); await ENG.start(); }
+      const sf = await Promise.race([realEngine(), sleep(self.CB_ENG_WAIT || 12000).then(() => undefined)]);
+      if (sf) ENG = sf;
+      else { ENG = new E.MiniEngine(); await ENG.start(); }
       engLabel = ENG.kind === 'asm' ? 'Stockfish 18' : 'Basic engine';
       return ENG;
     })();
   }
   return engReady;
+}
+// only Stockfish grades moves; the stand-in can't tell a good move from a bad one.
+// (test runs have no Worker, so there the stand-in is all there is)
+function canGrade(e){ return !!e && (e.kind === 'asm' || typeof Worker === 'undefined' || !!self.CB_GRADE_MINI); }
+// the engine allowed to grade, waiting for Stockfish up to maxMs; null if it still isn't ready
+async function checker(maxMs){
+  await engine();
+  if (canGrade(ENG)) return ENG;
+  const sf = await Promise.race([realEngine(), sleep(maxMs || 30000).then(() => null)]);
+  return sf || null;
 }
 
 /* ---------------- routing ---------------- */
@@ -1243,9 +1270,10 @@ function coachGame(id, userColor, opt = {}){
     paint({ animate: false });
     if (G.teach && $('#tipbar span')){ const t = teachTip(G.ch, G.user, c); $('#tipbar span').textContent = t || 'Your move. Tap a piece, then a dot.'; }
     if (G.teach && !board3d() && G.ch.history().length < 2){ G.board.clearTags(); G.board.frameNames(true); }
-    G.s1fen = G.ch.fen();
+    G.s1fen = G.ch.fen(); G.s1grade = canGrade(ENG);
     G.s1p = ENG.analyse(G.s1fen, { depth: 12, multipv: 2, movetime: 2500 });
-    G.s1p.then(r => { if (S.settings.eval && $('#evi') && r.lines[0]) $('#evi').style.width = E.wp(r.lines[0].cp) + '%'; });
+    const gradeNow = canGrade(ENG);
+    G.s1p.then(r => { if (gradeNow && S.settings.eval && $('#evi') && r.lines[0]) $('#evi').style.width = E.wp(r.lines[0].cp) + '%'; });
   }
   async function userMove(from, to, promo){
     if (G.busy || G.over) return;
@@ -1259,14 +1287,23 @@ function coachGame(id, userColor, opt = {}){
     paint();
     if (board.mood) board.mood('think', 6000);
     const uci = mv.from + mv.to + (mv.promotion || '');
+    const grading = canGrade(ENG);
     ENG.stop();
-    const s1 = (G.s1fen === fenBefore && G.s1p) ? await G.s1p : await ENG.analyse(fenBefore, { depth: 10, multipv: 2, movetime: 800 });
+    const s1 = (G.s1fen === fenBefore && G.s1p && grading === G.s1grade) ? await G.s1p : await ENG.analyse(fenBefore, { depth: 10, multipv: 2, movetime: 800 });
     if (G.over) return;
     const fenAfter = G.ch.fen();
     let s2;
     if (G.ch.isGameOver()) s2 = { lines: G.ch.isCheckmate() ? [{ uci:'', cp: -E.MATE, mate: 0, pv: [] }] : [{ uci:'', cp:0, mate:null, pv:[] }] };
     else s2 = await ENG.analyse(fenAfter, { depth: Math.max(10, PLAY.depth), multipv: Math.max(2, PLAY.K), movetime: 1800 });
     if (G.over) return;
+    if (!grading){
+      // the move checker hasn't loaded yet: no grade now, this move gets checked when the game ends
+      G.recs.push({ ply: G.ch.history().length - 1, san: mv.san, uci, cls: null, pending: true, fen: fenBefore });
+      if (!G.toldPending){ G.toldPending = true; toast("My move checker is still loading. I'll grade your moves at the end."); }
+      paint();
+      if (G.ch.isGameOver()){ G.busy = false; return endCheck(); }
+      return coachMove(s2);
+    }
     const j = E.judge(fenBefore, uci, s1, s2);
     const fact = E.explain(fenBefore, uci, s1, s2, j);
     const rec = { ply: G.ch.history().length - 1, san: mv.san, uci, cls: j.cls, loss: j.loss, bestUci: j.bestUci || '', bestCp: j.bestCp, best: j.bestUci ? E.sanOf(fenBefore, j.bestUci) : '', fen: fenBefore, fact };
@@ -1390,16 +1427,20 @@ function coachGame(id, userColor, opt = {}){
   function finish(res, why){
     if (G.over) return; G.over = true; clearInterval(G.tick); plates();
     const r = coachRec(id);
-    const accs = G.recs.map(x => E.moveAcc(x.loss)); const acc = accs.length ? Math.round(accs.reduce((a,b)=>a+b,0)/accs.length) : 0;
+    const pend = G.recs.filter(x => x.pending);
+    const graded = () => G.recs.filter(x => !x.pending && x.cls);
+    const accOf = () => { const a = graded().map(x => E.moveAcc(x.loss)); return a.length ? Math.round(a.reduce((p, q) => p + q, 0) / a.length) : null; };
     const cnt = k => G.recs.filter(x => x.cls === k).length;
+    const acc = pend.length ? null : (accOf() ?? 0);
     const bl = cnt('blunder'), mi = cnt('mistake'), bestN = cnt('best') + cnt('great');
     let earn = 5 + bestN;
     if (res === 'w'){ r.w++; S.wins++; earn += c.reward * (1 + 0.05 * Math.min(S.streak, 10)) + rungBeaten(id); }
     else if (res === 'd'){ r.d++; earn += c.reward / 2; } else r.l++;
     // a fair match: losses in a row make this rival ease off next time, a win or a draw puts them back to full strength
     r.ls = res === 'l' ? (r.ls || 0) + 1 : 0; rateGame(c.elo, res === 'w' ? 1 : res === 'd' ? .5 : 0);
-    if (acc >= 80 && G.recs.length >= 8) earn += 15;
-    S.games.push({ coach: id, res, acc, blunders: bl, date: dayKey(), moves: G.ch.history().length });
+    if (acc != null && acc >= 80 && G.recs.length >= 8) earn += 15;
+    const gameRec = { coach: id, res, acc, blunders: bl, date: dayKey(), moves: G.ch.history().length };
+    S.games.push(gameRec);
     S.games = S.games.slice(-60);
     questProgress('game');
     save();
@@ -1408,20 +1449,65 @@ function coachGame(id, userColor, opt = {}){
     if (res === 'w') confetti();
     const line = pick(res === 'w' ? c.lose : res === 'd' ? c.draw : c.win);
     speak(c, line);
-    const moments = bigMoments(G.recs);
+    // the numbers and the review button: shown only once every move has a real grade
+    const statsHtml = () => {
+      const left = G.recs.filter(x => x.pending).length;
+      if (G.gradeState === 'checking') return `<div class="card chwait" style="text-align:center;margin:0"><p class="load" style="justify-content:center"><span class="spin"></span> Checking your moves</p><p class="small" id="gPct" style="font-weight:700">0%</p></div>`;
+      if (left) return `<p class="small" style="margin:0">I couldn't load my move checker, so this game has no grades. Your points still count.</p>`;
+      const a = accOf() ?? 0, n = k => G.recs.filter(x => x.cls === k).length;
+      const ms = bigMoments(G.recs);
+      return `<div class="row"><div class="stat"><b>${a}%</b><span>Accuracy</span></div><div class="stat"><b>${n('best') + n('great')}</b><span>Best moves</span></div><div class="stat"><b>${n('mistake')}</b><span>Mistakes</span></div><div class="stat"><b>${n('blunder')}</b><span>Blunders</span></div></div>
+      ${ms.length ? `<button class="btn pink full" data-a="rv" style="margin-top:14px">See your ${ms.length === 1 ? 'big moment' : `${ms.length} big moments`}</button>` : ''}`;
+    };
+    if (pend.length) G.gradeState = 'checking';
     sheet(`<div class="row">${av(id, res === 'w' ? 'mad' : 'happy', 'lg')}<div class="grow"><h2>${res === 'w' ? 'You won!' : res === 'd' ? 'Draw' : 'You lost'}</h2><p class="small mute">${esc(why)}</p></div></div>
       <div class="bubble" style="margin:12px 0 12px 8px">${esc(line)}</div>
-      <div class="row"><div class="stat"><b>${acc}%</b><span>Accuracy</span></div><div class="stat"><b>${bestN}</b><span>Best moves</span></div><div class="stat"><b>${mi}</b><span>Mistakes</span></div><div class="stat"><b>${bl}</b><span>Blunders</span></div></div>
-      ${moments.length ? `<button class="btn pink full" data-a="rv" style="margin-top:14px">See your ${moments.length === 1 ? 'big moment' : `${moments.length} big moments`}</button>` : ''}
-      <div class="row" style="margin-top:${moments.length ? 8 : 14}px"><button class="btn ghost grow" data-a="home">Done</button><button class="btn ${moments.length ? 'ghost' : 'pink'} grow" data-a="again">Rematch</button></div>`,
+      <div id="endStats">${statsHtml()}</div>
+      <div class="row" style="margin-top:8px"><button class="btn ghost grow" data-a="home">Done</button><button class="btn pink grow" data-a="again">Rematch</button></div>`,
       (el, close, ov) => { ov.dataset.sticky = 1; el.querySelector('[data-a=home]').onclick = () => { close(); route('coaches'); };
-        const rv = el.querySelector('[data-a=rv]'); if (rv) rv.onclick = () => { close(); cur.cleanup && cur.cleanup(); reviewView(moments, { coach: id, mySide: G.user, back: () => route('coaches') }); }; el.querySelector('[data-a=again]').onclick = () => { close(); coachGame(id, G.user === 'w' ? 'b' : 'w', opt); }; });
+        const wire = () => {
+          const has = !!el.querySelector('[data-a=rv]');
+          el.querySelector('[data-a=again]').className = `btn ${has ? 'ghost' : 'pink'} grow`;
+          const rv = el.querySelector('[data-a=rv]'); if (rv) rv.onclick = () => { close(); cur.cleanup && cur.cleanup(); reviewView(bigMoments(G.recs), { coach: id, mySide: G.user, back: () => route('coaches') }); };
+        };
+        wire();
+        el.querySelector('[data-a=again]').onclick = () => { close(); coachGame(id, G.user === 'w' ? 'b' : 'w', opt); };
+        if (pend.length) gradeLater(pend, (k) => { const g = el.querySelector('#gPct'); if (g) g.textContent = Math.round(k / pend.length * 100) + '%'; }).then(() => {
+          G.gradeState = 'done';
+          const left = G.recs.filter(x => x.pending).length;
+          if (!left){ gameRec.acc = accOf() ?? 0; gameRec.blunders = cnt('blunder'); save(); }
+          const box = el.querySelector('#endStats'); if (box){ box.innerHTML = statsHtml(); wire(); }
+        });
+      });
+  }
+  // grade the moves played before the move checker loaded, once it has
+  async function gradeLater(list, step){
+    const sf = await checker(45000);
+    if (!sf) return;
+    let k = 0;
+    for (const rec of list){
+      try {
+        const after = new Chess(rec.fen); after.move(E.uciToObj(rec.uci));
+        const s1 = await sf.analyse(rec.fen, { depth: 11, multipv: 2, movetime: 400 });
+        const s2 = after.isGameOver() ? { lines: after.isCheckmate() ? [{ uci:'', cp: -E.MATE, mate: 0, pv: [] }] : [{ uci:'', cp: 0, mate: null, pv: [] }] }
+          : await sf.analyse(after.fen(), { depth: 11, multipv: 2, movetime: 400 });
+        const j = E.judge(rec.fen, rec.uci, s1, s2);
+        Object.assign(rec, { cls: j.cls, loss: j.loss, bestUci: j.bestUci || '', bestCp: j.bestCp, best: j.bestUci ? E.sanOf(rec.fen, j.bestUci) : '', fact: E.explain(rec.fen, rec.uci, s1, s2, j) });
+        delete rec.pending;
+        if (j.cls === 'blunder' || j.cls === 'mistake'){
+          const th = E.theme(rec.fen, rec.uci, s2, s1); S.themes[th] = (S.themes[th] || 0) + 1; rec.theme = th;
+          if (j.bestUci && j.loss >= 15) remember({ fen: rec.fen, best: j.bestUci, bestSan: E.sanOf(rec.fen, j.bestUci), played: rec.san, theme: th, coach: id, bestCp: j.bestCp });
+        }
+      } catch(e){}
+      step && step(++k);
+    }
+    save();
   }
 
   engine().then(() => {
     const ld = $('#engLoad'); if (ld) ld.remove();
     if (G.over) return;
-    if (ENG.kind === 'mini') toast('Slow connection, so your rival plays a simpler game for now');
+    if (!canGrade(ENG)) toast('Slow connection, so your rival plays a simpler game for now');
     const go = () => {
       startClock();
       if (userColor === 'w') userTurn();
@@ -1464,7 +1550,7 @@ function reviewView(ms, o){
       const uci = mv.from + mv.to + (mv.promotion || '');
       board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) });
       let ok = uci === m.bestUci;
-      if (!ok){ try { await engine(); const a = await ENG.analyse(ch.fen(), { depth: 11, multipv: 1, movetime: 1000 }); const after = a.lines[0] ? -a.lines[0].cp : 0; ok = typeof m.bestCp === 'number' && E.wp(m.bestCp) - E.wp(after) < 5; } catch(e){} }
+      if (!ok){ try { const sf = await checker(20000); const a = sf ? await sf.analyse(ch.fen(), { depth: 11, multipv: 1, movetime: 1000 }) : { lines: [] }; if (!a.lines[0]) throw 0; const after = a.lines[0] ? -a.lines[0].cp : 0; ok = typeof m.bestCp === 'number' && E.wp(m.bestCp) - E.wp(after) < 5; } catch(e){} }
       if (ok){
         SND.good(); addRespect(5, 'slip fixed');
         S.blunders = S.blunders.filter(b => b.fen !== m.fen); save();
@@ -1497,13 +1583,15 @@ async function reviewHuman(lans, mySide, back, names){
   const fens = [], ch = new Chess(); fens.push(ch.fen());
   for (const m of lans){ try { ch.move(m); } catch(e){ break; } fens.push(ch.fen()); }
   const want = new Set(); for (let k = 0; k < fens.length - 1; k++) if (fens[k].split(' ')[1] === mySide){ want.add(k); want.add(k + 1); }
-  try { await engine(); } catch(e){}
+  let sf = null; try { sf = await checker(45000); } catch(e){}
+  if (gone) return;
+  if (!sf){ toast("I couldn't load my move checker. Try the review again in a minute."); return back(); }
   const res = {}; let n = 0;
   for (const k of [...want].sort((a, b) => a - b)){
     if (gone) return;
     const t = new Chess(fens[k]);
     if (t.isGameOver()) res[k] = { lines: t.isCheckmate() ? [{ uci: '', cp: -E.MATE, mate: 0, pv: [] }] : [{ uci: '', cp: 0, mate: null, pv: [] }] };
-    else { try { res[k] = await ENG.analyse(fens[k], { depth: 10, multipv: 2, movetime: 350 }); } catch(e){ res[k] = { lines: [] }; } }
+    else { try { res[k] = await sf.analyse(fens[k], { depth: 10, multipv: 2, movetime: 350 }); } catch(e){ res[k] = { lines: [] }; } }
     n++; const p = $('#rvPct'); if (p) p.textContent = Math.round(n / want.size * 100) + '%';
   }
   if (gone) return;
@@ -1580,10 +1668,9 @@ function drill(list, then){
       board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) });
       let ok = uci === b.best;
       if (!ok){
-        await engine();
-        const a = await ENG.analyse(ch.fen(), { depth: 11, multipv: 1, movetime: 1200 });
-        const after = a.lines[0] ? -a.lines[0].cp : 0;
-        ok = E.wp(b.bestCp ?? after) - E.wp(after) < 5;
+        const sf = await checker(20000);
+        const a = sf ? await sf.analyse(ch.fen(), { depth: 11, multipv: 1, movetime: 1200 }) : { lines: [] };
+        if (a.lines[0]){ const after = -a.lines[0].cp; ok = typeof b.bestCp === 'number' && E.wp(b.bestCp) - E.wp(after) < 5; }
       }
       if (ok){
         SND.good(); fixedNow++; b.box++; S.fixed++;
@@ -2529,13 +2616,13 @@ function tacticView(i){
   const P = D.TACTICS[i]; const ch = new Chess(P.fen); const side = ch.turn(); let best = null, solved = false;
   main.innerHTML = backHead('Tricks', 'train', `<span class="tag">${i+1}/${D.TACTICS.length}</span>`) + `<div class="coachbar" id="cbar">${av('prodigy','talk')}<div class="bubble"><b>${esc(P.name)}.</b> ${side === 'w' ? 'White' : 'Black'} wins something here. ${esc(P.tip)}</div></div><div class="boardwrap" id="bw"></div><div class="row"><button class="btn ghost grow" id="pv">Previous</button><button class="btn ghost grow" id="tcShow"${P.ans ? '' : ' disabled'}>Show me</button><button class="btn ghost grow" id="nx">Skip</button></div><p class="load" id="ld"><span class="spin"></span> Checking with the engine</p>`;
   bindBack();
-  engine().then(async () => { const a = await ENG.analyse(P.fen, { depth: 14, multipv: 1, movetime: 2000 }); best = a.lines[0]; const l = $('#ld'); if (l) l.remove(); const sb = $('#tcShow'); if (sb && best && !solved) sb.disabled = false; });
+  checker(60000).then(async (sf) => { const l = $('#ld'); if (!sf){ if (l) l.textContent = "My move checker didn't load. Check your connection, then open this trick again."; return; } const a = await sf.analyse(P.fen, { depth: 14, multipv: 1, movetime: 2000 }); best = a.lines[0]; G_SF = sf; if (l) l.remove(); const sb = $('#tcShow'); if (sb && best && !solved) sb.disabled = false; });
   const board = new Board($('#bw'), { coach: 'prodigy', orient: side, movable: () => best ? side : null, dests: destsFn(() => ch), onMove: async (f, t, p) => {
     let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
     board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) });
     const uci = mv.from + mv.to + (mv.promotion || '');
     let ok = uci === best.uci;
-    if (!ok){ const a = await ENG.analyse(ch.fen(), { depth: 12, multipv: 1, movetime: 1500 }); ok = E.wp(best.cp) - E.wp(a.lines[0] ? -a.lines[0].cp : 0) < 5; }
+    if (!ok){ const a = await (G_SF || ENG).analyse(ch.fen(), { depth: 12, multipv: 1, movetime: 1500 }); ok = E.wp(best.cp) - E.wp(a.lines[0] ? -a.lines[0].cp : 0) < 5; }
     if (ok){ solved = true; $('#tcShow')?.remove(); SND.win(); confetti(); if (!S.puzzles.tac.includes(i)){ S.puzzles.tac.push(i); addRespect(15, 'tactic'); } questProgress('puzzle');
       $('#cbar').innerHTML = av('prodigy','mad') + `<div class="bubble"><span class="cls best">Solved</span><b>${esc(pick(COACH.prodigy.best))}</b><span class="fact">Engine line: ${esc(E.pvSan(P.fen, best.pv, 4).join(' '))}</span></div>`; $('#nx').textContent = 'Next'; }
     else { SND.bad(); $('#cbar').innerHTML = av('prodigy','happy') + `<div class="bubble"><span class="cls mistake">Nope</span><b>${esc(pick(COACH.prodigy.mistake))}</b><span class="fact">Try again.</span></div>`; setTimeout(() => { ch.undo(); board.setFen(ch.fen(), {}); }, 1000); }
@@ -3420,7 +3507,7 @@ VIEWS.board = () => {
   const joinCard = S.nick ? '' : `<button class="card joincard" id="bJoin"><div class="avw">${meAv()}</div><span class="grow"><b>Add your name and picture</b><br><span class="small">Then other players can see you here.</span></span><span class="go">›</span></button>`;
   if (boardTab === 'me'){
     const L = ledger(), games = S.games; const last = games.slice(-12);
-    const accs = last.map(g => g.acc);
+    const accs = last.map(g => g.acc).filter(a => typeof a === 'number');
     const W = 300, H = 60;
     const pts = accs.map((a, i) => `${(i/(Math.max(1, accs.length-1)))*W},${H - a/100*H}`).join(' ');
     const themes = Object.entries(S.themes).sort((a,b) => b[1]-a[1]);
@@ -3433,7 +3520,7 @@ VIEWS.board = () => {
       <div class="card"><h3>Where your points came from</h3><p class="small mute">All time. This is the same number as the fist at the top.</p>${brk(L.all, L.allStart, S.respect)}</div>
       <div class="card"><h3>This week</h3><p class="small mute">Since ${niceDay(wk)}. Every week starts Monday at midnight.</p>${brk(L.wk, L.wkKey === wk ? L.wkStart : 0, S.weekRespect)}</div>
       <div class="row statrow"><div class="stat"><b>${S.wins}</b><span>Rival wins</span></div><div class="stat"><b>${S.bestStreak}</b><span>Best streak</span></div><div class="stat"><b>${S.fixed}</b><span>Blunders fixed</span></div></div>
-      <div class="card"><h3>Accuracy, last ${last.length} games</h3>${accs.length > 1 ? `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--pink)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><p class="small mute">Latest ${accs[accs.length-1]}%</p>` : '<p class="small mute">Play two games against rivals to see your trend.</p>'}</div>
+      <div class="card"><h3>Accuracy, last ${accs.length} games</h3>${accs.length > 1 ? `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--pink)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><p class="small mute">Latest ${accs[accs.length-1]}%</p>` : '<p class="small mute">Play two games against rivals to see your trend.</p>'}</div>
       <div class="card"><h3 class="cardh">${A.icon('trophy')}Trophy shelf</h3><div class="trophies" style="margin-top:12px">${D.COACHES.map(c => `<div class="${coachRec(c.id).w ? 'yes' : 'no'}" style="--lc:${LEAGUE[c.league].color}">${av(c.id, coachRec(c.id).w ? 'mad' : 'idle')}${esc(c.name)}<span class="tn">${coachRec(c.id).w ? '\u2713 Beaten' : esc(LEAGUE[c.league].short)}</span></div>`).join('')}</div></div>
       <div class="card"><h3>What your rivals remember</h3>${themes.length ? themes.map(([t,n]) => `<div class="quest"><span class="grow">${esc(E.THEME_NAMES[t] || t)}</span><b>${n}</b></div>`).join('') : '<p class="small mute">Nothing yet. Enjoy it while it lasts.</p>'}</div><div class="navpad"></div>`;
   } else {
