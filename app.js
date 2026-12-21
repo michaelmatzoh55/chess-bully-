@@ -706,6 +706,8 @@ function whyMove(before, mv, after, ply = 99){
     }
     if (mv.piece === 'n' || mv.piece === 'b'){ const f = 'abcdefgh'.indexOf(mv.to[0]), r = +mv.to[1]; if (f >= 2 && f <= 5 && r >= 3 && r <= 6) return 'Near the middle it reaches more squares.'; }
     if (mv.piece === 'r'){ let open = true; for (let r = 1; r <= 8; r++){ const x = after.get(mv.to[0] + r); if (x && x.type === 'p' && x.color === me) open = false; } if (open) return 'Rooks are strongest on a line with none of my own pawns in the way.'; }
+    if (mv.piece === 'p' && ply < 16 && 'fg'.includes(mv.to[0])) return "A bold push. It loosens the pawns around my king, so look for a way to attack it.";
+    if (mv.piece === 'p' && ply < 16 && 'ah'.includes(mv.to[0])) return "An edge pawn. It does little for the middle, so grab the middle yourself.";
     if (mv.piece === 'p') return 'It gives my pieces more room.';
     return `My ${nm} does more from there.`;
   })();
@@ -3256,7 +3258,7 @@ function settingsSheet(){
     <div id="pcsWrap"${board3d() ? ' hidden' : ''}><p class="setlbl">Pieces</p><div class="pcgrid" id="pcsSeg">${PSETS.map(([k,l]) => `<button data-pc="${k}" aria-pressed="${(S.settings.pieces || 'classic') === k}"><span class="pcsw">${pieceImg(k, 'n', 'w') + pieceImg(k, 'n', 'b')}</span>${l}</button>`).join('')}</div></div>
     <p class="setlbl">Coach help</p><div class="seg" id="helpSeg"><button data-h="more" aria-pressed="${helpMore}">More</button><button data-h="less" aria-pressed="${!helpMore}">Less</button></div>
     <p class="small mute" style="margin-top:6px">More: pieces in danger glow red, and the coach stops you after a big mistake.</p>
-    <p class="setlbl">Explain the computer's moves</p><div class="seg" id="expSeg">${[['auto','Auto'],['on','On'],['off','Off']].map(([k,l]) => `<button data-x="${k}" aria-pressed="${(S.settings.explain || 'auto') === k}">${l}</button>`).join('')}</div>
+    <p class="setlbl">Rivals explain their moves</p><div class="seg" id="expSeg">${[['auto','Auto'],['on','On'],['off','Off']].map(([k,l]) => `<button data-x="${k}" aria-pressed="${(S.settings.explain || 'auto') === k}">${l}</button>`).join('')}</div>
     <p class="small mute expl" id="expNote">${EXPLAIN_NOTE[S.settings.explain || 'auto']}</p>
     <p class="setlbl">Board style</p><div class="bstyles" id="bsGrid">${bsGridHtml()}</div>
     <button class="setrow" id="planRow"><b>Your level</b><span>${planName()} ›</span></button>

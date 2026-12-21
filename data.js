@@ -397,7 +397,7 @@ const MATE1 = [
 
 /* Tactics: engine-checked; the player's move counts if it is as good as the best. */
 const TACTICS = [
-  { fen:'r3k3/pp3ppp/8/3N4/8/8/PPP2PPP/4K3 w - - 0 1', ans:'d5c7', why:'It checks the king and hits the rook at the same time. The king has to move, then you take the rook.', name:'Royal fork', tip:'A knight check that also hits the rook.' },
+  { fen:'r3k3/pp3ppp/8/3N4/8/8/PPP2PPP/4K3 w - - 0 1', ans:'d5c7', why:'It checks the king and hits the rook at the same time. The king has to move, then you take the rook.', name:'Knight fork', tip:'A knight check that also hits the rook.' },
   { fen:'4q3/8/8/4k3/8/8/8/R6K w - - 0 1', ans:'a1e1', why:'It checks the king. When the king steps aside, you take the queen behind him.', name:'Skewer', tip:'Check the king, then grab what is standing behind him.' },
   { fen:'6k1/5ppp/8/8/8/2q5/5PPP/2R3K1 w - - 0 1', ans:'c1c3', why:'Their queen had no guard, so you just take it.', name:'Free queen', tip:'Is any of their pieces left with nothing guarding it?' },
   { fen:'4k3/pp3ppp/2n5/1B6/3P4/8/PP3PPP/4K3 w - - 0 1', ans:'d4d5', why:'The knight can\'t move without leaving the king in check, so the pawn wins it.', name:'Pin and win', tip:'A pinned piece cannot run. Attack it with a pawn.' },
