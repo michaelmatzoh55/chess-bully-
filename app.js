@@ -400,7 +400,7 @@ const FLATS = {
   onyx:   { lt:'#efe6d0', dk:'#17161b', fr:'#151418', fr2:'#050506', rim:'#d9b45a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#d9b45a', pbl:'#e2c27a', co:'#e8cd8a', cs:'d', tex:'onyx' },
 };
 const flatStyle = () => FLATS[S.settings.board] ? S.settings.board : 'pro';
-function flatVars(k){ const f = FLATS[k || flatStyle()]; return `--lt:${f.lt};--dk:${f.dk};--fr:${f.fr};--fr2:${f.fr2};--rim:${f.rim};--pwf:${f.pw};--pwh:${f.pwh};--pws:${f.pws};--pbf:${f.pb};--pbh:${f.pbh};--pbs:${f.pbs};--pbl:${f.pbl};--co:${f.co}` + `;--cos:${f.cs === 'l' ? '0 1px 0 rgba(255,246,214,.8),0 -1px 0 rgba(60,40,0,.25)' : '0 1px 0 #000,0 0 3px rgba(0,0,0,.85),0 2px 4px rgba(0,0,0,.6)'}` + (f.tex ? `;--sqimg:url(tex/${f.tex}.jpg);--frimg:url(tex/${f.tex}_fr.jpg)` : ''); }
+function flatVars(k){ const f = FLATS[k || flatStyle()]; return `--lt:${f.lt};--dk:${f.dk};--fr:${f.fr};--fr2:${f.fr2};--rim:${f.rim};--pwf:${f.pw};--pwh:${f.pwh};--pws:${f.pws};--pbf:${f.pb};--pbh:${f.pbh};--pbs:${f.pbs};--pbl:${f.pbl};--co:${f.co}` + `;--cos:${f.cs === 'l' ? '0 1px 0 rgba(255,246,214,.8),0 -1px 0 rgba(60,40,0,.25)' : '0 1px 0 #000,0 0 3px rgba(0,0,0,.85),0 2px 4px rgba(0,0,0,.6)'}` + (f.tex ? `;--sqimg:url(tex/${f.tex}.jpg?v=3);--frimg:url(tex/${f.tex}_fr.jpg?v=3)` : ''); }
 // the shine on flat pieces: one shared gradient per color, made once
 function flatDefs(){
   if (document.getElementById('flatDefs')) return;
