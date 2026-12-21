@@ -393,7 +393,13 @@ const BSTYLES = [
   ['walnut', 'Walnut', 'Real wood inlay', '#f1d9a8', '#5a3820', '#8a4a24', '#f8e8c8', '#2a1a12'],
   ['carrara', 'Carrara', 'Green marble', '#f4f2ec', '#174a3a', '#d9b35c', '#f6f3ea', '#151515'],
   ['onyx', 'Onyx', 'Black and gold', '#efe6d0', '#17161b', '#c9a24a', '#f6f3ea', '#151515'],
+  ['bully', 'Bully Set', 'Our logo colors', '#f3e8d2', '#6c0c1a', '#e8bf4a', '#fbf3e2', '#141016'],
 ];
+// store sets: a board, pieces and a clock that go together. Not for sale yet, so anyone can pick them for now.
+const STORE_SETS = { bully: { name: 'The Bully Set', board: 'bully', pieces: 'bully', say: 'Board, pieces and clock in our logo colors' } };
+const STORE_ITEMS = { board: { bully: 1 }, pieces: { bully: 1 } };
+const storeTag = '<i class="stag">Store</i>';
+const setOn = (k) => S.settings.board === STORE_SETS[k].board && (board3d() || S.settings.pieces === STORE_SETS[k].pieces);
 // boards drawn from real material pictures: flat only. In 3D the closest 3D board stands in.
 const TEXB = { walnut: 'pro', carrara: 'master', onyx: 'cocky' };
 const styles3d = () => BSTYLES.filter(s => !TEXB[s[0]]);
@@ -407,6 +413,7 @@ const FLATS = {
   walnut: { lt:'#f1d9a8', dk:'#5a3820', fr:'#7a4020', fr2:'#2e1608', rim:'#e7c77a', pw:'#f8e8c8', pwh:'#ffffff', pws:'#2a1a12', pb:'#2a1a12', pbh:'#5a3d2a', pbs:'#120a06', pbl:'#e9c99a', co:'#f3cf7a', cs:'d', tex:'walnut' },
   carrara:{ lt:'#f4f2ec', dk:'#174a3a', fr:'#d9b35c', fr2:'#8a6420', rim:'#fff1b8', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2', co:'#2a1d05', cs:'l', tex:'carrara' },
   onyx:   { lt:'#efe6d0', dk:'#17161b', fr:'#151418', fr2:'#050506', rim:'#d9b45a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#d9b45a', pbl:'#e2c27a', co:'#e8cd8a', cs:'d', tex:'onyx' },
+  bully:  { lt:'#f3e8d2', dk:'#6c0c1a', fr:'#141016', fr2:'#050406', rim:'#e8bf4a', pw:'#fbf3e2', pwh:'#ffffff', pws:'#1a1218', pb:'#17121a', pbh:'#463c4c', pbs:'#e8bf4a', pbl:'#e8bf4a', co:'#e8bf4a', cs:'d', tex:'bully' },
 };
 const flatStyle = () => FLATS[S.settings.board] ? S.settings.board : 'pro';
 function flatVars(k){ const f = FLATS[k || flatStyle()]; return `--lt:${f.lt};--dk:${f.dk};--fr:${f.fr};--fr2:${f.fr2};--rim:${f.rim};--pwf:${f.pw};--pwh:${f.pwh};--pws:${f.pws};--pbf:${f.pb};--pbh:${f.pbh};--pbs:${f.pbs};--pbl:${f.pbl};--co:${f.co}` + `;--cos:${f.cs === 'l' ? '0 1px 0 rgba(255,246,214,.8),0 -1px 0 rgba(60,40,0,.25)' : '0 1px 0 #000,0 0 3px rgba(0,0,0,.85),0 2px 4px rgba(0,0,0,.6)'}` + (f.tex ? `;--sqimg:url(tex/${f.tex}.jpg?v=3);--frimg:url(tex/${f.tex}_fr.jpg?v=3)` : ''); }
@@ -417,6 +424,8 @@ function flatDefs(){
   d.innerHTML = '<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="fgw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sw1"/><stop offset=".55" class="sw2"/></linearGradient><linearGradient id="fgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sb1"/><stop offset=".6" class="sb2"/></linearGradient></defs></svg>';
   document.body.appendChild(d);
 }
+// Settings > Blur the background in games: the 3D table asks this every frame; true only while a game board is on screen
+self.CB_BLUR = () => !!(S && S.settings && S.settings.blurBg) && !!document.querySelector('#main .boardwrap.w3');
 function applySettings(){
   document.documentElement.dataset.skin = S.settings.skin;
   if (S.settings.three === false){ S.settings.three = true; S.settings.flat = true; } // the old 3D table switch is now the Flat board choice
@@ -424,6 +433,8 @@ function applySettings(){
   document.documentElement.classList.toggle('tx', !!FLATS[flatStyle()].tex);
   if (S.settings.letters === undefined) S.settings.letters = true;
   document.documentElement.classList.toggle('noletters', !S.settings.letters);
+  document.body.classList.toggle('bgblur', !!S.settings.blurBg);
+  document.documentElement.classList.toggle('set-bully', S.settings.board === 'bully');
   self.CB3D_STYLE = TEXB[S.settings.board] || S.settings.board || 'pro'; if (self.CB_3D && CB_3D.setStyle) CB_3D.setStyle(self.CB3D_STYLE);
   if (self.CB_3D && CB_3D.sound) CB_3D.sound(S.settings.sound !== false && S.settings.ambient !== false);
   const w3 = typeof use3d === 'function' && use3d();
@@ -434,8 +445,8 @@ function applySettings(){
 /* ---------------- board component ---------------- */
 const FILES = 'abcdefgh';
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.4 4.6 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.6 9 9z" fill="#ffd23f" stroke="#1d1b26" stroke-width="1.5"/></svg>';
-const PSETS = [['classic', 'Classic'], ['cartoon', 'Cartoon'], ['wood', 'Wood'], ['metal', 'Brass'], ['marble', 'Marble']];
-const REALP = { wood: 1, metal: 1, marble: 1 };
+const PSETS = [['classic', 'Classic'], ['cartoon', 'Cartoon'], ['wood', 'Wood'], ['metal', 'Brass'], ['marble', 'Marble'], ['bully', 'Bully Set']];
+const REALP = { wood: 1, metal: 1, marble: 1, bully: 1 };
 const pieceImg = (set, t, c) => set === 'cartoon' ? `<img class="pc pcart" src="pieces/rhosgfx/${c}${t.toUpperCase()}.svg" alt="" draggable="false">` : REALP[set] ? `<img class="pc preal" src="pieces/${set}/${c}${t.toUpperCase()}.png" alt="" draggable="false">` : A.piece(t, c);
 const flatPiece = (t, c) => pieceImg(S.settings.pieces, t, c);
 // what each piece is called and how it moves, for beginners
@@ -3545,7 +3556,7 @@ const VIEW_NOTE = { '3d': 'You sit at the table in each place.', flat: 'Seen fro
 // each board style as a picture: the 3D table, or a corner of the flat board with two pieces on it
 function bsGridHtml(){
   const flat = !board3d();
-  return (flat ? BSTYLES : styles3d()).map(([k, l, d]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}">${flat ? `<span class="bsimg bsflat${FLATS[k].tex ? ' tx' : ''}" style="${flatVars(k)}"><i></i><i class="d"></i><i></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i><i></i><span class="fl bsp" style="left:25%;top:50%">${flatPiece('n', 'w')}</span><span class="fl bsp" style="left:50%;top:0">${flatPiece('k', 'b')}</span></span>` : `<img class="bsimg" src="boards/${k}.jpg" alt="">`}<b>${l}</b><small>${d}</small></button>`).join('');
+  return (flat ? BSTYLES : styles3d()).map(([k, l, d]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}">${flat ? `<span class="bsimg bsflat${FLATS[k].tex ? ' tx' : ''}" style="${flatVars(k)}"><i></i><i class="d"></i><i></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i><i></i><span class="fl bsp" style="left:25%;top:50%">${flatPiece('n', 'w')}</span><span class="fl bsp" style="left:50%;top:0">${flatPiece('k', 'b')}</span></span>` : `<img class="bsimg" src="boards/${k}.jpg" alt="">`}<b>${l}${STORE_ITEMS.board[k] ? storeTag : ''}</b><small>${d}</small></button>`).join('');
 }
 function settingsSheet(){
   const sw = (k, l, d) => `<button class="switch" role="switch" aria-checked="${!!S.settings[k]}" data-s="${k}"><span><b>${l}</b>${d ? `<br><span class="small mute">${d}</span>` : ''}</span><i></i></button>`;
@@ -3555,25 +3566,30 @@ function settingsSheet(){
     <button class="setrow pfrow" id="pfRow"><span class="avw sm">${meAv()}</span><b class="grow">${S.nick ? esc(S.nick) : 'Add your name and picture'}</b><span>Edit ›</span></button>
     ${sw('sound','Sounds','')}
     ${has3d ? `<p class="setlbl">Board</p><div class="seg" id="viewSeg"><button data-v="3d" aria-pressed="${!S.settings.flat}">3D</button><button data-v="flat" aria-pressed="${!!S.settings.flat}">Flat</button></div><p class="small mute" style="margin-top:6px" id="viewNote">${VIEW_NOTE[S.settings.flat ? 'flat' : '3d']}</p>` : ''}
-    <div id="pcsWrap"${board3d() ? ' hidden' : ''}><p class="setlbl">Pieces</p><div class="pcgrid" id="pcsSeg">${PSETS.map(([k,l]) => `<button data-pc="${k}" aria-pressed="${(S.settings.pieces || 'classic') === k}"><span class="pcsw">${pieceImg(k, 'n', 'w') + pieceImg(k, 'n', 'b')}</span>${l}</button>`).join('')}</div>${sw('letters', 'Letters on pieces', 'K king, Q queen, R rook, B bishop, N knight, P pawn')}</div>
+    ${sw('blurBg', 'Blur the background in games', 'Softens the place behind the board so the pieces stand out.')}
+    <div id="pcsWrap"${board3d() ? ' hidden' : ''}><p class="setlbl">Pieces</p><div class="pcgrid" id="pcsSeg">${PSETS.map(([k,l]) => `<button data-pc="${k}" aria-pressed="${(S.settings.pieces || 'classic') === k}"><span class="pcsw">${pieceImg(k, 'n', 'w') + pieceImg(k, 'n', 'b')}</span>${l}${STORE_ITEMS.pieces[k] ? storeTag : ''}</button>`).join('')}</div>${sw('letters', 'Letters on pieces', 'K king, Q queen, R rook, B bishop, N knight, P pawn')}</div>
     <p class="setlbl">Coach help</p><div class="seg" id="helpSeg"><button data-h="more" aria-pressed="${helpMore}">More</button><button data-h="less" aria-pressed="${!helpMore}">Less</button></div>
     <p class="small mute" style="margin-top:6px">More: pieces in danger glow red, and the coach stops you after a big mistake.</p>
     <p class="setlbl">Rivals explain their moves</p><div class="seg" id="expSeg">${[['auto','Auto'],['on','On'],['off','Off']].map(([k,l]) => `<button data-x="${k}" aria-pressed="${(S.settings.explain || 'auto') === k}">${l}</button>`).join('')}</div>
     <p class="small mute expl" id="expNote">${EXPLAIN_NOTE[S.settings.explain || 'auto']}</p>
+    <p class="setlbl">Store sets</p>${Object.entries(STORE_SETS).map(([k, st]) => `<button class="setcard" data-set="${k}" aria-pressed="${setOn(k)}"><img src="boards/${k}-set.jpg" alt=""><span><b>${esc(st.name)}${storeTag}</b><small>${esc(st.say)}</small><em>${setOn(k) ? 'You use this set' : 'Tap to use it'}</em></span></button>`).join('')}
     <p class="setlbl">Board style</p><div class="bstyles" id="bsGrid">${bsGridHtml()}</div>
     <button class="setrow" id="planRow"><b>Your level</b><span>${planName()} ›</span></button>
     <button class="setrow" id="rem"><b>Daily reminder</b><span>${niceTime(S.settings.remind || '19:00')} ›</span></button>
     <button class="btn pink full" id="ok" style="margin-top:14px">Done</button>
     <button class="linkbtn" id="rst">Start over</button>
     <button class="linkbtn credlink" id="credBtn">Credits</button>
-    <div class="credits" id="credBox" hidden><p>Chess engine: Stockfish, GPL version 3. <a href="STOCKFISH-LICENSE.txt" target="_blank" rel="noopener">License</a> · <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Source code</a></p><p>Move rules: chess.js, © 2025 Jeff Hlywa, BSD license. <a href="CHESSJS-LICENSE.txt" target="_blank" rel="noopener">License</a></p><p>Cartoon pieces: RhosGFX, free to use (CC0).</p><p>Wood, brass and marble pieces, and the Walnut, Carrara and Onyx boards: made for Chess Bully.</p><p>Wood photos on the Classic wood and Walnut boards: Poly Haven, free to use (CC0).</p></div>`, (el, close) => {
+    <div class="credits" id="credBox" hidden><p>Chess engine: Stockfish, GPL version 3. <a href="STOCKFISH-LICENSE.txt" target="_blank" rel="noopener">License</a> · <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Source code</a></p><p>Move rules: chess.js, © 2025 Jeff Hlywa, BSD license. <a href="CHESSJS-LICENSE.txt" target="_blank" rel="noopener">License</a></p><p>Cartoon pieces: RhosGFX, free to use (CC0).</p><p>Wood, brass, marble and Bully Set pieces, and the Walnut, Carrara, Onyx and Bully Set boards: made for Chess Bully.</p><p>Wood photos on the Classic wood and Walnut boards: Poly Haven, free to use (CC0).</p></div>`, (el, close) => {
       $('#credBtn', el).onclick = () => { const bx = $('#credBox', el); bx.hidden = !bx.hidden; };
       $$('[data-s]', el).forEach(b => b.onclick = () => { const k = b.dataset.s; S.settings[k] = !S.settings[k]; if (k === 'sound') S.settings.ambient = S.settings.sound; b.setAttribute('aria-checked', S.settings[k]); applySettings(); save(); });
       $$('#helpSeg button', el).forEach(b => b.onclick = () => { const on = b.dataset.h === 'more'; S.settings.radar = on; S.settings.pause = on; save(); $$('#helpSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
-      $$('#pcsSeg button', el).forEach(b => b.onclick = () => { SND.tap && SND.tap(); S.settings.pieces = b.dataset.pc; save(); $$('#pcsSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#bsGrid', el).innerHTML = bsGridHtml(); });
+      $$('#pcsSeg button', el).forEach(b => b.onclick = () => { SND.tap && SND.tap(); S.settings.pieces = b.dataset.pc; save(); $$('#pcsSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#bsGrid', el).innerHTML = bsGridHtml(); paintSets(); });
       $$('#expSeg button', el).forEach(b => b.onclick = () => { S.settings.explain = b.dataset.x; save(); $('#expNote', el).textContent = EXPLAIN_NOTE[b.dataset.x]; $$('#expSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $$('#viewSeg button', el).forEach(b => b.onclick = () => { SND.tap && SND.tap(); S.settings.flat = b.dataset.v === 'flat'; applySettings(); save(); $('#pcsWrap', el).hidden = board3d(); $('#viewNote', el).textContent = VIEW_NOTE[b.dataset.v]; $$('#viewSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#bsGrid', el).innerHTML = bsGridHtml(); });
-      $('#bsGrid', el).onclick = (e) => { const b = e.target.closest('[data-bs]'); if (!b) return; S.settings.board = b.dataset.bs; applySettings(); save(); $$('#bsGrid button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); };
+      const paintSets = () => $$('[data-set]', el).forEach(b => { const on = setOn(b.dataset.set); b.setAttribute('aria-pressed', on); $('em', b).textContent = on ? 'You use this set' : 'Tap to use it'; });
+      $('#bsGrid', el).onclick = (e) => { const b = e.target.closest('[data-bs]'); if (!b) return; S.settings.board = b.dataset.bs; applySettings(); save(); $$('#bsGrid button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); paintSets(); };
+      $$('[data-set]', el).forEach(b => b.onclick = () => { const st = STORE_SETS[b.dataset.set]; SND.tap && SND.tap(); S.settings.board = st.board; S.settings.pieces = st.pieces; applySettings(); save();
+        $('#bsGrid', el).innerHTML = bsGridHtml(); $$('#pcsSeg button', el).forEach(x => x.setAttribute('aria-pressed', x.dataset.pc === st.pieces)); paintSets(); toast(`${st.name} is on: board, pieces and clock`); });
       $('#rem', el).onclick = () => { close(); remindSheet(); };
       $('#planRow', el).onclick = () => { close(); planSheet(); };
       $('#pfRow', el).onclick = () => { close(); profileSheet(); };

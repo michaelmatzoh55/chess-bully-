@@ -40,12 +40,13 @@ const PLACES = {
   promenade: { name: "Boardwalk Tables", short: "Seaside Tables", label: 'The big tables by the sea', exposure: 1.25, sun: [.586, .3, -.808], sunC: 0xffc896, sunI: .35, table: 'walnut', prop: 'crystal', fx: 'sparkle', sound: 'promenade' },
   night:     { name: "Firefly Field", short: "Under the Stars", label: 'Under the stars', exposure: 2.8, sun: [-.613, .25, -.782], sunC: 0xffd7a0, sunI: .15, table: 'walnut', prop: 'lantern', fx: 'fireflies', sound: 'night' },
   beach:     { name: "Sunrise Shore", short: "Beach at Sunrise", label: 'The beach at sunrise', exposure: 1.2, sun: [-.15, .25, .97], sunC: 0xffd2a8, sunI: .4, table: 'oak', prop: 'bottle', fx: 'sparkle', sound: 'beach' },
+  library:   { name: "The Reading Room", short: "Quiet Library", label: 'A quiet library', exposure: 1.0, sun: [0, .728, -.685], sunC: 0xffd6a0, sunI: .5, table: 'walnut', prop: 'mug', fx: 'motes', sound: 'library' },
   mountain:  { name: "The Summit", short: "Mountain Top", label: 'Mountain top at dawn', exposure: .95, sun: [.883, .25, -.459], sunC: 0xffd6c8, sunI: .4, table: 'stone', prop: 'mug', fx: 'pollen', sound: 'mountain' },
 };
 // how bright each place's light is, measured from its photo against the plain studio (up-facing light, sides counted a little).
 // The board and its frame reflect the studio at this strength: the same brightness the place gave them, with none of its colour
-const BOARD_ENV = { centralpark: .446, vegas: .144, tokyo: .282, aurora: .044, park: .809, canal: 1.375, promenade: 1.565, night: .32, beach: 1.792, mountain: 2.28 };
-const PLACE_ORDER = ['centralpark', 'vegas', 'tokyo', 'aurora', 'park', 'canal', 'promenade', 'night', 'beach', 'mountain'];
+const BOARD_ENV = { centralpark: .446, vegas: .144, tokyo: .282, aurora: .044, park: .809, canal: 1.375, promenade: 1.565, night: .32, beach: 1.792, mountain: 2.28, library: .6 };
+const PLACE_ORDER = ['centralpark', 'vegas', 'tokyo', 'aurora', 'park', 'canal', 'promenade', 'night', 'beach', 'mountain', 'library'];
 const COACH_PLACE = { bully: 'park', gertie: 'centralpark', prodigy: 'tokyo', ex: 'canal', sarge: 'vegas', madame: 'promenade',
   jimmy: 'park', pete: 'park', sal: 'night', ike: 'beach', dave: 'tokyo', kai: 'tokyo', scratch: 'night', carl: 'centralpark', pip: 'centralpark', tony: 'canal', frost: 'mountain', vic: 'vegas', count: 'aurora', robo: 'vegas',
   carla: 'park', mo: 'tokyo', fran: 'aurora', benny: 'centralpark', brick: 'night', sora: 'mountain', delphine: 'promenade', winters: 'park', blitz: 'beach', kingmaker: 'aurora' };
@@ -92,6 +93,9 @@ const BOARD_STYLES = {
   cocky:  { label: 'Cocky', sub: 'Black and white marble, gold trim, gold pieces', art: null,
             lt: [0xb9b4ac, 0xfbfaf7, 'marble', .25, 0, 1], dk: [0x050505, 0x3a3836, 'marble', .25, 0, 1], fr: [0xb8892e, 0xffd774, 'steel', .3, 1, 0],
             pw: [0xc99a35, 0xffe08a, 'steel', .22, 1, 0], pb: [0x0b0b0d, 0x2c2c30, 'steel', .2, .9, .6] },
+  bully:  { label: 'Bully Set', sub: 'Cream and crimson lacquer, gloss black frame, ivory and black pieces', art: null,
+            lt: [0xe9dcc2, 0xfbf3e2, 'marble', .3, 0, .8], dk: [0x4e0810, 0x7a1020, 'lam', .3, 0, 1], fr: [0x0c0a0e, 0x26202c, 'lam', .28, 0, 1],
+            pw: [0xefe4cc, 0xfffaf0, 'lam', .25, 0, 1], pb: [0x0a080b, 0x2a2430, 'lam', .22, 0, 1] },
   master: { label: 'Master tournament', sub: 'Green and cream match board, matte club pieces', art: null,
             lt: [0xe9e3c8, 0xf4efda, 'lam', .85, 0, 0], dk: [0x2f6b3f, 0x3f7f50, 'lam', .85, 0, 0], fr: [0x121212, 0x262626, 'lam', .7, 0, .2],
             pw: [0xe8e3d6, 0xf7f4ec, 'lam', .6, 0, .15], pb: [0x111111, 0x232323, 'lam', .6, 0, .15] },
@@ -503,6 +507,7 @@ const Sound = {
     else if (kind === 'paris'){ this.bed('bandpass', 620, .6, .32, .18, .14); this.bed('lowpass', 200, .7, .2, .05, .08); this.every(2, 6, () => this.tone(2900 + Math.random() * 900, .09, .022, 'sine', 1, .004 + .02)); this.every(16, 36, () => this.tone(150, 2.2, .02, 'triangle', 1.25, .6)); this.every(9, 22, () => this.bird()); }
     else if (kind === 'tokyo'){ this.bed('highpass', 1900, .3, .1, .2, .04); this.bed('lowpass', 190, .7, .4, .04, .12); this.every(.6, 2.2, () => this.tone(1700 + Math.random() * 900, .05, .015, 'sine', .7)); this.every(16, 34, () => { this.tone(1046, .28, .02, 'sine'); setTimeout(() => this.ctx && this.tone(784, .4, .02, 'sine'), 320); }); }
     else if (kind === 'arctic'){ this.bed('bandpass', 300, .6, .42, .05, .35); this.bed('highpass', 3000, .3, .02, .07, .015); this.every(20, 42, () => this.tone(72, 1.6, .03, 'sine', .7, .3)); }
+    else if (kind === 'library'){ this.bed('lowpass', 150, .7, .22, .03, .06); this.every(9, 22, () => { this.tone(330 + Math.random() * 40, .5, .006, 'sine', 1, .2); }); this.every(14, 30, () => this.tone(1900, .05, .006, 'triangle')); }
     else if (kind === 'night'){ this.bed('lowpass', 250, .5, .25, .05, .15); this.every(.35, .9, () => { const f = 4300 + Math.random() * 300; for (let i = 0; i < 3; i++) setTimeout(() => this.ctx && this.tone(f, .035, .03, 'sine'), i * 45); }); this.every(6, 15, () => this.tone(330, .5, .03, 'sine', .9, .1)); }
   },
   setOn(v){ this.on = v; if (!this.ctx) return; const g = this.master.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v && this.cur ? this.LEVEL : 0, t + .6); },
@@ -788,9 +793,16 @@ function world(){
   const studio = pm.fromScene(env, .04).texture;
   scene.environment = studio; scene.background = new T.Color(0x2a2730);
   // a sharp sky: the place's photo drawn straight behind everything, at full size (the lighting still uses the soft copy)
-  const sky = new T.Mesh(new T.SphereGeometry(10, 64, 32), new T.ShaderMaterial({ uniforms: { map: { value: null } }, depthWrite: false, depthTest: false, side: T.BackSide,
+  const sky = new T.Mesh(new T.SphereGeometry(10, 64, 32), new T.ShaderMaterial({ uniforms: { map: { value: null }, blur: { value: 0 } }, depthWrite: false, depthTest: false, side: T.BackSide,
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }',
-    fragmentShader: 'uniform sampler2D map; varying vec3 vDir; void main(){ vec3 d = normalize(vDir); vec2 uv = vec2(atan(d.z, d.x) * 0.1591549 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.3183099 + 0.5); gl_FragColor = vec4(texture2D(map, uv).rgb, 1.0); }' }));
+    // blur (0..1, Settings > Blur the background in games): a soft spiral of samples around each direction, a little darker, so the board stands out
+    fragmentShader: 'uniform sampler2D map; uniform float blur; varying vec3 vDir;\n' +
+      'vec2 uvOf(vec3 d){ return vec2(atan(d.z, d.x) * 0.1591549 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.3183099 + 0.5); }\n' +
+      'void main(){ vec3 d = normalize(vDir); vec3 c = texture2D(map, uvOf(d)).rgb;\n' +
+      '  if (blur > 0.001){ vec3 up = abs(d.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0); vec3 t1 = normalize(cross(d, up)); vec3 t2 = cross(d, t1); vec3 acc = c;\n' +
+      '    for (int i = 0; i < 24; i++){ float fi = float(i); float a = fi * 2.39996; float rr = 0.06 * blur * sqrt((fi + 0.5) / 24.0); acc += texture2D(map, uvOf(normalize(d + (t1 * cos(a) + t2 * sin(a)) * rr))).rgb; }\n' +
+      '    c = mix(c, acc / 25.0, clamp(blur * 3.0, 0.0, 1.0)) * mix(1.0, 0.6, blur); }\n' +
+      '  gl_FragColor = vec4(c, 1.0); }' }));
   sky.frustumCulled = false; sky.renderOrder = -1000; sky.visible = false; scene.add(sky);
   const sun = new T.DirectionalLight(0xffffff, 2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 80 }); sun.shadow.bias = -.0003; sun.shadow.normalBias = .02; sun.shadow.radius = 4;
@@ -821,6 +833,7 @@ function world(){
   W = { r, scene, cam, pm, studio, sky, bgs: {}, sun, fill, tableG, board, glyph, marks, arrows, pieces, extras, hit, envs: {}, place: null, prop: null, fx: null, steam: [], active: null, tweens: [], last: performance.now(), view: { theta: 0, phi: .86, zoom: 1 }, side: 0, perf: { n: 0, sum: 0, warm: 0, pr: pr0 } };
   const loop = (t) => {
     requestAnimationFrame(loop);
+    { const bu = W && W.sky && W.sky.material.uniforms.blur; if (bu){ const want = self.CB_BLUR && self.CB_BLUR() ? 1 : 0; bu.value += (want - bu.value) * .12; if (Math.abs(want - bu.value) < .01) bu.value = want; } }
     const a = W.active;
     if (!a || !a.host.isConnected || document.hidden){ if (a && !a.host.isConnected && Sound.cur) Sound.fadeOut(); return; }
     if (a.o.backdrop && (W.holdUntil > t || W.paused)){ W.last = t; return; } // the page is scrolling: keep the last frame, no repaint
