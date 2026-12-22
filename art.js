@@ -152,7 +152,7 @@ Object.assign(FACES, {
   delphine: face({ skin:'#f5d6c6', shirt:'#6a0dad', hair:'long', hc:'#e8d5a3', acc:[['earrings','#ffffff'],['pearls','#ffffff']], mood:'smug' }),
   winters: face({ skin:'#e6c3a8', shirt:'#16141c', hair:'swept', hc:'#cfd2d8', acc:[['blazer','#3a3d45'],['trimbeard','#d7d9de'],['lines']], mood:'smug' }),
   blitz: face({ skin:'#b97a56', shirt:'#1d3557', hair:'tricorn', hc:'#1d1b26', acc:[['stubble'],['eyepatch']], mood:'smug' }),
-  pops: face({ skin:'#5a3826', shirt:'#d9b98c', hair:'cap', hc:'#c8ad78', acc:[['scarf'],['lines'],['blush']], mood:'happy' }),
+  pops: face({ skin:'#5a3826', shirt:'#d9b98c', hair:'cap', hc:'#c8ad78', acc:[['scarf']], mood:'happy' }),
   closer: face({ skin:'#e2b994', shirt:'#f4f4f4', hair:'side', hc:'#14121a', acc:[['suit','#16141c'],['tie','#1e2a44']], mood:'idle' }),
   vault: face({ skin:'#c9a184', shirt:'#2b3340', hair:'slick', hc:'#3a3a40', acc:[['suit','#2f3846'],['specs','#16141c'],['stubble']], mood:'smug' }),
   kingmaker: face({ skin:'#d8a58a', shirt:'#0d0c10', hair:'bald', hc:'#b98a72', acc:[['suit','#1b1a20'],['shine'],['scowl'],['kpin','#ffd23f']], mood:'mad' }),
