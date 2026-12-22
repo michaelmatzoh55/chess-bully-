@@ -1087,7 +1087,7 @@ function bindGo(root=main){
 VIEWS.places = () => {
   if (!use3d()){ main.innerHTML = backHead('Places', 'home') + `<div class="card"><p>Places need a phone that can show 3D, and this one can't. A newer phone will show them.</p></div>`; bindBack('home'); return; }
   const order = CB_3D.PLACE_ORDER, P = CB_3D.PLACES;
-  const owner = Object.fromEntries(Object.entries(CB_3D.COACH_PLACE).map(([c, p]) => [p, c]));
+  const owner = Object.fromEntries(D.COACHES.filter(c => CB_3D.COACH_PLACE[c.id]).map(c => [CB_3D.COACH_PLACE[c.id], c.id]));
   let i = Math.max(0, order.indexOf(pickedPlace() || 'park'));
   main.innerHTML = backHead('Places', 'home') + `
     <div class="hudcard" id="plTop"><p class="small" id="plSub"></p><h2 id="plName"></h2><p class="small" id="plPick"></p></div>
