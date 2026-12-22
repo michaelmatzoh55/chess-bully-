@@ -1373,6 +1373,7 @@ html.set-grand .clock:not(.low){background:#1d2a28;color:#e6cd85}
   const S = C.S; S.nick = S.nick || 'Mike'; S.level = S.level || 'beginner'; S.onboarded = true;
   const h = decodeURIComponent(location.hash.slice(1)).split('/'), v = h[0];
   if (h.includes('flat')){ S.settings.flat = true; }
+  if (h.includes('force3d') && self.CB_3D) CB_3D.ok = () => true;
   if (h.includes('plain')){ S.settings.three = false; }
   const st = h.find(x => x.startsWith('style=')); if (st) S.settings.board = st.slice(6);
   if (h.includes('cartoon')) S.settings.pieces = 'cartoon';

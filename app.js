@@ -933,6 +933,7 @@ VIEWS.home = () => {
       <div class="strip pscroll" id="plStrip">${placeCards}</div>
       <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
       
+      ${isNew ? '' : `<div class="feat"><p class="feath">Top rivals</p><div class="featrow" id="featRow">${featCards()}</div></div>`}
       ${isNew ? '' : `<div class="extras6 x4 big five four"><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button><button class="xb" id="homeResp" aria-label="Points and scoreboard">${A.icon('fistbump')}<span><b>${compactNum(S.respect)}</b> pts</span></button></div>`}
     </div></section>`;
   BGHUD = hudOf('#introTop', '#introPanel');
@@ -967,6 +968,10 @@ VIEWS.home = () => {
     coach = INTRO.coach = pickable.find(id => !coachRec(id).w) || pickable[pickable.length - 1];
     paint(); $('#lvlStrip').scrollLeft = 0;
   });
+  $$('#featRow [data-fr]').forEach(b => b.onclick = () => { const id = b.dataset.fr, why = featLock(id);
+    if (why){ tip(b, why); return; }
+    const l = leagueOf(id), t = $(`#lgSeg [data-lg="${l.id}"]`); if (t && l.id !== lg.id) t.click();
+    coach = INTRO.coach = id; SND.tap && SND.tap(); paint(); });
   if ($('#champChip')) $('#champChip').onclick = () => toast('You beat The Kingmaker. You are the Champ.');
   // tap a circle for the full number
   if ($('#homeStreak')) $('#homeStreak').onclick = () => { SND.tap && SND.tap(); todaySheet(); };
@@ -999,6 +1004,15 @@ VIEWS.home = () => {
     const x = b.getBoundingClientRect().left - st.getBoundingClientRect().left + st.scrollLeft; // where the card sits inside its strip
     st.scrollLeft = Math.max(0, x - 12); });
 };
+// the three newest rivals, shown on Home so players know who waits at the top. Locked ones say how to reach them.
+const FEATURED = ['frost', 'winters', 'kingmaker'];
+function featLock(id){
+  const l = leagueOf(id); if (coachRec(id).unlocked) return '';
+  if (!leagueOpen(l)){ const prev = D.LEAGUES[D.LEAGUES.indexOf(l) - 1]; return `Waits in the ${l.name}. Beat ${COACH[prev.ids[4]].name}, the ${prev.short} boss, to move up.`; }
+  const wait = l.ids.find(x => !coachRec(x).w); return `Beat ${COACH[wait].name} first. Rivals go in order.`;
+}
+const featCards = () => FEATURED.filter(id => COACH[id]).map(id => { const c = COACH[id], lock = !coachRec(id).unlocked, l = leagueOf(id);
+  return `<button class="fr${lock ? ' locked' : ''}" data-fr="${id}">${av(id, 'idle', 'sm')}<b>${esc(c.name)}</b><small>${lock ? A.icon('lock') + ' ' : ''}${esc(l.short)} league${id === 'kingmaker' ? ' · Final boss' : ''}</small></button>`; }).join('');
 function todaySheet(){
   // kept simple: your name, your streak, your points, and one puzzle a day that earns points
   const today = dayKey(), yday = addDays(today, -1), played = S.lastDay === today;
@@ -1031,6 +1045,7 @@ function homeFlat(){
     <p style="margin:12px 0;font-weight:500">"${esc(pick(nc.intro))}"</p>
     <button class="btn pink full" data-go="pregame" data-id="${nc.id}">Play ${esc(nc.name)}</button>
   </div>
+  <div class="card featcard"><h3>Top rivals</h3><div class="featrow" id="featRow">${featCards()}</div></div>
   <div class="card">
     <div class="row"><div class="grow"><p class="small mute">${esc(S.nick || 'Rookie')}</p><h3 id="flatTitle">${esc(title())}</h3></div><b id="flatResp">${S.respect.toLocaleString()}</b></div>
     <div class="bar" style="margin-top:8px"><i id="flatBar" style="width:${pct}%"></i></div>
@@ -1046,6 +1061,7 @@ function homeFlat(){
     <div class="row"><h3 class="grow">Streak</h3><span class="chip fire">${A.icon('flamebold')}${(S.streak || 0).toLocaleString()} day${S.streak === 1 ? '' : 's'}</span></div>
     <div class="week" style="margin-top:10px">${week.map(d => `<span><i class="${S.days.includes(d)?'on':''}"></i>${['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()]}</span>`).join('')}</div>
   </div>`;
+  $$('#featRow [data-fr]').forEach(b => b.onclick = () => { const id = b.dataset.fr, why = featLock(id); if (why){ tip(b, why); return; } pregame(id); });
   if ($('#pv3')){ const pv = new CB_3D.Board3D($('#pv3'), { coach: nc.id, venue: pickedPlace(), preview: true, orient: 'w' }, Board2D); pv.setFen(new Chess().fen(), { animate: false }); pv.mood('smug'); }
   bindGo();
 }
