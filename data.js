@@ -326,7 +326,7 @@ const NEW_RIVALS = [
     tag:'Your king walks the plank.', intro:[ "Arr! Ten moves ahead and counting!", "All hands on deck. This one's gonna be fast." ],
     blunder:[ "Man overboard! Your piece, I mean.", "Arr, you just sprung a leak." ],
     win:[ "Walk the plank, matey!", "Another ship sunk. Full speed ahead!" ], lose:[ "Shiver me timbers. You outsailed me.", "Take the ship. You earned it, captain." ] }),
-  rival({ id:'kingmaker', grab:["Taken.", "Every piece falls in time."], check:["Check.", "Check. You know how this ends."], oops:["You saw that. Few do.", "Good. Now show me more."], name:'The Kingmaker', place:'The top of the world', elo:2800, skill:'Everything. Nobody has seen him lose.', color:'#ffb703', voice:'airy', rate:0.85,
+  rival({ id:'kingmaker', grab:["Taken.", "Every piece falls in time."], check:["Check.", "Check. You know how this ends."], oops:["You saw that. Few do.", "Good. Now show me more."], name:'The Kingmaker', place:'The top of the world', elo:2800, skill:'Everything. Nobody has seen him lose.', color:'#5c1420', voice:'airy', rate:0.85,
     blurb:'The final boss. Every champion had to sit across from him once. Most never came back.',
     tag:'Every king bows to me eventually.', intro:[ "So. You climbed all six leagues. Sit down.", "Everyone who sits here thinks they are ready." ],
     blunder:[ "That move just ended your story.", "I expected more from someone who made it this far." ],
