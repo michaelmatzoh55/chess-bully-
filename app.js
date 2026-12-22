@@ -384,13 +384,11 @@ function paintTop(){
     $('#flatNext').textContent = nt ? `${(nt[0] - S.respect).toLocaleString()} points to ${nt[1]}` : 'Top title. The whole block knows you.';
   }
 }
-// the four board looks in Settings; colors here only draw the little sample square
+// the board looks in Settings (Tournament and Walnut were taken out on Dec 22; anyone who had them gets Professional); colors here only draw the little sample square
 const BSTYLES = [
   ['kid', 'Kid friendly', 'Bright and shiny', '#fff0b0', '#3f9d3a', '#d9363e', '#fff6ea', '#1b2a6b'],
   ['cocky', 'Cocky', 'Marble and gold', '#f4f2ee', '#151515', '#e2b54c', '#f0c75a', '#141418'],
   ['pro', 'Professional', 'Classic wood', '#e9cf9f', '#7a4a2a', '#3d2414', '#ecd3a5', '#2a1a12'],
-  ['master', 'Tournament', 'Green match board', '#f1ecd6', '#3a774a', '#1a1a1a', '#f3f0e8', '#151515'],
-  ['walnut', 'Walnut', 'Real wood inlay', '#f1d9a8', '#5a3820', '#8a4a24', '#f8e8c8', '#2a1a12'],
   ['carrara', 'Carrara', 'Green marble', '#f4f2ec', '#174a3a', '#d9b35c', '#f6f3ea', '#151515'],
   ['onyx', 'Onyx', 'Black and gold', '#efe6d0', '#17161b', '#c9a24a', '#f6f3ea', '#151515'],
   ['bully', 'Bully Set', 'Our logo colors', '#f3e8d2', '#6c0c1a', '#e8bf4a', '#fbf3e2', '#141016'],
@@ -431,6 +429,7 @@ function flatDefs(){
 // Settings > Blur the background in games: the 3D table asks this every frame; true only while a game board is on screen
 self.CB_BLUR = () => !!(S && S.settings && S.settings.blurBg) && !!document.querySelector('#main .boardwrap.w3');
 function applySettings(){
+  if (S.settings.board === 'master' || S.settings.board === 'walnut') S.settings.board = 'pro';
   document.documentElement.dataset.skin = S.settings.skin;
   if (S.settings.three === false){ S.settings.three = true; S.settings.flat = true; } // the old 3D table switch is now the Flat board choice
   document.documentElement.style.cssText = flatVars();
