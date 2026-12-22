@@ -1207,7 +1207,7 @@ class Board3D {
     const miss = h.plane || h.ground || h.piece, had = this.sel;
     if (this.sel && this.o.autoSel && this.sel === this.autoPick()){ this.o.onMiss && this.o.onMiss(miss, had); return; }
     if (this.sel){ this.sel = this.autoPick(); this.render3d(false); this.o.onSelect && this.o.onSelect(this.sel); }
-    else if (h.piece || h.plane) this.o.onSelect && this.o.onSelect(null, 'notYours');
+    else { const q = h.piece || h.plane; if (q && side && this.pos[q] && this.pos[q].color !== side) this.o.onSelect && this.o.onSelect(null, 'notYours', q); else if (!side && this.o.onSelect) this.o.onSelect(null, 'wait'); }
     this.o.onMiss && this.o.onMiss(miss, had);
   }
   async tryMove(from, to){

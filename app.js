@@ -572,7 +572,7 @@ class Board2D {
       this.sel = sq; this.draw(null); this.o.onSelect && this.o.onSelect(sq);
       this.drag = { sq, x:e.clientX, y:e.clientY, el: $(`[data-p="${sq}"]`, this.pcs), moved:false };
       try { this.bd.setPointerCapture(e.pointerId); } catch(_){}
-    } else { const had = this.sel; if (this.sel && !(this.o.autoSel && this.sel === this.autoPick())){ this.sel = null; this.draw(null); } if (side && p && p.color !== side) this.o.onSelect && this.o.onSelect(null, 'notYours', sq); this.o.onMiss && this.o.onMiss(sq, had); }
+    } else { const had = this.sel; if (this.sel && !(this.o.autoSel && this.sel === this.autoPick())){ this.sel = null; this.draw(null); } if (side && p && p.color !== side) this.o.onSelect && this.o.onSelect(null, 'notYours', sq); else if (!side && this.o.onSelect) this.o.onSelect(null, 'wait'); this.o.onMiss && this.o.onMiss(sq, had); }
   }
   moveP(e){
     const d = this.drag; if (!d || !d.el) return;
@@ -764,7 +764,7 @@ function realEngine(){
 function engine(){
   if (!engReady){
     engReady = (async () => {
-      const sf = await Promise.race([realEngine(), sleep(self.CB_ENG_WAIT || 12000).then(() => undefined)]);
+      const sf = await Promise.race([realEngine(), sleep(self.CB_ENG_WAIT || 4000).then(() => undefined)]);
       if (sf) ENG = sf;
       else { ENG = new E.MiniEngine(); await ENG.start(); }
       engLabel = ENG.kind === 'asm' ? 'Stockfish 18' : 'Basic engine';
@@ -1180,7 +1180,7 @@ function coachGame(id, userColor, opt = {}){
   if (!opt.warmed && !opt.practice && dueBlunders().length && S.warmDay !== dayKey()) return warmupFirst(() => coachGame(id, userColor, Object.assign({}, opt, { warmed: true })));
   const c = COACH[id], PLAY = fairPlay(c);
   if (fairEase(c)) setTimeout(() => toast(`${shortName(c)} goes a bit easier this game, to keep it fair`), 900);
-  const G = { c, ch: new Chess(), user: userColor, teach: !!opt.practice || c.league === 'beginner' || c.league === 'rookie', recs: [], s1p: null, s1: null, busy: false, over: false, pausing: null, explain: explainOn(c, opt.practice), clock: CLOCKS[c.league] ? CLOCKS[c.league].t : 0, rclock: CLOCKS[c.league] ? CLOCKS[c.league].t : 0, inc: CLOCKS[c.league] ? CLOCKS[c.league].inc : 0, tick: null, takebacks: 0 };
+  const G = { c, ch: new Chess(), user: userColor, teach: !!opt.practice || c.league === 'beginner' || c.league === 'rookie', recs: [], s1p: null, s1: null, busy: false, ready: false, over: false, pausing: null, explain: explainOn(c, opt.practice), clock: CLOCKS[c.league] ? CLOCKS[c.league].t : 0, rclock: CLOCKS[c.league] ? CLOCKS[c.league].t : 0, inc: CLOCKS[c.league] ? CLOCKS[c.league].inc : 0, tick: null, takebacks: 0 };
   main.innerHTML = `
     ${board3d() ? `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><h3 class="grow">${esc(c.name)}</h3><span class="load" id="engLoad"><span class="spin"></span> Waking your rival</span>${G.clock ? `<span class="clock rc" id="clkR" role="button" aria-label="Their clock">${fmtClk(G.rclock)}</span><span class="clock" id="clk" role="button" aria-label="Your clock">${fmtClk(G.clock)}</span>` : ''}</div>` : `<h3 class="srh">${esc(c.name)}</h3>`}
     <div class="coachbar" id="cbar" style="--nm:${esc(JSON.stringify(c.name))}">${av(id, 'idle')}<div class="bubble" id="bub">${esc(pick(c.intro))}</div></div>
@@ -1191,8 +1191,10 @@ function coachGame(id, userColor, opt = {}){
     <div class="movelist imm-bottom" id="ml"${!board3d() && G.teach ? ' hidden' : ''}></div>
     <div class="gbar" id="gbar"><button class="btn ghost" id="hintBtn">Hint</button><button class="btn ghost" id="tbBtn">Take back</button>${G.teach ? '' : `<button class="btn ghost" id="radBtn">Radar ${S.settings.radar ? 'on' : 'off'}</button>`}<button class="btn ghost" id="resBtn">Resign</button></div>
     <div id="pauseBar"></div>`;
-  const board = new Board($('#bw'), { coach: id, venue: pickedPlace(), captures: true, immersive: true, hud: hudOf(S.settings.eval ? '.evalbar' : '#cbar', '#tipbar, #ml'), orient: userColor, movable: () => (!G.busy && !G.over && !G.pausing && G.ch.turn() === G.user) ? G.user : null, dests: destsFn(() => G.ch), onMove: (f, t, p) => userMove(f, t, p),
+  const board = new Board($('#bw'), { coach: id, venue: pickedPlace(), captures: true, immersive: true, hud: hudOf(S.settings.eval ? '.evalbar' : '#cbar', '#tipbar, #ml'), orient: userColor, movable: () => (G.ready && !G.busy && !G.over && !G.pausing && G.ch.turn() === G.user) ? G.user : null, dests: destsFn(() => G.ch), onMove: (f, t, p) => userMove(f, t, p),
     onSelect: (sq, why, tapSq) => { const h = $('#tapHint span');
+      if (!G.ready && !G.over){ if ($('#tipbar span')) $('#tipbar span').textContent = `One moment, ${shortName(c)} is sitting down.`; else toast(`One moment, ${shortName(c)} is sitting down.`); return; }
+      if (why === 'wait') return;
       // on the 3D table the pill would sit on the board, so the same words go into the tip bar under it
       const tsq = sq || tapSq, tp = tsq && G.board && G.board.pos[tsq], who = shortName(c);
       if (G.teach && tp && !board3d()) G.board.nameTag(tsq, PINFO[tp.type][0]);
@@ -1239,6 +1241,7 @@ function coachGame(id, userColor, opt = {}){
   $('#resBtn').onclick = async () => { if (!G.over && await confirmSheet('Resign this game?', 'Resign', 'Keep playing')) finish('l', 'You resigned.'); };
   $('#hintBtn').onclick = async () => {
     if (G.over || G.ch.turn() !== G.user || G.busy) return;
+    if (!G.ready || !ENG){ toast(`One moment, ${shortName(c)} is sitting down.`); return; }
     G.busy = true; $('#hintBtn').disabled = true;
     const fen = G.ch.fen();
     // beginners, and any game where the full engine didn't load, get the same move the tip names
@@ -1291,8 +1294,13 @@ function coachGame(id, userColor, opt = {}){
     const gradeNow = canGrade(ENG);
     G.s1p.then(r => { if (gradeNow && S.settings.eval && $('#evi') && r.lines[0]) $('#evi').style.width = E.wp(r.lines[0].cp) + '%'; });
   }
+  // a slip anywhere in a move must never leave the board locked: unlock it and let the player try again
   async function userMove(from, to, promo){
-    if (G.busy || G.over) return;
+    try { await userMove0(from, to, promo); }
+    catch(e){ if (G.over) return; G.busy = false; paint({ animate: false }); if (G.ch.turn() !== G.user && ENG){ G.busy = true; ENG.analyse(G.ch.fen(), { depth: Math.max(8, PLAY.depth), multipv: PLAY.K, movetime: 1200 }).then(coachMove).catch(() => { G.busy = false; }); } }
+  }
+  async function userMove0(from, to, promo){
+    if (G.busy || G.over || !G.ready || !ENG){ paint({ animate: false }); return; }
     const fenBefore = G.ch.fen();
     let mv; try { mv = G.ch.move({ from, to, promotion: promo || 'q' }); } catch(e){ paint({ animate:false }); return; }
     G.busy = true;
@@ -1524,6 +1532,7 @@ function coachGame(id, userColor, opt = {}){
     const ld = $('#engLoad'); if (ld) ld.remove();
     if (G.over) return;
     if (!canGrade(ENG)) toast('Slow connection, so your rival plays a simpler game for now');
+    G.ready = true;
     const go = () => {
       startClock();
       if (userColor === 'w') userTurn();
