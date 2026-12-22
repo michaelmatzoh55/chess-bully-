@@ -917,7 +917,7 @@ function streakNum(n){ n = Math.max(0, Math.floor(n || 0)); return n < 10000 ? S
 const streakLen = (n) => Math.min(4, streakNum(n).length);
 function compactNum(n){ n = Math.max(0, Math.floor(n || 0)); const f = (v, u) => (v < 10 ? (Math.floor(v * 10) / 10).toFixed(1).replace(/\.0$/, '') : Math.floor(v)) + u; return n < 1000 ? String(n) : n < 1e6 ? f(n / 1e3, 'K') : n < 1e9 ? f(n / 1e6, 'M') : f(n / 1e9, 'B'); };
 const LEVELS = [['new','Never played','Lessons first, then games'],['moves','Know the moves','Rookie League'],['casual','Play sometimes','Street League'],['club','Pretty good','Club League'],['pro','Really good','Pro League'],['master','Tournament player','Master Class']];
-const LEAGUE_SUB = ['Never played', 'Know the moves', 'Play sometimes', 'Win most games', 'Really good', 'Play tournaments'];
+const LEAGUE_SUB = ['Never played', 'Know the moves', 'Play sometimes', 'Win most games', 'Really good', 'Tournaments'];
 const INTRO_LG = { id: null };
 const levelWord = (elo) => elo < 600 ? 'Beginner' : elo < 900 ? 'Easy' : elo < 1150 ? 'Medium' : elo < 1400 ? 'Tough' : elo < 1800 ? 'Hard' : 'Master';
 VIEWS.home = () => {
