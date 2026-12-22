@@ -1419,6 +1419,7 @@ html.set-classicm .clock:not(.low){background:#141416;color:#f2efe6}
   else if (v === 'tac') C.tacticView(+(h[1] || 0));
   else if (v === 'trap') C.trapView();
   else if (v === 'daily'){ const k = h[1] || 'easy'; C.dailyView({ P: self.CB_DATA.DAILY[k][+(h[2] || 0)], hard: k === 'hard' }); if (h.includes('hint')) setTimeout(() => document.getElementById('dpHint').click(), 900); }
+  else if (v === 'drill') C.drill([{ fen:'rnbqkbnr/1pppppp1/7p/p7/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3', played:'Ng5', best:'d2d4', bestSan:'d4', bestCp:40, coach:'mo', box:0, due:'2000-01-01' }], () => C.route('home'));
   else if (v === 'tutor') C.tutorView(h[1] || 'bully');
   else if (v && typeof C[v] === 'function') C[v](...h.slice(1).filter(x => !/=|^(flat|plain|sheet|cartoon|clockseen|blur|clip)$/.test(x)).map(x => /^\d+$/.test(x) ? +x : x));
   else C.route(v || 'home');
