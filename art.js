@@ -70,6 +70,7 @@ const HAIR = {
   chef:c=>`<path d="M31 38h38v-9H31z" fill="#fff" stroke="#d9d4cc" stroke-width="1.5"/><circle cx="38" cy="22" r="10" fill="#fff" stroke="#d9d4cc" stroke-width="1.5"/><circle cx="62" cy="22" r="10" fill="#fff" stroke="#d9d4cc" stroke-width="1.5"/><circle cx="50" cy="16" r="12" fill="#fff" stroke="#d9d4cc" stroke-width="1.5"/><path d="M33 28h34v6H33z" fill="#fff"/>`,
   tricorn:c=>`<path d="M20 37q30-34 60 0q-30-9-60 0z" fill="${c}"/><path d="M30 33q20-12 40 0" stroke="#ffd23f" stroke-width="2" fill="none"/>`,
   swept:c=>`<path d="M28 46c-3-14 1-26 10-31c8-5 20-6 28-1c7 4 9 12 7 20c-2-7-7-11-12-12c-8-2-17 0-23 3c-5 3-8 10-8 18c-1 1-2 2-2 3z" fill="${c}"/><path d="M36 22c8-4 18-4 26-1M40 18c6-2 13-2 19 0" stroke="#fff" stroke-opacity=".55" stroke-width="1.4" fill="none"/><path d="M29 44c-1-5 0-9 2-12M71 44c1-5 0-9-2-12" stroke="${c}" stroke-width="3" fill="none"/>`,
+  ponyhigh:c=>`<path d="M50 8c8 0 13 4 13 9c0 4-4 6-6 6l-3-6c-2-2-6-2-8 0l-3 6c-2 0-6-2-6-6c0-5 5-9 13-9z" fill="${c}"/><path d="M62 18c10 4 14 16 12 34c-1 10-2 22 2 34c-8-6-10-18-9-30c1-14-1-28-5-38z" fill="${c}"/><path d="M29 44c0-24 42-24 42 0c-6-10-14-14-21-14s-15 4-21 14z" fill="${c}"/><path d="M28 44c-1 10 0 18 3 24c-4-2-6-12-5-22z" fill="${c}"/>`,
   widow:c=>`<path d="M29 42c0-24 42-24 42 0c-6-6-14-6-21 4c-7-10-15-10-21-4z" fill="${c}"/>`,
 };
 const ACC = {
@@ -94,6 +95,13 @@ const ACC = {
   blazer:c=>`<path d="M12 102c3-20 18-27 30-28l8 28z" fill="${c}"/><path d="M88 102c-3-20-18-27-30-28l-8 28z" fill="${c}"/><path d="M42 74l-4 9 9 3-5 16M58 74l4 9-9 3 5 16" stroke="#000" stroke-opacity=".35" stroke-width="1.6" fill="none"/><path d="M40 74q10 6 20 0" stroke="#000" stroke-opacity=".5" stroke-width="2" fill="none"/>`,
   trimbeard:c=>`<path d="M32 50c1 18 9 24 18 24s17-6 18-24c-3 6-8 9-11 10c-2-2-5-3-7-3s-5 1-7 3c-3-1-8-4-11-10z" fill="${c}"/><path d="M42 56q8-4 16 0q-8 2-16 0z" fill="${c}"/><path d="M38 62q12 6 24 0" stroke="#9aa0aa" stroke-opacity=".6" stroke-width="1.2" fill="none"/><path d="M44 60q6 2.5 12-1" stroke="#6b3f33" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
   lines:()=>`<path d="M34 49q3 2 6 1M66 49q-3 2-6 1M41 30q9-2 18 0" stroke="#7a5a48" stroke-opacity=".45" stroke-width="1.2" fill="none"/>`,
+  specs:c=>`<g fill="none" stroke="${c}" stroke-width="2.8"><rect x="32.5" y="38.5" width="15" height="11" rx="2.5"/><rect x="52.5" y="38.5" width="15" height="11" rx="2.5"/><path d="M47.5 43h5M32.5 42l-4-1M67.5 42l4-1"/></g>`,
+  collar:c=>`<path d="M40 73l10 9 10-9 3 6-13 7-13-7z" fill="${c}" stroke="#c9ccd3" stroke-width="1"/><path d="M50 82v20" stroke="#c9ccd3" stroke-width="1"/><circle cx="50" cy="90" r="1.2" fill="#c9ccd3"/><circle cx="50" cy="97" r="1.2" fill="#c9ccd3"/>`,
+  lips:c=>`<path d="M44 58.5q6 3 12 0q-6-1.6-12 0z" fill="${c}"/>`,
+  suit:c=>`<path d="M12 102c3-20 18-27 30-28l8 28z" fill="${c}"/><path d="M88 102c-3-20-18-27-30-28l-8 28z" fill="${c}"/><path d="M42 74l-5 11 9 2-4 15M58 74l5 11-9 2 4 15" stroke="#fff" stroke-opacity=".14" stroke-width="1.4" fill="none"/>`,
+  scowl:()=>`<path d="M46 31l2 4M54 31l-2 4" stroke="#7a4a36" stroke-opacity=".5" stroke-width="1.3"/><path d="M36 52q2 4 4 5M64 52q-2 4-4 5" stroke="#7a4a36" stroke-opacity=".45" stroke-width="1.2" fill="none"/>`,
+  shine:()=>`<ellipse cx="42" cy="28" rx="7" ry="3.5" fill="#fff" opacity=".28" transform="rotate(-20 42 28)"/>`,
+  kpin:c=>`<path d="M30 84h4v-2h-2v-2h4v2h-2v2h4l-1 6h-6z" fill="${c}"/>`,
   zz:()=>`<text x="74" y="24" font-size="13" font-weight="900" fill="#fff" font-family="sans-serif">z</text><text x="82" y="14" font-size="9" font-weight="900" fill="#fff" font-family="sans-serif">z</text>`,
 };
 function face(o){
@@ -128,7 +136,7 @@ Object.assign(FACES, {
   carl: face({ skin:'#e8b08a', shirt:'#d62828', hair:'visor', hc:'#f8f8f8', acc:[['whistle','#c0c0c0']], mood:'talk' }),
   pip: face({ skin:'#f0cdb2', shirt:'#6b4f2a', hair:'bald', hc:'#e6e6ef', acc:[['glasses','#3d2b1f'],['bowtie','#c9a227'],['mustache','#e6e6ef']] }),
   tony: face({ skin:'#d9a27a', shirt:'#fdfdfd', hair:'slick', hc:'#1d1b26', acc:[['stubble'],['mustache','#1d1b26'],['chain','#ffd23f']], mood:'happy' }),
-  frost: face({ skin:'#f6dccb', shirt:'#5aa9e6', hair:'crown', hc:'#f0f8ff', acc:[['earrings','#bfe6ff']], mood:'smug' }),
+  frost: face({ skin:'#e9c3a6', shirt:'#fbfbfd', hair:'ponyhigh', hc:'#1f1714', acc:[['collar','#ffffff'],['specs','#16141c'],['lips','#b23a48']], mood:'smug' }),
   vic: face({ skin:'#8a5a3c', shirt:'#4a1d6e', hair:'slick', hc:'#1d1b26', acc:[['shades'],['chain','#ffd23f']], mood:'smug' }),
   count: face({ skin:'#e4dce8', shirt:'#1d1b26', hair:'widow', hc:'#1d1b26', acc:[['cape','#7a1f3d']], mood:'smug' }),
   robo: robot,
@@ -141,11 +149,14 @@ Object.assign(FACES, {
   delphine: face({ skin:'#f5d6c6', shirt:'#6a0dad', hair:'long', hc:'#e8d5a3', acc:[['earrings','#ffffff'],['pearls','#ffffff']], mood:'smug' }),
   winters: face({ skin:'#e6c3a8', shirt:'#16141c', hair:'swept', hc:'#cfd2d8', acc:[['blazer','#3a3d45'],['trimbeard','#d7d9de'],['lines']], mood:'smug' }),
   blitz: face({ skin:'#b97a56', shirt:'#1d3557', hair:'tricorn', hc:'#1d1b26', acc:[['stubble'],['eyepatch']], mood:'smug' }),
-  kingmaker: face({ skin:'#8d5a3b', shirt:'#16141c', hair:'side', hc:'#1d1b26', acc:[['cape','#3a0ca3'],['beard','#1d1b26'],['goldcrown']], mood:'smug' }),
+  kingmaker: face({ skin:'#d8a58a', shirt:'#0d0c10', hair:'bald', hc:'#b98a72', acc:[['suit','#1b1a20'],['shine'],['scowl'],['kpin','#ffd23f']], mood:'mad' }),
 });
+/* Portraits that are pictures, not drawings. */
+const PHOTOS = { winters:'rivals/winters.jpg' };
 function avatar(id, mood='idle', bg){
   const c = (self.CB_DATA.COACHES.find(x=>x.id===id)||{}).color || bg || '#888';
-  return `<svg viewBox="0 0 100 100" class="av" aria-hidden="true"><defs><clipPath id="cl-${id}-${mood}"><circle cx="50" cy="50" r="49"/></clipPath></defs><g clip-path="url(#cl-${id}-${mood})"><rect width="100" height="100" fill="${c}"/><circle cx="78" cy="20" r="26" fill="#fff" opacity=".12"/>${FACES[id](mood)}</g></svg>`;
+  const inner = PHOTOS[id] ? `<image href="${PHOTOS[id]}" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>` : `<circle cx="78" cy="20" r="26" fill="#fff" opacity=".12"/>${FACES[id](mood)}`;
+  return `<svg viewBox="0 0 100 100" class="av" aria-hidden="true"><defs><clipPath id="cl-${id}-${mood}"><circle cx="50" cy="50" r="49"/></clipPath></defs><g clip-path="url(#cl-${id}-${mood})"><rect width="100" height="100" fill="${c}"/>${inner}</g></svg>`;
 }
 /* Player pictures: eight characters, each on its own color with a gold ring and a chess piece behind them. */
 const PLAYERS = [
