@@ -1368,6 +1368,16 @@ html.set-classicm .clock:not(.low){background:#141416;color:#f2efe6}
 .lgchips button[aria-pressed=true]{background:var(--lc);border-color:var(--lc);color:#1a1420}
 .setcard .stag{align-self:flex-start;margin:1px 0 2px}
 .lgchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}.lgchips button{padding:8px 4px;text-align:center}
+.bstyles button{position:relative}
+.bstyles .stag{position:absolute;top:14px;right:14px;margin:0;font-size:10px;padding:2px 6px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.bstyles button[aria-pressed="true"],body.world .bstyles button[aria-pressed="true"]{border:3px solid #ffd23f;background:rgba(255,210,63,.22);box-shadow:0 0 0 2px rgba(255,210,63,.45),0 0 22px rgba(255,210,63,.55)}
+.bstyles button[aria-pressed="true"]::after{content:'\2713';position:absolute;top:10px;left:10px;width:26px;height:26px;border-radius:50%;background:#ffd23f;color:#1a1420;font:900 16px/26px Rubik,sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.biglook{display:block;width:100%;border-radius:14px;background:#1a1420}
+.bigflat{position:relative;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;border:10px solid var(--fr);box-shadow:inset 0 0 0 2px var(--rim);border-radius:6px;overflow:hidden}
+.bigflat i{background:var(--lt)}.bigflat i.d{background:var(--dk)}
+.bigflat.tx{background:var(--sqimg) 0 0/100% 100%;border-image:var(--frimg) 30 stretch}.bigflat.tx i{background:transparent}
+.bigflat .bsp{position:absolute;width:12.5%;height:12.5%;display:block}.bigflat .bsp .pc{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 0 rgba(0,0,0,.35))}
+.bigflat img.preal{position:static;width:100%;height:100%}
 </style>
 </head>
 <body class="intro">

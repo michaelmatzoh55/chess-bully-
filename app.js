@@ -3618,7 +3618,16 @@ const VIEW_NOTE = { '3d': 'You sit at the table in each place.', flat: 'Seen fro
 // each board style as a picture: the 3D table, or a corner of the flat board with two pieces on it
 function bsGridHtml(){
   const flat = !board3d();
-  return (flat ? BSTYLES : styles3d()).map(([k, l, d]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}">${flat ? `<span class="bsimg bsflat${FLATS[k].tex ? ' tx' : ''}" style="${flatVars(k)}"><i></i><i class="d"></i><i></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i><i></i><span class="fl bsp" style="left:25%;top:50%">${flatPiece('n', 'w')}</span><span class="fl bsp" style="left:50%;top:0">${flatPiece('k', 'b')}</span></span>` : `<img class="bsimg" src="boards/${k}.jpg" alt="">`}<b>${l}${STORE_ITEMS.board[k] ? storeTag : ''}</b><small>${d}</small></button>`).join('');
+  return (flat ? BSTYLES : styles3d()).map(([k, l, d]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}">${flat ? `<span class="bsimg bsflat${FLATS[k].tex ? ' tx' : ''}" style="${flatVars(k)}"><i></i><i class="d"></i><i></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i><i></i><span class="fl bsp" style="left:25%;top:50%">${flatPiece('n', 'w')}</span><span class="fl bsp" style="left:50%;top:0">${flatPiece('k', 'b')}</span></span>` : `<img class="bsimg" src="boards/${k}.jpg" alt="">`}${STORE_ITEMS.board[k] ? storeTag : ''}<b>${l}</b><small>${d}</small></button>`).join('');
+}
+/* a big look at a board before you pick it: the real board drawn large, then Use this board or Back */
+function boardLook(k, name, say, store, use){
+  const flat = !board3d(), f = FLATS[k];
+  const big = flat && f ? `<div class="bigflat fl${f.tex ? ' tx' : ''}" style="${flatVars(k)}">${Array.from({ length: 64 }, (_, i) => `<i${(Math.floor(i / 8) + i) % 2 ? ' class="d"' : ''}></i>`).join('')}${'rnbqkbnr'.split('').map((t, i) => `<span class="fl bsp" style="left:${i * 12.5}%;top:0">${flatPiece(t, 'b')}</span><span class="fl bsp" style="left:${i * 12.5}%;top:12.5%">${flatPiece('p', 'b')}</span><span class="fl bsp" style="left:${i * 12.5}%;top:75%">${flatPiece('p', 'w')}</span><span class="fl bsp" style="left:${i * 12.5}%;top:87.5%">${flatPiece(t, 'w')}</span>`).join('')}</div>`
+    : `<img class="biglook" src="boards/${k}-big.jpg?v=1" alt="">`;
+  const on = S.settings.board === k;
+  sheet(`<h2>${esc(name)}${store ? storeTag : ''}</h2>${big}<p class="small mute" style="margin:8px 0 14px">${esc(say)}</p><div class="row"><button class="btn ghost grow" data-a="back">Back</button><button class="btn pink grow" data-a="use">${on ? 'Using this one' : 'Use this board'}</button></div>`,
+    (el, close) => { el.querySelector('[data-a=back]').onclick = close; el.querySelector('[data-a=use]').onclick = () => { use(); close(); }; });
 }
 function settingsSheet(){
   const sw = (k, l, d) => `<button class="switch" role="switch" aria-checked="${!!S.settings[k]}" data-s="${k}"><span><b>${l}</b>${d ? `<br><span class="small mute">${d}</span>` : ''}</span><i></i></button>`;
@@ -3632,8 +3641,8 @@ function settingsSheet(){
     <div id="pcsWrap"${board3d() ? ' hidden' : ''}><p class="setlbl">Pieces</p><div class="pcgrid" id="pcsSeg">${PSETS.map(([k,l]) => `<button data-pc="${k}" aria-pressed="${(S.settings.pieces || 'classic') === k}"><span class="pcsw">${pieceImg(k, 'n', 'w') + pieceImg(k, 'n', 'b')}</span>${l}${STORE_ITEMS.pieces[k] ? storeTag : ''}</button>`).join('')}</div>${sw('letters', 'Letters on pieces', 'K king, Q queen, R rook, B bishop, N knight, P pawn')}</div>
     <p class="setlbl">Coach help</p><div class="seg" id="helpSeg">${[['more','More'],['less','Less'],['off','Off']].map(([k,l]) => `<button data-h="${k}" aria-pressed="${helpMode() === k}">${l}</button>`).join('')}</div>
     <p class="small mute expl" id="helpNote">${HELP_NOTE[helpMode()]}</p>
-    <p class="setlbl">Store sets</p>${Object.entries(STORE_SETS).map(([k, st]) => `<button class="setcard" data-set="${k}" aria-pressed="${setOn(k)}"><img src="boards/${k}-set.jpg?v=2" alt=""><span><b>${esc(st.name)}</b>${storeTag}<small>${esc(st.say)}</small><em>${setOn(k) ? 'You use this set' : 'Tap to use it'}</em></span></button>`).join('')}
-    <p class="setlbl">Board style</p><div class="bstyles" id="bsGrid">${bsGridHtml()}</div>
+    <p class="setlbl">Store sets</p><p class="small mute" style="margin:-2px 0 6px">Board, pieces and clock together. Tap one to see it big.</p><div class="bstyles" id="setGrid">${Object.entries(STORE_SETS).map(([k, st]) => `<button data-set="${k}" aria-pressed="${setOn(k)}"><img class="bsimg" src="boards/${k}-set.jpg?v=2" alt="">${storeTag}<b>${esc(st.name)}</b><small>${esc(st.say)}</small></button>`).join('')}</div>
+    <p class="setlbl">Board style</p><p class="small mute" style="margin:-2px 0 6px">Tap one to see it big.</p><div class="bstyles" id="bsGrid">${bsGridHtml()}</div>
     <button class="setrow" id="planRow"><b>Your level</b><span>${planName()} ›</span></button>
     <button class="setrow" id="rem"><b>Daily reminder</b><span>${niceTime(S.settings.remind || '19:00')} ›</span></button>
     <button class="btn pink full" id="ok" style="margin-top:14px">Done</button>
@@ -3645,10 +3654,12 @@ function settingsSheet(){
       $$('#helpSeg button', el).forEach(b => b.onclick = () => { setHelp(b.dataset.h); save(); $('#helpNote', el).textContent = HELP_NOTE[b.dataset.h]; $$('#helpSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $$('#pcsSeg button', el).forEach(b => b.onclick = () => { SND.tap && SND.tap(); S.settings.pieces = b.dataset.pc; save(); $$('#pcsSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#bsGrid', el).innerHTML = bsGridHtml(); paintSets(); });
       $$('#viewSeg button', el).forEach(b => b.onclick = () => { SND.tap && SND.tap(); S.settings.flat = b.dataset.v === 'flat'; applySettings(); save(); $('#pcsWrap', el).hidden = board3d(); $('#viewNote', el).textContent = VIEW_NOTE[b.dataset.v]; $$('#viewSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#bsGrid', el).innerHTML = bsGridHtml(); });
-      const paintSets = () => $$('[data-set]', el).forEach(b => { const on = setOn(b.dataset.set); b.setAttribute('aria-pressed', on); $('em', b).textContent = on ? 'You use this set' : 'Tap to use it'; });
-      $('#bsGrid', el).onclick = (e) => { const b = e.target.closest('[data-bs]'); if (!b) return; S.settings.board = b.dataset.bs; applySettings(); save(); $$('#bsGrid button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); paintSets(); };
-      $$('[data-set]', el).forEach(b => b.onclick = () => { const st = STORE_SETS[b.dataset.set]; SND.tap && SND.tap(); S.settings.board = st.board; S.settings.pieces = st.pieces; applySettings(); save();
-        $('#bsGrid', el).innerHTML = bsGridHtml(); $$('#pcsSeg button', el).forEach(x => x.setAttribute('aria-pressed', x.dataset.pc === st.pieces)); paintSets(); toast(`${st.name} is on: board, pieces and clock`); });
+      const paintSets = () => $$('[data-set]', el).forEach(b => b.setAttribute('aria-pressed', setOn(b.dataset.set)));
+      const useBoard = (k) => { S.settings.board = k; applySettings(); save(); $$('#bsGrid button', el).forEach(x => x.setAttribute('aria-pressed', x.dataset.bs === k)); paintSets(); };
+      $('#bsGrid', el).onclick = (e) => { const b = e.target.closest('[data-bs]'); if (!b) return; SND.tap && SND.tap(); const k = b.dataset.bs, row = (board3d() ? styles3d() : BSTYLES).find(r => r[0] === k) || [k, k, ''];
+        boardLook(k, row[1], row[2], !!STORE_ITEMS.board[k], () => useBoard(k)); };
+      $$('[data-set]', el).forEach(b => b.onclick = () => { const st = STORE_SETS[b.dataset.set]; SND.tap && SND.tap(); boardLook(st.board, st.name, st.say, true, () => { S.settings.board = st.board; S.settings.pieces = st.pieces; applySettings(); save();
+        $('#bsGrid', el).innerHTML = bsGridHtml(); $$('#pcsSeg button', el).forEach(x => x.setAttribute('aria-pressed', x.dataset.pc === st.pieces)); paintSets(); toast(`${st.name} is on: board, pieces and clock`); }); });
       $('#rem', el).onclick = () => { close(); remindSheet(); };
       $('#planRow', el).onclick = () => { close(); planSheet(); };
       $('#pfRow', el).onclick = () => { close(); profileSheet(); };
