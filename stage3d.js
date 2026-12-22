@@ -86,17 +86,25 @@ let TEXC = {};
    Each style can also use picture files: set art to a folder name under boards/ holding
    light.jpg, dark.jpg and frame.jpg (512 x 512, tiling) and pieces-w.jpg / pieces-b.jpg (512 x 512). */
 const BOARD_STYLES = {
-  pro:    { label: 'Professional', sub: 'Maple and walnut wood, boxwood and ebony pieces' },
-  kid:    { label: 'Kid friendly', sub: 'Bright green and yellow, shiny toy pieces', art: null,
+  pro:    { label: 'Professional', sub: 'Maple and walnut wood, boxwood and ebony pieces', art: 'pro',
+            lt: [0xffffff, 0xffffff, 'lam', .42, 0, .55], dk: [0xffffff, 0xffffff, 'lam', .42, 0, .55], fr: [0xffffff, 0xffffff, 'lam', .38, 0, .7] },
+  carrara:{ label: 'Carrara', sub: 'White and green marble, brass frame', art: 'carrara',
+            lt: [0xffffff, 0xffffff, 'marble', .2, 0, .9], dk: [0xffffff, 0xffffff, 'marble', .2, 0, .9], fr: [0xffffff, 0xffffff, 'steel', .28, 1, 0],
+            pw: [0xe9e4d8, 0xfbf8f0, 'lam', .3, 0, .9], pb: [0x0d0d10, 0x2a2a2e, 'lam', .26, 0, 1] },
+  onyx:   { label: 'Onyx', sub: 'Cream and black marble, gold veins', art: 'onyx',
+            lt: [0xffffff, 0xffffff, 'marble', .2, 0, .9], dk: [0xffffff, 0xffffff, 'marble', .2, 0, .9], fr: [0xffffff, 0xffffff, 'marble', .22, 0, .9],
+            pw: [0xece4d2, 0xfbf6ea, 'lam', .3, 0, .9], pb: [0x0b0b0d, 0x2c2c30, 'lam', .24, 0, 1] },
+  classicm: { label: 'Classic Marble', sub: 'Real black and white marble, real marble pieces', model: 'classicm' },
+  kid:    { label: 'Kid friendly', sub: 'Bright green and yellow, shiny toy pieces', art: 'kid',
             lt: [0xfff0b0, 0xfff7d6, 'lam', .55, 0, .6], dk: [0x3f9d3a, 0x63c25a, 'lam', .55, 0, .6], fr: [0xc4262e, 0xe8444b, 'lam', .35, 0, 1],
             pw: [0xfff6ea, 0xffffff, 'lam', .28, 0, 1], pb: [0x16245e, 0x26398c, 'lam', .28, 0, 1] },
-  cocky:  { label: 'Cocky', sub: 'Black and white marble, gold trim, gold pieces', art: null,
-            lt: [0xb9b4ac, 0xfbfaf7, 'marble', .25, 0, 1], dk: [0x050505, 0x3a3836, 'marble', .25, 0, 1], fr: [0xb8892e, 0xffd774, 'steel', .3, 1, 0],
+  cocky:  { label: 'Cocky', sub: 'Black and white marble, gold trim, gold pieces', art: 'cocky',
+            lt: [0xffffff, 0xffffff, 'marble', .2, 0, .9], dk: [0xffffff, 0xffffff, 'marble', .2, 0, .9], fr: [0xb8892e, 0xffd774, 'steel', .3, 1, 0],
             pw: [0xc99a35, 0xffe08a, 'steel', .22, 1, 0], pb: [0x0b0b0d, 0x2c2c30, 'steel', .2, .9, .6] },
-  grand:  { label: 'Grand Marble', sub: 'Gray and green marble board, marble pieces', art: null,
+  grand:  { label: 'Grand Marble', sub: 'Gray and green marble board, marble pieces', art: 'grand',
             lt: [0x9a8f80, 0xd2c8b8, 'marble', .3, 0, .7], dk: [0x18201f, 0x3a4a47, 'marble', .3, 0, .7], fr: [0x1c2625, 0x3c4c49, 'marble', .3, 0, .6],
             pw: [0xb8b0a4, 0xeee8de, 'marble', .3, 0, .6], pb: [0x161d1c, 0x3a4a46, 'marble', .28, 0, .6] },
-  bully:  { label: 'Bully Set', sub: 'Cream and crimson lacquer, gloss black frame, ivory and black pieces', art: null,
+  bully:  { label: 'Bully Set', sub: 'Cream and crimson lacquer, gloss black frame, ivory and black pieces', art: 'bully',
             lt: [0xe9dcc2, 0xfbf3e2, 'marble', .3, 0, .8], dk: [0x4e0810, 0x7a1020, 'lam', .3, 0, 1], fr: [0x0c0a0e, 0x26202c, 'lam', .28, 0, 1],
             pw: [0xefe4cc, 0xfffaf0, 'lam', .25, 0, 1], pb: [0x0a080b, 0x2a2430, 'lam', .22, 0, 1] },
   master: { label: 'Master tournament', sub: 'Green and cream match board, matte club pieces', art: null,
@@ -114,11 +122,73 @@ function applyStyle(id){
   const st = BOARD_STYLES[id] || BOARD_STYLES.pro, keys = ['lt', 'dk', 'frame', 'w', 'b'];
   if (!STYLE0) STYLE0 = Object.fromEntries(keys.map(k => [k, { map: M[k].map, roughnessMap: M[k].roughnessMap, roughness: M[k].roughness, metalness: M[k].metalness, clearcoat: M[k].clearcoat, clearcoatRoughness: M[k].clearcoatRoughness }]));
   for (const k of keys){ Object.assign(M[k], STYLE0[k]); M[k].color.setHex(0xffffff); M[k].needsUpdate = true; }
-  if (st.lt){ styleMat(M.lt, st.lt, 'lt'); styleMat(M.dk, st.dk, 'dk'); styleMat(M.frame, st.fr, 'fr'); styleMat(M.w, st.pw, 'pw'); styleMat(M.b, st.pb, 'pb'); }
+  if (st.lt){ styleMat(M.lt, st.lt, 'lt'); styleMat(M.dk, st.dk, 'dk'); styleMat(M.frame, st.fr, 'fr'); if (st.pw) styleMat(M.w, st.pw, 'pw'); if (st.pb) styleMat(M.b, st.pb, 'pb'); }
   if (st.art){
-    const L = new T.TextureLoader(), put = (k, f) => L.load('boards/' + st.art + '/' + f, t => { if (STYLE !== id) return; t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; M[k].map = t; M[k].needsUpdate = true; }, undefined, () => {});
-    put('lt', 'light.jpg'); put('dk', 'dark.jpg'); put('frame', 'frame.jpg'); put('w', 'pieces-w.jpg'); put('b', 'pieces-b.jpg');
+    // real material pictures: the squares come from a 4 x 4 set of different cuts, the frame is one picture of the whole frame
+    const L = new T.TextureLoader(), put = (k, f) => { const c = ART[st.art + f]; const use = (t) => { if (STYLE !== id) return; M[k].map = t; M[k].needsUpdate = true; };
+      if (c) return use(c); L.load('boards/' + st.art + '/' + f + '?v=' + ART_V, t => { t.encoding = T.sRGBEncoding; t.anisotropy = 8; ART[st.art + f] = t; use(t); }, undefined, () => {}); };
+    put('lt', 'light.jpg'); put('dk', 'dark.jpg'); put('frame', 'frame.jpg');
   }
+  // a set with real carved pieces and its own board (a 3D model): swap the board and the pieces once it has loaded
+  if (st.model) loadModel(st.model);
+  showModelBoard();
+  const gen = st.model && MODEL[st.model] && MODEL[st.model].ready ? 'm-' + st.model : 'std';
+  if (gen !== PGEN){ PGEN = gen; refreshPieces(); }
+}
+const ART = {}, ART_V = 1;
+/* ---------------- sets made from a real 3D model (Poly Haven 'Chess Set', CC0) ----------------
+   sets/<name>/set.bin holds one shape per piece type and the board, already in board units. */
+const MODEL = {};
+let PGEN = 'std';
+function curModel(){ const st = BOARD_STYLES[STYLE]; const m = st && st.model && MODEL[st.model]; return m && m.ready ? m : null; }
+function loadModel(name){
+  if (MODEL[name]) return MODEL[name].p;
+  const m = MODEL[name] = {};
+  const base = 'sets/' + name + '/', V = '?v=1';
+  m.p = (async () => {
+    const meta = await (await fetch(base + 'set.json' + V)).json(), buf = await (await fetch(base + 'set.bin' + V)).arrayBuffer();
+    const geo = {};
+    for (const [k, e] of Object.entries(meta.parts)){
+      const q = new Uint16Array(buf, e.pos, e.v * 3), n8 = new Int8Array(buf, e.nrm, e.v * 4), u16 = new Uint16Array(buf, e.uv, e.v * 2), I = e.big ? new Uint32Array(buf, e.idx, e.i) : new Uint16Array(buf, e.idx, e.i);
+      const P = new Float32Array(e.v * 3), N = new Float32Array(e.v * 3), U = new Float32Array(e.v * 2);
+      for (let i = 0; i < e.v; i++){ for (let j = 0; j < 3; j++){ P[i * 3 + j] = e.lo[j] + q[i * 3 + j] * e.sc[j]; N[i * 3 + j] = n8[i * 4 + j] / 127; } U[i * 2] = u16[i * 2] / 65535; U[i * 2 + 1] = u16[i * 2 + 1] / 65535; }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setIndex(new T.BufferAttribute(I, 1));
+      g.computeBoundingSphere(); geo[k] = g;
+    }
+    const L = new T.TextureLoader(), tex = (f, srgb) => new Promise((ok) => L.load(base + f + V, (t) => { if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = 8; ok(t); }, undefined, () => ok(null)));
+    const [bd, bn, br, wd, wn, wr, kd, kn, kr] = await Promise.all([tex('board.jpg', 1), tex('board_n.jpg'), tex('board_r.jpg'), tex('pieces_w.jpg', 1), tex('pieces_w_n.jpg'), tex('pieces_w_r.jpg'), tex('pieces_b.jpg', 1), tex('pieces_b_n.jpg'), tex('pieces_b_r.jpg')]);
+    const mat = (map, nm, rm, o) => new T.MeshPhysicalMaterial(Object.assign({ color: 0xffffff, map, normalMap: nm, roughnessMap: rm, roughness: 1, metalness: 0, clearcoat: .45, clearcoatRoughness: .12, envMapIntensity: 1 }, o));
+    m.mat = { w: mat(wd, wn, wr, { normalScale: new T.Vector2(.8, .8) }), b: mat(kd, kn, kr, { normalScale: new T.Vector2(.8, .8) }), board: mat(bd, bn, br, { clearcoat: .6, clearcoatRoughness: .08 }) };
+    // the board keeps soft shadows like the other boards
+    const softSh = T.ShaderChunk.lights_fragment_begin.replace('? getShadow( directionalShadowMap', '? 0.45 + 0.55 * getShadow( directionalShadowMap');
+    m.mat.board.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', softSh).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.directSpecular *= 0.25;'); };
+    m.geo = geo; m.hull = {}; m.ready = true;
+    if (BOARD_STYLES[STYLE] && BOARD_STYLES[STYLE].model === name) applyStyle(STYLE);
+  })().catch(() => { m.failed = true; });
+  return m.p;
+}
+// the model's own board stands in for the drawn squares and frame
+function showModelBoard(){
+  if (!W) return; const md = curModel();
+  if (!W.std) return;
+  for (const o of W.std) o.visible = !md;
+  W.mb = W.mb || new Map();
+  if (md && !W.mb.has(md)){ const b = new T.Mesh(md.geo.board, md.mat.board); b.receiveShadow = true; b.castShadow = true; W.board.add(b); W.mb.set(md, b); }
+  for (const [k, b] of W.mb) b.visible = k === md;
+}
+// pieces already standing were made for the old set: make them again
+function refreshPieces(){
+  if (!W || !W.active) return; const a = W.active;
+  if (a.render3d && a.meshes){ for (const g of Object.values(a.meshes)) W.pieces.remove(g); a.meshes = {}; if (a.caps){ for (const g of Object.values(a.caps)) g.parent && g.parent.remove(g); a.caps = {}; } try { a.render3d(false); } catch(e){} }
+}
+function makeModelPiece(md, type, color){
+  const grp = new T.Group(), mm = mats();
+  const me = new T.Mesh(md.geo[type], md.mat[color]); me.castShadow = true; me.receiveShadow = true; grp.add(me);
+  // the same crisp dark edge the other sets have, so a white piece never melts into a white square
+  if (!md.hull[type]) md.hull[type] = hullGeo(md.geo[type], .016);
+  const o = new T.Mesh(md.hull[type], mm.line[color]); o.userData.nopick = true; o.userData.outline = true; grp.add(o);
+  grp.userData = { type, color, gen: PGEN };
+  return grp;
 }
 function setStyle(id){ STYLE = BOARD_STYLES[id] ? id : 'pro'; applyStyle(STYLE); }
 function texPair(key, size, a, b, fn, rep=1){
@@ -368,6 +438,7 @@ function pieceGeos(){
 function hullOf(geo){ const H = pieceGeos().hull; if (!H.has(geo)){ const u = geo.userData; let src = geo; // a turned shape's outline needs fewer turns than the shape itself
     if (u.pts){ src = lathe(u.pts, Math.round(u.seg / 2)); if (u.crown) crownPoints(src, u.crown[0], u.crown[1]); } H.set(geo, hullGeo(src, .018)); } return H.get(geo); }
 function makePiece(type, color){
+  { const md = curModel(); if (md) return makeModelPiece(md, type, color); }
   const g = pieceGeos()[type], m = mats()[color], grp = new T.Group(), mm = mats();
   const add = (geo, x=0, y=0, z=0, mat=m) => { const me = new T.Mesh(geo, mat); me.position.set(x, y, z); me.castShadow = true; me.receiveShadow = true; grp.add(me); return me; };
   // a crisp dark edge round each main shape, so a light piece never melts into a light square
@@ -382,7 +453,7 @@ function makePiece(type, color){
   if (type === 'n'){ const KN = self.CB3D_KN != null ? self.CB3D_KN : 3.6; const h = add(g[1]); h.rotation.y = KN; line(h); const mn = add(g[2]); mn.rotation.y = KN; line(mn); // the head turned to show its profile: seen from the front a flat horse head reads as a plain post
     for (const s of [-1, 1]){ const lx = .21, lz = s * .106; const e = add(g[3], lx * Math.cos(KN) + lz * Math.sin(KN), .875 * Y, -lx * Math.sin(KN) + lz * Math.cos(KN), groove); e.scale.set(1.15, .9, .6); e.castShadow = false; e.userData.nopick = true;
       const nz = s * .042, nx = .468; const n = add(g[3], nx * Math.cos(KN) + nz * Math.sin(KN), .665 * Y, -nx * Math.sin(KN) + nz * Math.cos(KN), groove); n.scale.setScalar(.62); n.castShadow = false; n.userData.nopick = true; } }
-  grp.userData = { type, color };
+  grp.userData = { type, color, gen: PGEN };
   return grp;
 }
 function setPieceFacing(g, color, side){ if (g.userData.type === 'n') g.rotation.y = color === 'w' ? 0 : Math.PI; }
@@ -823,17 +894,17 @@ function world(){
   const tableG = new T.Group(); scene.add(tableG);
   // board
   const board = new T.Group(); scene.add(board);
-  const slabGeo = new T.BoxGeometry(9.2, .32, 9.2); const slab = new T.Mesh(slabGeo, mats().frame); slab.position.y = -.16; slab.castShadow = slab.receiveShadow = true; board.add(slab);
+  const slabGeo = new T.BoxGeometry(9.2, .32, 9.2); const slab = new T.Mesh(slabGeo, mats().frame); slab.position.y = -.16; slab.castShadow = slab.receiveShadow = true; board.add(slab); const stdParts = [slab];
   const glyph = new T.Mesh(new T.PlaneGeometry(9.2, 9.2), mats().glyph.w); glyph.rotation.x = -Math.PI / 2; glyph.position.y = .002; board.add(glyph);
   for (let f = 0; f < 8; f++) for (let k = 0; k < 8; k++){
     const geo = new T.PlaneGeometry(1, 1); const uv = geo.attributes.uv; const rot = (f + k) % 2;
-    const ox = hash(f, k, 3) * .85, oy = hash(k, f, 4) * .85;
-    for (let i = 0; i < uv.count; i++){ let s = uv.getX(i), t = uv.getY(i); if (rot){ const q = s; s = t; t = q; } uv.setXY(i, ox + s * .14, oy + t * .14); }
-    const m = new T.Mesh(geo, (f + k) % 2 === 0 ? mats().dk : mats().lt); m.rotation.x = -Math.PI / 2; m.position.set(f - 3.5, .003, 3.5 - k); m.receiveShadow = true; board.add(m);
+    const cell = Math.floor(hash(f, k, 3) * 16) % 16, ox = (cell % 4) * .25 + .006, oy = Math.floor(cell / 4) * .25 + .006;
+    for (let i = 0; i < uv.count; i++){ let s = uv.getX(i), t = uv.getY(i); if (rot){ const q = s; s = t; t = q; } uv.setXY(i, ox + s * .238, oy + t * .238); }
+    const m = new T.Mesh(geo, (f + k) % 2 === 0 ? mats().dk : mats().lt); m.rotation.x = -Math.PI / 2; m.position.set(f - 3.5, .003, 3.5 - k); m.receiveShadow = true; board.add(m); stdParts.push(m);
   }
   const marks = new T.Group(), arrows = new T.Group(), pieces = new T.Group(), extras = new T.Group(); board.add(marks, arrows, pieces, extras);
   const hit = new T.Mesh(new T.PlaneGeometry(8, 8), new T.MeshBasicMaterial({ visible: false })); hit.rotation.x = -Math.PI / 2; hit.position.y = .01; board.add(hit);
-  W = { r, scene, cam, pm, studio, sky, bgs: {}, sun, fill, tableG, board, glyph, marks, arrows, pieces, extras, hit, envs: {}, place: null, prop: null, fx: null, steam: [], active: null, tweens: [], last: performance.now(), view: { theta: 0, phi: .86, zoom: 1 }, side: 0, perf: { n: 0, sum: 0, warm: 0, pr: pr0 } };
+  W = { std: stdParts, mb: new Map(), r, scene, cam, pm, studio, sky, bgs: {}, sun, fill, tableG, board, glyph, marks, arrows, pieces, extras, hit, envs: {}, place: null, prop: null, fx: null, steam: [], active: null, tweens: [], last: performance.now(), view: { theta: 0, phi: .86, zoom: 1 }, side: 0, perf: { n: 0, sum: 0, warm: 0, pr: pr0 } };
   const loop = (t) => {
     requestAnimationFrame(loop);
     { const bu = W && W.sky && W.sky.material.uniforms.blur; if (bu){ const want = self.CB_BLUR && self.CB_BLUR() ? 1 : 0; bu.value += (want - bu.value) * .12; if (Math.abs(want - bu.value) < .01) bu.value = want; } }
@@ -1304,21 +1375,22 @@ class Board3D {
   render3d(animate, last){
     if (!this.isActive()) return;
     const w = W, mm = mats();
+    if (w.std && w.mbStyle !== STYLE + PGEN){ w.mbStyle = STYLE + PGEN; showModelBoard(); }
     // the rival leans in when they make their move
     if (animate && last && w.rival && this.pos[last.to] && this.pos[last.to].color !== (this.o.orient || 'w')) w.rival.userData.rival.lean = performance.now();
     // a repaint that changes no piece leaves a move that is still gliding alone, so the computer's move is never cut short
-    const same = !animate && Object.keys(this.meshes).length === Object.keys(this.pos).length && Object.entries(this.pos).every(([sq, p]) => { const g = this.meshes[sq]; return g && g.userData.type === p.type && g.userData.color === p.color; });
+    const same = !animate && Object.keys(this.meshes).length === Object.keys(this.pos).length && Object.entries(this.pos).every(([sq, p]) => { const g = this.meshes[sq]; return g && g.userData.type === p.type && g.userData.color === p.color && g.userData.gen === PGEN; });
     if (!same) finishTweens();
     const slow = this.slow; this.slow = false;
     const keep = {}, removed = [], added = [];
-    for (const [sq, g] of Object.entries(this.meshes)){ const p = this.pos[sq]; if (p && p.type === g.userData.type && p.color === g.userData.color) keep[sq] = g; else removed.push([sq, g]); }
+    for (const [sq, g] of Object.entries(this.meshes)){ const p = this.pos[sq]; if (p && p.type === g.userData.type && p.color === g.userData.color && g.userData.gen === PGEN) keep[sq] = g; else removed.push([sq, g]); }
     for (const [sq, p] of Object.entries(this.pos)) if (!keep[sq]) added.push([sq, p]);
     const next = Object.assign({}, keep), now = performance.now();
     // in a lesson the pieces stand a little bigger, so they're easy to see and to tap
     const PS = self.CB3D_PS || (this.o.faceClear ? 1 : .95); for (const g of Object.values(keep)) g.scale.setScalar(PS);
     for (const [sq, p] of added){
-      let i = removed.findIndex(([s, g]) => g.userData.type === p.type && g.userData.color === p.color && last && s === last.from);
-      if (i < 0) i = removed.findIndex(([s, g]) => g.userData.type === p.type && g.userData.color === p.color);
+      let i = removed.findIndex(([s, g]) => g.userData.type === p.type && g.userData.color === p.color && g.userData.gen === PGEN && last && s === last.from);
+      if (i < 0) i = removed.findIndex(([s, g]) => g.userData.type === p.type && g.userData.color === p.color && g.userData.gen === PGEN);
       let g;
       if (i >= 0 && animate){
         const [fromSq, mg] = removed.splice(i, 1)[0]; g = mg;
@@ -1348,6 +1420,7 @@ class Board3D {
     for (const key of Object.keys(this.caps)) if (!wantCaps[key]){ w.capG.remove(this.caps[key]); delete this.caps[key]; }
     for (const [key, c] of Object.entries(wantCaps)){
       const [x, z] = this.capSlot(c.color, c.i);
+      if (this.caps[key] && this.caps[key].userData.gen !== PGEN){ w.capG.remove(this.caps[key]); delete this.caps[key]; }
       if (this.caps[key]){ this.caps[key].position.set(x, -.32, z); continue; }
       const ri = removed.findIndex(([, g]) => g.userData.type === c.type && g.userData.color === c.color);
       let g;

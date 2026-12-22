@@ -393,32 +393,35 @@ const BSTYLES = [
   ['onyx', 'Onyx', 'Black and gold', '#efe6d0', '#17161b', '#c9a24a', '#f6f3ea', '#151515'],
   ['bully', 'Bully Set', 'Our logo colors', '#f3e8d2', '#6c0c1a', '#e8bf4a', '#fbf3e2', '#141016'],
   ['grand', 'Grand Marble', 'Green marble and brass', '#b0a596', '#2e3938', '#d9bd6a', '#e9e4da', '#1d2a28'],
+  ['classicm', 'Classic Marble', 'Real black and white marble', '#e9e9e6', '#1c1c1e', '#2a2a2c', '#f2f2ef', '#141416'],
 ];
 // store sets: a board, pieces and a clock that go together. Not for sale yet, so anyone can pick them for now.
 const STORE_SETS = {
   grand: { name: 'Grand Marble Set', board: 'grand', pieces: 'grand', say: 'Marble board and pieces, brass trim, matching clock' },
-  bully: { name: 'The Bully Set', board: 'bully', pieces: 'bully', say: 'Board, pieces and clock in our logo colors' } };
-const STORE_ITEMS = { board: { bully: 1, grand: 1 }, pieces: { bully: 1, grand: 1 } };
+  bully: { name: 'The Bully Set', board: 'bully', pieces: 'bully', say: 'Board, pieces and clock in our logo colors' },
+  classicm: { name: 'Classic Marble Set', board: 'classicm', pieces: 'classicm', say: 'Real black and white marble board and carved marble pieces' } };
+const STORE_ITEMS = { board: { bully: 1, grand: 1, classicm: 1 }, pieces: { bully: 1, grand: 1, classicm: 1 } };
 const storeTag = '<i class="stag">Store</i>';
 const setOn = (k) => S.settings.board === STORE_SETS[k].board && (board3d() || S.settings.pieces === STORE_SETS[k].pieces);
 // boards drawn from real material pictures: flat only. In 3D the closest 3D board stands in.
-const TEXB = { walnut: 'pro', carrara: 'master', onyx: 'cocky' };
+const TEXB = { walnut: 'pro' };
 const styles3d = () => BSTYLES.filter(s => !TEXB[s[0]]);
 // the flat board in each board style: squares, frame, a gold rim, and pieces with a soft shine on top.
 // black pieces always get a light edge, so they never sink into a dark square
 const FLATS = {
-  kid:    { lt:'#fff1b8', dk:'#43a447', fr:'#d9363e', fr2:'#8f1b22', rim:'#ffd23f', pw:'#fff6ea', pwh:'#ffffff', pws:'#1c1a24', pb:'#1f3a9e', pbh:'#4f6fd8', pbs:'#0c1640', pbl:'#cfe0ff' , co:'#ffe9a8', cs:'d' },
+  kid:    { lt:'#fff1b8', dk:'#43a447', fr:'#d9363e', fr2:'#8f1b22', rim:'#ffd23f', pw:'#fff6ea', pwh:'#ffffff', pws:'#1c1a24', pb:'#1f3a9e', pbh:'#4f6fd8', pbs:'#0c1640', pbl:'#cfe0ff' , co:'#ffe9a8', cs:'d', tex:'kid' },
   cocky:  { lt:'#f1ece3', dk:'#4a4250', fr:'#e2b54c', fr2:'#7a5a12', rim:'#fff1b8', pw:'#f0c75a', pwh:'#fff3c4', pws:'#3a2a06', pb:'#17151c', pbh:'#4a4452', pbs:'#e2b54c', pbl:'#e2b54c' , co:'#3a2606', cs:'l', tex:'cocky' },
   pro:    { lt:'#ecd3a3', dk:'#a86f43', fr:'#4a2a16', fr2:'#1e0f06', rim:'#d9a95a', pw:'#f8e8c8', pwh:'#ffffff', pws:'#2a1a12', pb:'#2a1a12', pbh:'#5a3d2a', pbs:'#120a06', pbl:'#e9c99a' , co:'#f3cf7a', cs:'d', tex:'pro' },
   master: { lt:'#f1ecd6', dk:'#3f8150', fr:'#1f1f22', fr2:'#050506', rim:'#c9b27a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2' , co:'#e6c66e', cs:'d' },
   walnut: { lt:'#f1d9a8', dk:'#5a3820', fr:'#7a4020', fr2:'#2e1608', rim:'#e7c77a', pw:'#f8e8c8', pwh:'#ffffff', pws:'#2a1a12', pb:'#2a1a12', pbh:'#5a3d2a', pbs:'#120a06', pbl:'#e9c99a', co:'#f3cf7a', cs:'d', tex:'walnut' },
-  carrara:{ lt:'#f4f2ec', dk:'#174a3a', fr:'#d9b35c', fr2:'#8a6420', rim:'#fff1b8', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2', co:'#2a1d05', cs:'l', tex:'carrara' },
+  carrara:{ lt:'#f4f2ec', dk:'#0e3b2b', fr:'#d9b35c', fr2:'#8a6420', rim:'#fff1b8', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#050506', pbl:'#d8d3c2', co:'#2a1d05', cs:'l', tex:'carrara' },
   onyx:   { lt:'#efe6d0', dk:'#17161b', fr:'#151418', fr2:'#050506', rim:'#d9b45a', pw:'#f6f3ea', pwh:'#ffffff', pws:'#151515', pb:'#18181b', pbh:'#45454c', pbs:'#d9b45a', pbl:'#e2c27a', co:'#e8cd8a', cs:'d', tex:'onyx' },
   grand:  { lt:'#b0a596', dk:'#2e3938', fr:'#2e3938', fr2:'#121817', rim:'#d9bd6a', pw:'#e9e4da', pwh:'#ffffff', pws:'#1d2a28', pb:'#1d2a28', pbh:'#4a5a56', pbs:'#d9bd6a', pbl:'#d9bd6a', co:'#e6cd85', cs:'d', tex:'grand' },
+  classicm:{ lt:'#e9e9e6', dk:'#1c1c1e', fr:'#1a1a1c', fr2:'#050506', rim:'#e9e6dc', pw:'#f2f2ef', pwh:'#ffffff', pws:'#141416', pb:'#1c1c1e', pbh:'#46464c', pbs:'#e9e6dc', pbl:'#e9e6dc', co:'#f2efe6', cs:'d', tex:'classicm' },
   bully:  { lt:'#f3e8d2', dk:'#6c0c1a', fr:'#141016', fr2:'#050406', rim:'#e8bf4a', pw:'#fbf3e2', pwh:'#ffffff', pws:'#1a1218', pb:'#17121a', pbh:'#463c4c', pbs:'#e8bf4a', pbl:'#e8bf4a', co:'#e8bf4a', cs:'d', tex:'bully' },
 };
 const flatStyle = () => FLATS[S.settings.board] ? S.settings.board : 'pro';
-function flatVars(k){ const f = FLATS[k || flatStyle()]; return `--lt:${f.lt};--dk:${f.dk};--fr:${f.fr};--fr2:${f.fr2};--rim:${f.rim};--pwf:${f.pw};--pwh:${f.pwh};--pws:${f.pws};--pbf:${f.pb};--pbh:${f.pbh};--pbs:${f.pbs};--pbl:${f.pbl};--co:${f.co}` + `;--cos:${f.cs === 'l' ? '0 1px 0 rgba(255,246,214,.8),0 -1px 0 rgba(60,40,0,.25)' : '0 1px 0 #000,0 0 3px rgba(0,0,0,.85),0 2px 4px rgba(0,0,0,.6)'}` + (f.tex ? `;--sqimg:url(tex/${f.tex}.jpg?v=3);--frimg:url(tex/${f.tex}_fr.jpg?v=3)` : ''); }
+function flatVars(k){ const f = FLATS[k || flatStyle()]; return `--lt:${f.lt};--dk:${f.dk};--fr:${f.fr};--fr2:${f.fr2};--rim:${f.rim};--pwf:${f.pw};--pwh:${f.pwh};--pws:${f.pws};--pbf:${f.pb};--pbh:${f.pbh};--pbs:${f.pbs};--pbl:${f.pbl};--co:${f.co}` + `;--cos:${f.cs === 'l' ? '0 1px 0 rgba(255,246,214,.8),0 -1px 0 rgba(60,40,0,.25)' : '0 1px 0 #000,0 0 3px rgba(0,0,0,.85),0 2px 4px rgba(0,0,0,.6)'}` + (f.tex ? `;--sqimg:url(tex/${f.tex}.jpg?v=4);--frimg:url(tex/${f.tex}_fr.jpg?v=4)` : ''); }
 // the shine on flat pieces: one shared gradient per color, made once
 function flatDefs(){
   if (document.getElementById('flatDefs')) return;
@@ -448,9 +451,9 @@ function applySettings(){
 /* ---------------- board component ---------------- */
 const FILES = 'abcdefgh';
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.4 4.6 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.6 9 9z" fill="#ffd23f" stroke="#1d1b26" stroke-width="1.5"/></svg>';
-const PSETS = [['classic', 'Classic'], ['cartoon', 'Cartoon'], ['wood', 'Wood'], ['metal', 'Brass'], ['marble', 'Marble'], ['grand', 'Grand Marble'], ['bully', 'Bully Set']];
-const REALP = { wood: 1, metal: 1, marble: 1, bully: 1, grand: 1 };
-const PCV = { grand: 3 }; // bump when a set's piece pictures change, so phones fetch the new ones
+const PSETS = [['classic', 'Classic'], ['cartoon', 'Cartoon'], ['wood', 'Wood'], ['metal', 'Brass'], ['marble', 'Marble'], ['grand', 'Grand Marble'], ['bully', 'Bully Set'], ['classicm', 'Classic Marble']];
+const REALP = { wood: 1, metal: 1, marble: 1, bully: 1, grand: 1, classicm: 1 };
+const PCV = { grand: 3, classicm: 1 }; // bump when a set's piece pictures change, so phones fetch the new ones
 const pieceImg = (set, t, c) => set === 'cartoon' ? `<img class="pc pcart" src="pieces/rhosgfx/${c}${t.toUpperCase()}.svg" alt="" draggable="false">` : REALP[set] ? `<img class="pc preal" src="pieces/${set}/${c}${t.toUpperCase()}.png${PCV[set] ? '?v=' + PCV[set] : ''}" alt="" draggable="false">` : A.piece(t, c);
 const flatPiece = (t, c) => pieceImg(S.settings.pieces, t, c);
 // what each piece is called and how it moves, for beginners
@@ -3608,7 +3611,7 @@ function settingsSheet(){
     <button class="btn pink full" id="ok" style="margin-top:14px">Done</button>
     <button class="linkbtn" id="rst">Start over</button>
     <button class="linkbtn credlink" id="credBtn">Credits</button>
-    <div class="credits" id="credBox" hidden><p>Chess engine: Stockfish, GPL version 3. <a href="STOCKFISH-LICENSE.txt" target="_blank" rel="noopener">License</a> · <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Source code</a></p><p>Move rules: chess.js, © 2025 Jeff Hlywa, BSD license. <a href="CHESSJS-LICENSE.txt" target="_blank" rel="noopener">License</a></p><p>Cartoon pieces: RhosGFX, free to use (CC0).</p><p>Wood, brass, marble and Bully Set pieces, and the Walnut, Carrara, Onyx and Bully Set boards: made for Chess Bully.</p><p>Grand Marble Set: from "A Beautiful Game" by Moeen Sayed and Mujtaba Sayed, released by the MaterialX Project (ASWF), glTF version by Ed Mackey. CC BY 4.0. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">License</a>. Drawn flat for Chess Bully.</p><p>Wood photos on the Classic wood and Walnut boards: Poly Haven, free to use (CC0).</p></div>`, (el, close) => {
+    <div class="credits" id="credBox" hidden><p>Chess engine: Stockfish, GPL version 3. <a href="STOCKFISH-LICENSE.txt" target="_blank" rel="noopener">License</a> · <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Source code</a></p><p>Move rules: chess.js, © 2025 Jeff Hlywa, BSD license. <a href="CHESSJS-LICENSE.txt" target="_blank" rel="noopener">License</a></p><p>Cartoon pieces: RhosGFX, free to use (CC0).</p><p>Wood, brass, marble and Bully Set pieces: made for Chess Bully.</p><p>Grand Marble Set: from "A Beautiful Game" by Moeen Sayed and Mujtaba Sayed, released by the MaterialX Project (ASWF), glTF version by Ed Mackey. CC BY 4.0. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">License</a>. Drawn flat for Chess Bully.</p><p>Classic Marble Set (board and pieces), and the real wood and marble on every board: Poly Haven, free to use (CC0).</p></div>`, (el, close) => {
       $('#credBtn', el).onclick = () => { const bx = $('#credBox', el); bx.hidden = !bx.hidden; };
       $$('[data-s]', el).forEach(b => b.onclick = () => { const k = b.dataset.s; S.settings[k] = !S.settings[k]; if (k === 'sound') S.settings.ambient = S.settings.sound; b.setAttribute('aria-checked', S.settings[k]); applySettings(); save(); });
       $$('#helpSeg button', el).forEach(b => b.onclick = () => { const on = b.dataset.h === 'more'; S.settings.radar = on; S.settings.pause = on; save(); $$('#helpSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
