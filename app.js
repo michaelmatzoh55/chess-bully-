@@ -3621,12 +3621,12 @@ function bsGridHtml(){
   return (flat ? BSTYLES : styles3d()).map(([k, l, d]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}">${flat ? `<span class="bsimg bsflat${FLATS[k].tex ? ' tx' : ''}" style="${flatVars(k)}"><i></i><i class="d"></i><i></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i><i></i><span class="fl bsp" style="left:25%;top:50%">${flatPiece('n', 'w')}</span><span class="fl bsp" style="left:50%;top:0">${flatPiece('k', 'b')}</span></span>` : `<img class="bsimg" src="boards/${k}.jpg" alt="">`}${STORE_ITEMS.board[k] ? storeTag : ''}<b>${l}</b><small>${d}</small></button>`).join('');
 }
 /* a big look at a board before you pick it: the real board drawn large, then Use this board or Back */
-function boardLook(k, name, say, store, use){
+function boardLook(k, name, say, store, use, pcs){
   const flat = !board3d(), f = FLATS[k];
   const big = flat && f ? `<div class="bigflat fl${f.tex ? ' tx' : ''}" style="${flatVars(k)}">${Array.from({ length: 64 }, (_, i) => `<i${(Math.floor(i / 8) + i) % 2 ? ' class="d"' : ''}></i>`).join('')}${'rnbqkbnr'.split('').map((t, i) => `<span class="fl bsp" style="left:${i * 12.5}%;top:0">${flatPiece(t, 'b')}</span><span class="fl bsp" style="left:${i * 12.5}%;top:12.5%">${flatPiece('p', 'b')}</span><span class="fl bsp" style="left:${i * 12.5}%;top:75%">${flatPiece('p', 'w')}</span><span class="fl bsp" style="left:${i * 12.5}%;top:87.5%">${flatPiece(t, 'w')}</span>`).join('')}</div>`
     : `<img class="biglook" src="boards/${k}-big.jpg?v=1" alt="">`;
-  const on = S.settings.board === k;
-  sheet(`<h2>${esc(name)}${store ? storeTag : ''}</h2>${big}<p class="small mute" style="margin:8px 0 14px">${esc(say)}</p><div class="row"><button class="btn ghost grow" data-a="back">Back</button><button class="btn pink grow" data-a="use">${on ? 'Using this one' : 'Use this board'}</button></div>`,
+  const on = S.settings.board === k && (!pcs || S.settings.pieces === pcs);
+  sheet(`<h2>${esc(name)}${store ? storeTag : ''}</h2>${big}<p class="small mute" style="margin:8px 0 14px">${esc(say)}</p><div class="row"><button class="btn ghost grow" data-a="back">Back</button><button class="btn pink grow" data-a="use">${on ? 'Using this one' : pcs ? 'Use this set' : 'Use this board'}</button></div>`,
     (el, close) => { el.querySelector('[data-a=back]').onclick = close; el.querySelector('[data-a=use]').onclick = () => { use(); close(); }; });
 }
 function settingsSheet(){
@@ -3659,7 +3659,7 @@ function settingsSheet(){
       $('#bsGrid', el).onclick = (e) => { const b = e.target.closest('[data-bs]'); if (!b) return; SND.tap && SND.tap(); const k = b.dataset.bs, row = (board3d() ? styles3d() : BSTYLES).find(r => r[0] === k) || [k, k, ''];
         boardLook(k, row[1], row[2], !!STORE_ITEMS.board[k], () => useBoard(k)); };
       $$('[data-set]', el).forEach(b => b.onclick = () => { const st = STORE_SETS[b.dataset.set]; SND.tap && SND.tap(); boardLook(st.board, st.name, st.say, true, () => { S.settings.board = st.board; S.settings.pieces = st.pieces; applySettings(); save();
-        $('#bsGrid', el).innerHTML = bsGridHtml(); $$('#pcsSeg button', el).forEach(x => x.setAttribute('aria-pressed', x.dataset.pc === st.pieces)); paintSets(); toast(`${st.name} is on: board, pieces and clock`); }); });
+        $('#bsGrid', el).innerHTML = bsGridHtml(); $$('#pcsSeg button', el).forEach(x => x.setAttribute('aria-pressed', x.dataset.pc === st.pieces)); paintSets(); toast(`${st.name} is on: board, pieces and clock`); }, st.pieces); });
       $('#rem', el).onclick = () => { close(); remindSheet(); };
       $('#planRow', el).onclick = () => { close(); planSheet(); };
       $('#pfRow', el).onclick = () => { close(); profileSheet(); };
