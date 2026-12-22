@@ -158,7 +158,7 @@ Object.assign(FACES, {
   kingmaker: face({ skin:'#d8a58a', shirt:'#0d0c10', hair:'bald', hc:'#b98a72', acc:[['suit','#1b1a20'],['shine'],['scowl'],['kpin','#ffd23f']], mood:'mad' }),
 });
 /* Portraits that are pictures, not drawings. */
-const PHOTOS = { winters:'rivals/winters.jpg' };
+const PHOTOS = { winters:'rivals/winters.jpg', frost:'rivals/frost.jpg', kingmaker:'rivals/kingmaker.jpg' };
 function avatar(id, mood='idle', bg){
   const c = ((self.CB_DATA.ALL_COACHES || self.CB_DATA.COACHES).find(x=>x.id===id)||{}).color || bg || '#888';
   const inner = PHOTOS[id] ? `<image href="${PHOTOS[id]}" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>` : `<circle cx="78" cy="20" r="26" fill="#fff" opacity=".12"/>${FACES[id](mood)}`;
