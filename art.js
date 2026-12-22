@@ -69,6 +69,7 @@ const HAIR = {
   crown:c=>`<path d="M29 40c0-22 42-22 42 0c-8-10-34-10-42 0z" fill="${c}"/><path d="M34 24l4-10 6 7 6-9 6 9 6-7 4 10z" fill="#bfe6ff" stroke="#fff" stroke-width="1.5"/>`,
   chef:c=>`<path d="M31 38h38v-9H31z" fill="#fff" stroke="#d9d4cc" stroke-width="1.5"/><circle cx="38" cy="22" r="10" fill="#fff" stroke="#d9d4cc" stroke-width="1.5"/><circle cx="62" cy="22" r="10" fill="#fff" stroke="#d9d4cc" stroke-width="1.5"/><circle cx="50" cy="16" r="12" fill="#fff" stroke="#d9d4cc" stroke-width="1.5"/><path d="M33 28h34v6H33z" fill="#fff"/>`,
   tricorn:c=>`<path d="M20 37q30-34 60 0q-30-9-60 0z" fill="${c}"/><path d="M30 33q20-12 40 0" stroke="#ffd23f" stroke-width="2" fill="none"/>`,
+  swept:c=>`<path d="M28 46c-3-14 1-26 10-31c8-5 20-6 28-1c7 4 9 12 7 20c-2-7-7-11-12-12c-8-2-17 0-23 3c-5 3-8 10-8 18c-1 1-2 2-2 3z" fill="${c}"/><path d="M36 22c8-4 18-4 26-1M40 18c6-2 13-2 19 0" stroke="#fff" stroke-opacity=".55" stroke-width="1.4" fill="none"/><path d="M29 44c-1-5 0-9 2-12M71 44c1-5 0-9-2-12" stroke="${c}" stroke-width="3" fill="none"/>`,
   widow:c=>`<path d="M29 42c0-24 42-24 42 0c-6-6-14-6-21 4c-7-10-15-10-21-4z" fill="${c}"/>`,
 };
 const ACC = {
@@ -90,6 +91,9 @@ const ACC = {
   goldcrown:()=>`<path d="M33 27l4-13 7 8 6-11 6 11 7-8 4 13z" fill="#ffd23f" stroke="#7a5b00" stroke-width="1.5"/><circle cx="50" cy="20" r="2" fill="#e63946"/>`,
   pearls:c=>`<path d="M36 76q14 12 28 0" fill="none" stroke="${c}" stroke-width="4" stroke-dasharray="0.1 5" stroke-linecap="round"/>`,
   vest:c=>`<path d="M30 80l8 22M70 80l-8 22" stroke="${c}" stroke-width="5"/><path d="M33 90h34" stroke="#fff" stroke-width="3" opacity=".8"/>`,
+  blazer:c=>`<path d="M12 102c3-20 18-27 30-28l8 28z" fill="${c}"/><path d="M88 102c-3-20-18-27-30-28l-8 28z" fill="${c}"/><path d="M42 74l-4 9 9 3-5 16M58 74l4 9-9 3 5 16" stroke="#000" stroke-opacity=".35" stroke-width="1.6" fill="none"/><path d="M40 74q10 6 20 0" stroke="#000" stroke-opacity=".5" stroke-width="2" fill="none"/>`,
+  trimbeard:c=>`<path d="M32 50c1 18 9 24 18 24s17-6 18-24c-3 6-8 9-11 10c-2-2-5-3-7-3s-5 1-7 3c-3-1-8-4-11-10z" fill="${c}"/><path d="M42 56q8-4 16 0q-8 2-16 0z" fill="${c}"/><path d="M38 62q12 6 24 0" stroke="#9aa0aa" stroke-opacity=".6" stroke-width="1.2" fill="none"/><path d="M44 60q6 2.5 12-1" stroke="#6b3f33" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
+  lines:()=>`<path d="M34 49q3 2 6 1M66 49q-3 2-6 1M41 30q9-2 18 0" stroke="#7a5a48" stroke-opacity=".45" stroke-width="1.2" fill="none"/>`,
   zz:()=>`<text x="74" y="24" font-size="13" font-weight="900" fill="#fff" font-family="sans-serif">z</text><text x="82" y="14" font-size="9" font-weight="900" fill="#fff" font-family="sans-serif">z</text>`,
 };
 function face(o){
@@ -135,7 +139,7 @@ Object.assign(FACES, {
   brick: face({ skin:'#5c3a28', shirt:'#16141c', hair:'bald', hc:'#2b1b12', acc:[['stubble'],['shades'],['chain','#c0c0c0']], mood:'smug' }),
   sora: face({ skin:'#f0d2b4', shirt:'#f4f4f4', hair:'bun', hc:'#1d1b26', acc:[['headband','#d7263d']] }),
   delphine: face({ skin:'#f5d6c6', shirt:'#6a0dad', hair:'long', hc:'#e8d5a3', acc:[['earrings','#ffffff'],['pearls','#ffffff']], mood:'smug' }),
-  winters: face({ skin:'#e6c3a8', shirt:'#5b4636', hair:'bald', hc:'#f0f0f0', acc:[['beard','#f0f0f0'],['glasses','#3d2b1f']], mood:'smug' }),
+  winters: face({ skin:'#e6c3a8', shirt:'#16141c', hair:'swept', hc:'#cfd2d8', acc:[['blazer','#3a3d45'],['trimbeard','#d7d9de'],['lines']], mood:'smug' }),
   blitz: face({ skin:'#b97a56', shirt:'#1d3557', hair:'tricorn', hc:'#1d1b26', acc:[['stubble'],['eyepatch']], mood:'smug' }),
   kingmaker: face({ skin:'#8d5a3b', shirt:'#16141c', hair:'side', hc:'#1d1b26', acc:[['cape','#3a0ca3'],['beard','#1d1b26'],['goldcrown']], mood:'smug' }),
 });
