@@ -18,7 +18,7 @@ const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pick = (a) => a[Math.floor(Math.random()*a.length)];
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-const COACH = Object.fromEntries(D.COACHES.map(c => [c.id, c]));
+const COACH = Object.fromEntries((D.ALL_COACHES || D.COACHES).map(c => [c.id, c]));
 const main = $('#main');
 
 /* ---------------- dates ---------------- */
@@ -55,6 +55,7 @@ function coachRec(id){ return S.coaches[id] || (S.coaches[id] = { w:0, l:0, d:0,
 /* The ladder: six leagues of five. Anyone you could already play keeps everyone below them open too. */
 const LEAGUE = Object.fromEntries(D.LEAGUES.map(l => [l.id, l]));
 const leagueOf = (id) => LEAGUE[(D.COACHES.find(c => c.id === id) || D.COACHES[0]).league];
+const LADDER = () => D.LEAGUES[0];
 const leagueDone = (l) => l.ids.filter(id => coachRec(id).w).length;
 const leagueOpen = (l) => true;
 /* rivals in a league are played in order: each one opens when you beat the one before, and every league's first
@@ -63,6 +64,10 @@ function inOrder(){ D.LEAGUES.forEach(l => { let open = true; l.ids.forEach((id,
   // a win from before this rule, past someone you haven't beaten yet, doesn't count: that rival waits their turn again
   if (!open && r.w){ r.w = 0; r.promoted = false; }
   r.unlocked = open; if (!r.w) open = false; }); }); }
+/* Dec 22: the six leagues became one ladder of ten. Anyone who had beaten a rival keeps every rung up to that level. */
+{ if (!S.ladder10){ let top = -1; for (const c of (D.ALL_COACHES || [])){ const r = S.coaches && S.coaches[c.id]; if (r && r.w && c.elo > top) top = c.elo; }
+    if (top >= 0) D.COACHES.forEach(c => { if (c.elo <= top){ const r = coachRec(c.id); r.w = Math.max(1, r.w || 0); } });
+    S.ladder10 = 1; if (S.ladderStart) S.ladderStart = 'ladder'; } }
 { inOrder(); try { save(); } catch(e){} S.champ = !!coachRec(D.COACHES[D.COACHES.length - 1].id).w; }
 /* Any league is open any time. Inside a league you climb: rivals 1 to 5 in order, then the boss sends you up. */
 function startAt(at){
@@ -70,7 +75,7 @@ function startAt(at){
   S.ladderStart = D.COACHES[at].league; save();
   return D.COACHES[at].id;
 }
-function startLadder(level){ return startAt({ new:0, moves:5, casual:10, club:15, pro:20, master:25 }[level] || 0); }
+function startLadder(level){ return startAt({ new:0, moves:1, casual:2, club:4, pro:6, master:8 }[level] || 0); }
 /* Beating a rung: open the next one, promote you after a boss, crown you after The Kingmaker. Returns bonus respect. */
 function rungBeaten(id){
   const c = COACH[id], i = D.COACHES.indexOf(c), nx = D.COACHES[i + 1]; let earn = 0;
@@ -421,7 +426,7 @@ const FLATS = {
   bully:  { lt:'#f3e8d2', dk:'#6c0c1a', fr:'#141016', fr2:'#050406', rim:'#e8bf4a', pw:'#fbf3e2', pwh:'#ffffff', pws:'#1a1218', pb:'#17121a', pbh:'#463c4c', pbs:'#e8bf4a', pbl:'#e8bf4a', co:'#e8bf4a', cs:'d', tex:'bully' },
 };
 const flatStyle = () => FLATS[S.settings.board] ? S.settings.board : 'pro';
-function flatVars(k){ const f = FLATS[k || flatStyle()]; return `--lt:${f.lt};--dk:${f.dk};--fr:${f.fr};--fr2:${f.fr2};--rim:${f.rim};--pwf:${f.pw};--pwh:${f.pwh};--pws:${f.pws};--pbf:${f.pb};--pbh:${f.pbh};--pbs:${f.pbs};--pbl:${f.pbl};--co:${f.co}` + `;--cos:${f.cs === 'l' ? '0 1px 0 rgba(255,246,214,.8),0 -1px 0 rgba(60,40,0,.25)' : '0 1px 0 #000,0 0 3px rgba(0,0,0,.85),0 2px 4px rgba(0,0,0,.6)'}` + (f.tex ? `;--sqimg:url(tex/${f.tex}.jpg?v=4);--frimg:url(tex/${f.tex}_fr.jpg?v=4)` : ''); }
+function flatVars(k){ const f = FLATS[k || flatStyle()]; return `--lt:${f.lt};--dk:${f.dk};--fr:${f.fr};--fr2:${f.fr2};--rim:${f.rim};--pwf:${f.pw};--pwh:${f.pwh};--pws:${f.pws};--pbf:${f.pb};--pbh:${f.pbh};--pbs:${f.pbs};--pbl:${f.pbl};--co:${f.co}` + `;--cos:${f.cs === 'l' ? '0 1px 0 rgba(255,246,214,.8),0 -1px 0 rgba(60,40,0,.25)' : '0 1px 0 #000,0 0 3px rgba(0,0,0,.85),0 2px 4px rgba(0,0,0,.6)'}` + (f.tex ? `;--sqimg:url(tex/${f.tex}.jpg?v=5);--frimg:url(tex/${f.tex}_fr.jpg?v=5)` : ''); }
 // the shine on flat pieces: one shared gradient per color, made once
 function flatDefs(){
   if (document.getElementById('flatDefs')) return;
@@ -459,7 +464,7 @@ const flatPiece = (t, c) => pieceImg(S.settings.pieces, t, c);
 // what each piece is called and how it moves, for beginners
 const CLOCKS = { pro: { t: 600000, inc: 5000, say: '10 minutes each, plus 5 seconds after every move' }, master: { t: 300000, inc: 3000, say: '5 minutes each, plus 3 seconds after every move' } };
 function clockHelp(league, onDone){
-  const k = CLOCKS[league] || CLOCKS.pro;
+  const k = CLOCKS[league] || (COACH[league] && CLOCKS[COACH[league].tier]) || CLOCKS.pro;
   sheet(`<h2>How the chess clock works</h2>
     <ul class="clkhelp"><li><b>You each get your own time.</b> ${esc(k.say)}.</li><li><b>Only your clock runs on your turn.</b> When you move, yours stops and theirs starts.</li><li><b>Run out and you lose,</b> even if you're ahead on the board.</li><li><b>Under 30 seconds</b> your clock turns red. Move fast.</li></ul>
     <button class="btn pink full" id="clkGo">${onDone ? 'Start the game' : 'Got it'}</button>`, (el, close, ov) => { ov.dataset.sticky = 1; $('#clkGo', el).onclick = () => { S.clockSeen = 1; save(); close(); onDone && onDone(); }; });
@@ -472,7 +477,7 @@ class Board2D {
     el.innerHTML = `<div class="bd"><div class="frco" aria-hidden="true"></div><div class="sqs"></div><div class="pcs"></div><svg class="arrows" viewBox="0 0 8 8"></svg></div>`;
     el.classList.add('fl'); flatDefs();
     { const pl = this.o.venue || (this.o.coach && self.CB_3D && CB_3D.COACH_PLACE[this.o.coach]) || (typeof effectivePlace === 'function' ? effectivePlace() : 'park');
-      if (self.CB_3D && CB_3D.PLACES && CB_3D.PLACES[pl]) document.body.style.setProperty('--fbg', `url(places/bg/${pl}.jpg)`); }
+      if (self.CB_3D && CB_3D.PLACES && CB_3D.PLACES[pl]) document.body.style.setProperty('--fbg', `url(places/bg/${pl}.jpg?v=2)`); }
     this.bd = el.firstElementChild; this.sqs = $('.sqs', this.bd); this.pcs = $('.pcs', this.bd); this.svg = $('.arrows', this.bd);
     this.pos = {}; this.marks = {}; this.sel = null; this.stars = [];
     this.buildSquares();
@@ -697,7 +702,7 @@ function chessMarks(ch, extra={}){
    Auto: on in lessons and the first 4 leagues, off in Pro and Master. Settings can turn it on or off for everyone. */
 const EXPLAIN_LEAGUES = ['beginner', 'rookie', 'street', 'club'];
 const EXPLAIN_NOTE = { auto: 'Auto: on while you learn, off in Pro and Master.', on: 'On: in every game against the computer.', off: 'Off: the computer just moves.' };
-function explainOn(c, lesson){ const s = S.settings.explain; if (s === 'on') return true; if (s === 'off') return false; return !!lesson || !c || EXPLAIN_LEAGUES.includes(c.league); }
+function explainOn(c, lesson){ const s = S.settings.explain; if (s === 'on') return true; if (s === 'off') return false; return !!lesson || !c || EXPLAIN_LEAGUES.includes(c.tier); }
 function whyMove(before, mv, after, ply = 99){
   const N = E.NAMES, V = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }, me = mv.color, you = me === 'w' ? 'b' : 'w', nm = N[mv.piece];
   const att = (ch, sq, col) => { try { return ch.attackers(sq, col); } catch(e){ return []; } };
@@ -898,7 +903,7 @@ const shortName = (c) => SHORTNAME[c.id] || c.name.split(' ').pop();
 function streakNum(n){ n = Math.max(0, Math.floor(n || 0)); return n < 10000 ? String(n) : compactNum(n); }
 const streakLen = (n) => Math.min(4, streakNum(n).length);
 function compactNum(n){ n = Math.max(0, Math.floor(n || 0)); const f = (v, u) => (v < 10 ? (Math.floor(v * 10) / 10).toFixed(1).replace(/\.0$/, '') : Math.floor(v)) + u; return n < 1000 ? String(n) : n < 1e6 ? f(n / 1e3, 'K') : n < 1e9 ? f(n / 1e6, 'M') : f(n / 1e9, 'B'); };
-const LEVELS = [['new','Never played','Lessons first, then games'],['moves','Know the moves','Rookie League'],['casual','Play sometimes','Street League'],['club','Pretty good','Club League'],['pro','Really good','Pro League'],['master','Tournament player','Master Class']];
+const LEVELS = [['new','Never played','Lessons first, then games'],['moves','Know the moves','Start at rival 2'],['casual','Play sometimes','Start at rival 3'],['club','Pretty good','Start at rival 5'],['pro','Really good','Start at rival 7'],['master','Tournament player','Start at rival 9']];
 const LEAGUE_SUB = ['Never played', 'Know the moves', 'Play sometimes', 'Win most games', 'Really good', 'Play tournaments'];
 const INTRO_LG = { id: null };
 const levelWord = (elo) => elo < 600 ? 'Beginner' : elo < 900 ? 'Easy' : elo < 1150 ? 'Medium' : elo < 1400 ? 'Tough' : elo < 1800 ? 'Hard' : 'Master';
@@ -912,16 +917,16 @@ VIEWS.home = () => {
   document.body.classList.add('intro');
   let lg = INTRO_LG.id && LEAGUE[INTRO_LG.id] && leagueOpen(LEAGUE[INTRO_LG.id]) ? LEAGUE[INTRO_LG.id] : leagueOf(coach);
   const rungCards = (l) => l.ids.map((id, i) => { const c = COACH[id], r = coachRec(id), lock = !r.unlocked;
-    return `<button class="cc rung${lock ? ' locked' : ''}${c.boss ? ' boss' : ''}${r.w ? ' beat' : ''}" data-c="${id}" aria-pressed="${id === coach}"><i class="rn">${c.boss ? '5 · BOSS' : i + 1}</i>${r.w ? `<i class="ok">✓</i>` : ''}${av(id, r.w ? 'mad' : 'idle', 'sm')}<b title="${esc(c.name)}">${esc(shortName(c))}</b>${lock ? `<span class="lv">${A.icon('lock')} Locked</span>` : c.tutor ? '' : `<span class="lv" title="Rating ${c.elo}">${esc(levelWord(c.elo))}</span>`}</button>`; }).join('');
+    return `<button class="cc rung${lock ? ' locked' : ''}${c.boss ? ' boss' : ''}${r.w ? ' beat' : ''}" data-c="${id}" aria-pressed="${id === coach}"><i class="rn">${c.boss ? i + 1 + ' · BOSS' : i + 1}</i>${r.w ? `<i class="ok">✓</i>` : ''}${av(id, r.w ? 'mad' : 'idle', 'sm')}<b title="${esc(c.name)}">${esc(shortName(c))}</b>${lock ? `<span class="lv">${A.icon('lock')} Locked</span>` : c.tutor ? '' : `<span class="lv" title="Rating ${c.elo}">${esc(levelWord(c.elo))}</span>`}</button>`; }).join('');
   // each league says who it's for until you've beaten someone there, then how far you've got
   const lgTabs = () => D.LEAGUES.map((l, i) => { const open = leagueOpen(l), n = leagueDone(l);
     return `<button data-lg="${l.id}" class="${open ? '' : 'locked'}${n === 5 ? ' done' : ''}" aria-pressed="${l.id === lg.id}" style="--lc:${l.color}"><b>${esc(l.short)}</b><small>${!open ? A.icon('lock') : n === 5 ? 'All 5 beaten' : n ? n + ' of 5 beaten' : esc(LEAGUE_SUB[i])}</small></button>`; }).join('');
-  const needsStart = !isNew && !S.ladderStart; let startPick = null;
+  const needsStart = !isNew && !S.ladderStart && D.LEAGUES.length > 1; let startPick = null;
   const startCards = D.LEAGUES.map((l, i) => `<button class="cc lvl lgpick" data-start="${l.id}" aria-pressed="false" style="--lc:${l.color}"><b>${esc(l.short)}</b><span class="lv">${esc(LEAGUE_SUB[i])}</span></button>`).join('');
   const levelCards = LEVELS.map(([k, t, sub]) => `<button class="cc lvl" data-l="${k}" aria-pressed="false"><b>${esc(t)}</b><span class="lv">${esc(sub)}</span></button>`).join('');
-  const placeCards = `<button class="plc" data-p="auto" aria-pressed="${!pickedPlace()}"><img id="autoImg" alt="" src="places/${place()}.jpg"><i class="badge">Rival's spot</i><span id="autoName">${P[CB_3D.COACH_PLACE[coach]] ? plTwo(CB_3D.COACH_PLACE[coach]) : 'Their own place'}</span></button>` +
-    (pickedPlace() ? [pickedPlace(), ...order.filter(id => id !== pickedPlace())] : order).map(id => `<button class="plc" data-p="${id}" aria-pressed="${pickedPlace() === id}"><img alt="" src="places/${id}.jpg" loading="lazy"><span title="${esc(P[id].label)}">${plTwo(id)}</span></button>`).join('') +
-    `<button class="plc more" id="plMore" data-go="places" aria-label="See all ${order.length} places"><i class="mosaic">${['tokyo', 'aurora', 'centralpark', 'vegas'].map(id => `<img alt="" src="places/${id}.jpg" loading="lazy">`).join('')}</i><span>All ${order.length} places</span></button>`;
+  const placeCards = `<button class="plc" data-p="auto" aria-pressed="${!pickedPlace()}"><img id="autoImg" alt="" src="places/${place()}.jpg?v=2"><i class="badge">Rival's spot</i><span id="autoName">${P[CB_3D.COACH_PLACE[coach]] ? plTwo(CB_3D.COACH_PLACE[coach]) : 'Their own place'}</span></button>` +
+    (pickedPlace() ? [pickedPlace(), ...order.filter(id => id !== pickedPlace())] : order).map(id => `<button class="plc" data-p="${id}" aria-pressed="${pickedPlace() === id}"><img alt="" src="places/${id}.jpg?v=2" loading="lazy"><span title="${esc(P[id].label)}">${plTwo(id)}</span></button>`).join('') +
+    `<button class="plc more" id="plMore" data-go="places" aria-label="See all ${order.length} places"><i class="mosaic">${['library', 'vault', 'poolhall', 'tokyo'].map(id => `<img alt="" src="places/${id}.jpg?v=2" loading="lazy">`).join('')}</i><span>All ${order.length} places</span></button>`;
   const qs = quests(), qDone = qs.filter(q => (S.quests.prog[q.id] || 0) >= q.need).length, due = dueBlunders().length;
   main.innerHTML = `<section class="intro">
     <div class="introTop" id="introTop">
@@ -929,14 +934,13 @@ VIEWS.home = () => {
       <h1 class="biglogo">${logoSVG()}</h1><p class="tagline" id="quote">Sit down. Get roasted. Get good.</p><p class="here" id="hereTag"></p></div>
     <div class="gap"></div>
     <div class="introPanel" id="introPanel">
-      ${isNew ? `<div class="step"><span class="num">1</span>How good are you?</div>` : needsStart ? `<div class="step"><span class="num">1</span>Pick your league</div>` : `<div class="step lgstep"><span class="num">1</span><div class="lgseg" id="lgSeg">${lgTabs()}</div></div>`}
-      <div class="strip${isNew || needsStart ? ' grid6' : ' grid5'}" id="lvlStrip">${isNew ? levelCards : needsStart ? startCards : rungCards(lg)}</div>
-      <p class="clknote" id="clkNote"${!isNew && !needsStart && CLOCKS[lg.id] ? '' : ' hidden'}>${CLOCKS[lg.id] ? `Games here use a chess clock: ${esc(CLOCKS[lg.id].say.split(',')[0])}. <button class="linkbtn" id="clkHow">How it works</button>` : ''}</p>
+      ${isNew ? `<div class="step"><span class="num">1</span>How good are you?</div>` : needsStart ? `<div class="step"><span class="num">1</span>Pick your league</div>` : D.LEAGUES.length > 1 ? `<div class="step lgstep"><span class="num">1</span><div class="lgseg" id="lgSeg">${lgTabs()}</div></div>` : `<div class="step"><span class="num">1</span>Climb the ladder<em class="swipe">${leagueDone(lg)} of ${lg.ids.length} beaten</em></div>`}
+      <div class="strip${isNew || needsStart ? ' grid6' : ' grid5'}${!isNew && !needsStart && lg.ids.length > 5 ? ' ladder10' : ''}" id="lvlStrip">${isNew ? levelCards : needsStart ? startCards : rungCards(lg)}</div>
+      <p class="clknote" id="clkNote" hidden></p>
       <div class="step"><span class="num">2</span>Pick where you wanna be<em class="swipe">Swipe for more ›</em></div>
       <div class="strip pscroll" id="plStrip">${placeCards}</div>
       <div class="row sitrow">${isNew ? '' : `<div class="seg sm" id="colSeg"><button data-v="w" aria-pressed="${INTRO.color === 'w'}">White</button><button data-v="b" aria-pressed="${INTRO.color === 'b'}">Black</button></div>`}<button class="btn pink grow sit" id="sitBtn"></button></div>
       
-      ${isNew ? '' : `<div class="feat"><p class="feath">Top rivals</p><div class="featrow" id="featRow">${featCards()}</div></div>`}
       ${isNew ? '' : `<div class="extras6 x4 big five four"><button class="xb" data-go="train">${A.icon('train')}<span>Learn</span></button><button class="xb" data-go="versus">${A.icon('versus')}<span>Versus</span></button><button class="xb" data-go="facts">${A.icon('book')}<span>Stories</span></button><button class="xb" id="homeResp" aria-label="Points and scoreboard">${A.icon('fistbump')}<span><b>${compactNum(S.respect)}</b> pts</span></button></div>`}
     </div></section>`;
   BGHUD = hudOf('#introTop', '#introPanel');
@@ -946,9 +950,11 @@ VIEWS.home = () => {
     const own = CB_3D.COACH_PLACE[coach] || 'park', pk = pickedPlace() === own ? 'auto' : (pickedPlace() || 'auto');
     // a row you can swipe: the coach's own spot first, then every other place, then the full list
     $$('#plStrip .plc[data-p]').forEach(b => { if (b.dataset.p !== 'auto') b.hidden = b.dataset.p === own; b.setAttribute('aria-pressed', pk === b.dataset.p); });
-    $('#autoImg').src = `places/${own}.jpg`; $('#autoName').innerHTML = plTwo(own);
+    $('#autoImg').src = `places/${own}.jpg?v=2`; $('#autoName').innerHTML = plTwo(own);
     if (needsStart){ $$('#lvlStrip [data-start]').forEach(b => b.setAttribute('aria-pressed', b.dataset.start === startPick)); $('#sitBtn').textContent = startPick ? `Start in the ${LEAGUE[startPick].name}` : 'Pick a league'; $('#sitBtn').disabled = false; }
-    else if (!isNew){ $("#quote").textContent = COACH[coach].tag || pick(COACH[coach].intro); $('#sitBtn').textContent = isTutor(coach) ? `Sit down with ${shortName(COACH[coach])}` : `Play ${COACH[coach].name}`; if ($('#colSeg')) $('#colSeg').hidden = isTutor(coach); }
+    else { /* level pick or ladder below */ }
+    { const n = $('#clkNote'), k = !isNew && !needsStart && COACH[coach] && CLOCKS[COACH[coach].tier]; if (n){ n.hidden = !k; n.innerHTML = k ? `Games with ${esc(shortName(COACH[coach]))} use a chess clock: ${esc(k.say.split(',')[0])}. <button class="linkbtn" id="clkHow">How it works</button>` : ''; const hb = $('#clkHow'); if (hb) hb.onclick = () => clockHelp(COACH[coach].tier, null); } }
+    if (!isNew){ $("#quote").textContent = COACH[coach].tag || pick(COACH[coach].intro); $('#sitBtn').textContent = isTutor(coach) ? `Sit down with ${shortName(COACH[coach])}` : `Play ${COACH[coach].name}`; if ($('#colSeg')) $('#colSeg').hidden = isTutor(coach); }
     else { $('#sitBtn').textContent = level === 'new' ? 'Start lesson one' : 'Sit down'; $('#sitBtn').disabled = false; }
     backdrop(place());
   };
@@ -959,7 +965,6 @@ VIEWS.home = () => {
     coach = INTRO.coach = id; paint();
   });
   bindRungs();
-  { const hb = $('#clkHow'); if (hb) hb.onclick = () => clockHelp(lg.id, null); }
   $$('#lgSeg [data-lg]').forEach(b => b.onclick = () => {
     const l = LEAGUE[b.dataset.lg];
     if (!leagueOpen(l)){ const prev = D.LEAGUES[D.LEAGUES.indexOf(l) - 1]; tip(b, `Beat ${COACH[prev.ids[4]].name}, the ${prev.short} boss, to move up`); return; }
@@ -1048,7 +1053,7 @@ function homeFlat(){
     <p style="margin:12px 0;font-weight:500">"${esc(pick(nc.intro))}"</p>
     <button class="btn pink full" data-go="pregame" data-id="${nc.id}">Play ${esc(nc.name)}</button>
   </div>
-  <div class="card featcard"><h3>Top rivals</h3><div class="featrow" id="featRow">${featCards()}</div></div>
+  <div class="card featcard"><div class="row"><h3 class="grow">The ladder</h3><span class="tag">${leagueDone(LADDER())}/${LADDER().ids.length}</span></div><div class="ladgrid" id="featRow">${LADDER().ids.map((id, i) => { const c = COACH[id], r = coachRec(id), lock = !r.unlocked; return `<button class="lr${lock ? ' locked' : ''}${r.w ? ' beat' : ''}${id === nc.id ? ' next' : ''}" data-fr="${id}" aria-label="${i + 1}. ${esc(c.name)}${lock ? ', locked' : ''}"><i class="rn">${c.boss ? 'BOSS' : i + 1}</i>${av(id, r.w ? 'mad' : 'idle', 'sm')}<b>${esc(shortName(c))}</b></button>`; }).join('')}</div></div>
   <div class="card">
     <div class="row"><div class="grow"><p class="small mute">${esc(S.nick || 'Rookie')}</p><h3 id="flatTitle">${esc(title())}</h3></div><b id="flatResp">${S.respect.toLocaleString()}</b></div>
     <div class="bar" style="margin-top:8px"><i id="flatBar" style="width:${pct}%"></i></div>
@@ -1111,9 +1116,9 @@ VIEWS.places = () => {
 VIEWS.coaches = () => {
   main.innerHTML = `<h1 style="margin:8px 0 4px">Rivals</h1>` +
   (S.champ ? `<div class="card champcard">${A.icon('trophy')}<b>You are the Champ.</b><span class="small mute">Every rival on the ladder has lost to you.</span></div>` : '') +
-  D.LEAGUES.map(l => `<h2 class="lghead" style="--lc:${l.color}">${esc(l.name)}<small>${leagueDone(l)}/5 beaten</small></h2>` + l.ids.map(id => { const c = COACH[id], i = D.COACHES.indexOf(c), r = coachRec(id); const lock = !r.unlocked;
+  D.LEAGUES.map(l => `<h2 class="lghead" style="--lc:${l.color}">${esc(l.name)}<small>${leagueDone(l)}/${l.ids.length} beaten</small></h2>` + l.ids.map(id => { const c = COACH[id], i = D.COACHES.indexOf(c), r = coachRec(id); const lock = !r.unlocked;
     return `<div class="card"><button class="coachcard ${lock?'locked':''}" data-c="${c.id}">${av(c.id, r.w ? 'mad' : 'idle')}
-      <div class="grow"><div class="row" style="gap:6px"><h3>${esc(c.name)}</h3>${c.boss ? `<span class="bosstag">Boss</span>` : ''}${lock ? A.icon('lock') : ''}${r.w ? '<span class="small" style="color:#7fbf3f">✓ Beaten</span>' : ''}</div>
+      <div class="grow"><div class="row" style="gap:6px"><h3>${c.rung ? c.rung + '. ' : ''}${esc(c.name)}</h3>${c.boss ? `<span class="bosstag">Final boss</span>` : ''}${lock ? A.icon('lock') : ''}${r.w ? '<span class="small" style="color:#7fbf3f">✓ Beaten</span>' : ''}</div>
       <p class="small mute">${esc(coachPlaceName(c.id))} · ${c.tutor ? 'Lessons ' + tutorSet(c.id).map(l => l.n).join(', ') : levelWord(c.elo) + ' level'}</p><p class="small"><b>Teaches:</b> ${esc(c.skill)}</p>
       <p class="small mute">${lock ? `Beat ${esc(COACH[leagueOf(c.id).ids.find(x => !coachRec(x).w)].name)} first` : `Record ${r.w}-${r.l}${r.d ? '-' + r.d : ''}`}</p></div></button></div>`; }).join('')).join('');
   $$('[data-c]').forEach(b => b.onclick = () => { const id = b.dataset.c;
@@ -1173,7 +1178,7 @@ function teachPlan(ch, user, c){
     const guard = legal.filter(m => m.from !== mineRisk.square && safe(m)).find(m => { const t = new Chess(ch.fen()); t.move(m); return !E.hanging(t, user).some(h => h.square === mineRisk.square); });
     if (guard) return { m: guard, text: `Your ${N[mineRisk.type]} on ${mineRisk.square} can be taken. Guard it: move your ${N[guard.piece]} to ${guard.to}.` };
   }
-  if (c && c.league !== 'beginner') return { m: null, text: '' };
+  if (c && c.tier !== 'beginner') return { m: null, text: '' };
   if (ply < 20){
     const h = (sq) => W ? sq : sq[0] + (9 - +sq[1]);
     const myPawn = (sq) => { const x = ch.get(sq); return x && x.type === 'p' && x.color === user; };
@@ -1198,7 +1203,7 @@ function coachGame(id, userColor, opt = {}){
   if (!opt.warmed && !opt.practice && dueBlunders().length && S.warmDay !== dayKey()) return warmupFirst(() => coachGame(id, userColor, Object.assign({}, opt, { warmed: true })));
   const c = COACH[id], PLAY = fairPlay(c);
   if (fairEase(c)) setTimeout(() => toast(`${shortName(c)} goes a bit easier this game, to keep it fair`), 900);
-  const G = { c, ch: new Chess(), user: userColor, teach: !!opt.practice || c.league === 'beginner' || c.league === 'rookie', recs: [], s1p: null, s1: null, busy: false, ready: false, over: false, pausing: null, explain: explainOn(c, opt.practice), clock: CLOCKS[c.league] ? CLOCKS[c.league].t : 0, rclock: CLOCKS[c.league] ? CLOCKS[c.league].t : 0, inc: CLOCKS[c.league] ? CLOCKS[c.league].inc : 0, tick: null, takebacks: 0 };
+  const G = { c, ch: new Chess(), user: userColor, teach: !!opt.practice || c.tier === 'beginner' || c.tier === 'rookie', recs: [], s1p: null, s1: null, busy: false, ready: false, over: false, pausing: null, explain: explainOn(c, opt.practice), clock: CLOCKS[c.tier] ? CLOCKS[c.tier].t : 0, rclock: CLOCKS[c.tier] ? CLOCKS[c.tier].t : 0, inc: CLOCKS[c.tier] ? CLOCKS[c.tier].inc : 0, tick: null, takebacks: 0 };
   main.innerHTML = `
     ${board3d() ? `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Leave game">${A.icon('back')}</button><h3 class="grow">${esc(c.name)}</h3><span class="load" id="engLoad"><span class="spin"></span> Waking your rival</span>${G.clock ? `<span class="clock rc" id="clkR" role="button" aria-label="Their clock">${fmtClk(G.rclock)}</span><span class="clock" id="clk" role="button" aria-label="Your clock">${fmtClk(G.clock)}</span>` : ''}</div>` : `<h3 class="srh">${esc(c.name)}</h3>`}
     <div class="coachbar" id="cbar" style="--nm:${esc(JSON.stringify(c.name))}">${av(id, 'idle')}<div class="bubble" id="bub">${esc(pick(c.intro))}</div></div>
@@ -1250,8 +1255,8 @@ function coachGame(id, userColor, opt = {}){
   // a rival game opens like a real match: both players, who has White, who moves first
   if (!board3d() && !self.CB_FASTLEAD){
     const me = { n: (S.nick || 'You').slice(0, 14), pic: meAv() }, them = { n: shortName(c), pic: av(id, 'idle') };
-    const lg = LEAGUE[c.league] ? LEAGUE[c.league].name : '';
-    faceoff(G.user === 'w' ? me : them, G.user === 'w' ? them : me, (lg ? lg + ' match. ' : '') + (G.user === 'w' ? 'You move first.' : shortName(c) + ' moves first.'));
+    const lg = c.rung ? `Rival ${c.rung} of ${D.COACHES.length}` : '';
+    faceoff(G.user === 'w' ? me : them, G.user === 'w' ? them : me, (lg ? lg + '. ' : '') + (G.user === 'w' ? 'You move first.' : shortName(c) + ' moves first.'));
   }
   cur.cleanup = () => { G.over = true; clearInterval(G.tick); ENG && ENG.stop(); };
   $('#backBtn').onclick = async () => { if (G.over || G.ch.history().length < 2 || await confirmSheet('Leave this game? It counts as a loss.', 'Leave', 'Stay')){ if (!G.over && G.ch.history().length >= 2) finish('l', 'You walked away.'); else route('coaches'); } };
@@ -1289,7 +1294,7 @@ function coachGame(id, userColor, opt = {}){
   function startClock(){
     if (!G.clock) return;
     clearInterval(G.tick);
-    $$('#clk, #clkR').forEach(el => el.onclick = () => { if (G.over) return; const was = G.pausing; G.pausing = G.pausing || 'help'; clockHelp(c.league, null); const w = setInterval(() => { if (!$('.ov #clkGo')){ clearInterval(w); if (G.pausing === 'help') G.pausing = was; } }, 300); });
+    $$('#clk, #clkR').forEach(el => el.onclick = () => { if (G.over) return; const was = G.pausing; G.pausing = G.pausing || 'help'; clockHelp(c.tier, null); const w = setInterval(() => { if (!$('.ov #clkGo')){ clearInterval(w); if (G.pausing === 'help') G.pausing = was; } }, 300); });
     let t0 = Date.now();
     G.tick = setInterval(() => {
       const now = Date.now(), dt = now - t0; t0 = now;
@@ -1556,7 +1561,7 @@ function coachGame(id, userColor, opt = {}){
       if (userColor === 'w') userTurn();
       else { G.busy = true; say('smug', pick(c.intro), ''); ENG.analyse(G.ch.fen(), { depth: Math.max(8, PLAY.depth), multipv: PLAY.K, movetime: 1200 }).then(coachMove); }
     };
-    if (G.clock && !S.clockSeen && !self.CB_FASTLEAD) clockHelp(c.league, go); else go();
+    if (G.clock && !S.clockSeen && !self.CB_FASTLEAD) clockHelp(c.tier, go); else go();
   });
 }
 function clsName(c){ return { best:'Best', great:'Great find', good:'Good', inacc:'Meh', mistake:'Mistake', blunder:'Blunder' }[c]; }
@@ -2375,7 +2380,7 @@ function tutorView(id){
   const tick = '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const row = (l) => { const r = sRec(l.id), now = l === nx; return `<button class="lstep${r.done ? ' done' : ''}${now ? ' now' : ''}" data-sl="${l.n}"><span class="schn">${r.done ? tick : l.n}</span><span class="grow schtx"><b>Lesson ${l.n}: ${esc(l.t)}</b><small>${r.done ? 'Done' : now ? (r.at ? `You're on step ${r.at + 1}` : 'Up next') : esc(l.sub)}</small></span></button>`; };
   const nxC = D.COACHES[D.COACHES.indexOf(c) + 1];
-  const note = c.boss ? `Win a real game against ${esc(nm)} to get into the Rookie League.` : `Finish these 3 lessons or win a game to open ${esc(shortName(nxC))}.`;
+  const note = c.boss ? `Win a real game against ${esc(nm)} to get into the Rookie League.` : `Finish these lessons or win a game to open ${esc(shortName(nxC))}.`;
   const learnBtn = nx ? `<button class="btn ${learnFirst ? 'pink' : 'ghost'} full" id="tvLearn">${started ? `Keep learning: lesson ${nx.n}` : 'Learn it first'}</button>` : '';
   const playBtn = `<button class="btn ${learnFirst && nx ? 'ghost' : 'pink'} full" id="tvPlay">${c.boss ? `Play ${esc(nm)} for real` : `Just play: a game with ${esc(nm)}`}</button>`;
   main.innerHTML = backHead(c.name, 'coaches') + `<div class="coachbar">${av(id, 'talk')}<div class="bubble"><b>${esc(pick(c.intro))}</b><span class="fact">${nx ? 'Learn first, or skip straight to a game. Your call.' : 'You finished my lessons. Now show me at the board.'}</span></div></div>
@@ -2561,7 +2566,7 @@ function cardsView(){
 /* puzzles */
 /* ---------------- puzzle of the day ---------------- */
 function dailyPick(){
-  const lg = leagueOf(nextCoach().id).id; const hard = !['beginner', 'rookie'].includes(lg);
+  const lg = nextCoach().tier; const hard = !['beginner', 'rookie'].includes(lg);
   const pool = hard ? D.DAILY.hard : D.DAILY.easy;
   return { P: pool[((dayNum() % pool.length) + pool.length) % pool.length], hard };
 }
@@ -2852,7 +2857,7 @@ function passSetup(){
   const card = (i) => `<div class="card pscard"><div class="row" style="gap:10px"><p class="pside">${i ? 'Black' : 'White<span>moves first</span>'}</p><input class="grow" id="psN${i}" maxlength="14" autocomplete="off" placeholder="Player ${i + 1}" value="${esc(PASS.p[i].n)}"></div>
     <div class="psavs" data-i="${i}">${AVS.map(k => `<button data-av="a${k}" aria-label="${A.PLAYERS[k].name}">${avArt('a' + k)}</button>`).join('')}</div></div>`;
   main.innerHTML = backHead('Pass and play', 'versus') + `${card(0)}${card(1)}` +
-    (has3 ? `<p class="pslbl">Where you play</p><div class="strip pscroll psplace" id="psPlace">${[place, ...order.filter(id => id !== place)].map(id => `<button class="plc" data-p="${id}" aria-pressed="${id === place}"><img alt="" src="places/${id}.jpg" loading="lazy"><span>${plTwo(id)}</span></button>`).join('')}</div>
+    (has3 ? `<p class="pslbl">Where you play</p><div class="strip pscroll psplace" id="psPlace">${[place, ...order.filter(id => id !== place)].map(id => `<button class="plc" data-p="${id}" aria-pressed="${id === place}"><img alt="" src="places/${id}.jpg?v=2" loading="lazy"><span>${plTwo(id)}</span></button>`).join('')}</div>
       <p class="pslbl">Board</p><div class="strip psbs" id="psBs">${styles3d().map(([k, l, d, a, b, f, pw, pb]) => `<button data-bs="${k}" aria-pressed="${(S.settings.board || 'pro') === k}"><img class="bsimg" src="boards/${k}.jpg" alt=""><b>${esc(l)}</b></button>`).join('')}</div>` : '') +
     `<button class="btn pink full psgo" id="psGo">Start the game</button>`;
   bindBack('versus');
@@ -3564,7 +3569,7 @@ VIEWS.board = () => {
       <div class="card"><h3>This week</h3><p class="small mute">Since ${niceDay(wk)}. Every week starts Monday at midnight.</p>${brk(L.wk, L.wkKey === wk ? L.wkStart : 0, S.weekRespect)}</div>
       <div class="row statrow"><div class="stat"><b>${S.wins}</b><span>Rival wins</span></div><div class="stat"><b>${S.bestStreak}</b><span>Best streak</span></div><div class="stat"><b>${S.fixed}</b><span>Blunders fixed</span></div></div>
       <div class="card"><h3>Accuracy, last ${accs.length} games</h3>${accs.length > 1 ? `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--pink)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><p class="small mute">Latest ${accs[accs.length-1]}%</p>` : '<p class="small mute">Play two games against rivals to see your trend.</p>'}</div>
-      <div class="card"><h3 class="cardh">${A.icon('trophy')}Trophy shelf</h3><div class="trophies" style="margin-top:12px">${D.COACHES.map(c => `<div class="${coachRec(c.id).w ? 'yes' : 'no'}" style="--lc:${LEAGUE[c.league].color}">${av(c.id, coachRec(c.id).w ? 'mad' : 'idle')}${esc(c.name)}<span class="tn">${coachRec(c.id).w ? '\u2713 Beaten' : esc(LEAGUE[c.league].short)}</span></div>`).join('')}</div></div>
+      <div class="card"><h3 class="cardh">${A.icon('trophy')}Trophy shelf</h3><div class="trophies" style="margin-top:12px">${D.COACHES.map(c => `<div class="${coachRec(c.id).w ? 'yes' : 'no'}" style="--lc:${LEAGUE[c.league].color}">${av(c.id, coachRec(c.id).w ? 'mad' : 'idle')}${esc(c.name)}<span class="tn">${coachRec(c.id).w ? '\u2713 Beaten' : 'Rival ' + c.rung}</span></div>`).join('')}</div></div>
       <div class="card"><h3>What your rivals remember</h3>${themes.length ? themes.map(([t,n]) => `<div class="quest"><span class="grow">${esc(E.THEME_NAMES[t] || t)}</span><b>${n}</b></div>`).join('') : '<p class="small mute">Nothing yet. Enjoy it while it lasts.</p>'}</div><div class="navpad"></div>`;
   } else {
     const n = rows.length, sub = week ? `Week of ${niceDay(wk)} · starts over Monday` : 'Every point you have ever earned';

@@ -30,26 +30,33 @@ function webglOK(){
 // sun: the photo's own sun (or brightest windows and lamps), cut out of the photo and given back as a real light,
 // so the shadows fall the way the light in the photo does. sunI is that light's measured strength.
 const PLACES = {
-  // painted places (made here, not photos)
-  centralpark: { name: "The Quiet Park", short: "Central Park", label: 'Central Park, New York', exposure: 1.0, sun: [.826, .225, -.516], sunC: 0xffe2b8, sunI: 2.6, table: 'stone', prop: 'coffee', fx: 'pollen', sound: 'centralpark' },
-  vegas:     { name: "Vegas Back Room", short: "Las Vegas", label: 'Desert outside Las Vegas', exposure: 1.5, sun: [-.78, .139, .61], sunC: 0xffb07a, sunI: .45, table: 'stone', prop: 'can', fx: 'dust', sound: 'desert' },
-  tokyo:     { name: "Neon Tokyo", short: "Tokyo Nights", label: 'Tokyo at night', exposure: 1.7, sun: [.321, .766, -.557], sunC: 0xffa8d8, sunI: .3, table: 'steel', prop: 'mug', fx: 'motes', sound: 'tokyo' },
-  aurora:    { name: "Aurora Lake", short: "Northern Lights", label: 'Northern lights by the lake', exposure: 2.4, sun: [-.433, .5, -.75], sunC: 0xa8ffd0, sunI: .14, table: 'walnut', prop: 'lantern', fx: 'sparkle', sound: 'arctic' },
-  park:      { name: "The Hustle Bench", short: "Park Bench", label: 'The park bench', exposure: 1.1, sun: [.894, .14, -.425], sunC: 0xffd9a8, sunI: 3.9, table: 'stone', prop: 'can', fx: 'pollen', sound: 'park' },
-  canal:     { name: "Canal Corner", short: "Canal Café", label: 'The canal café', exposure: .9, sun: [.834, .479, -.275], sunC: 0xfff2de, sunI: 1.4, table: 'marble', prop: 'coffee', fx: 'steam', sound: 'canal' },
-  promenade: { name: "Boardwalk Tables", short: "Seaside Tables", label: 'The big tables by the sea', exposure: 1.25, sun: [.586, .3, -.808], sunC: 0xffc896, sunI: .35, table: 'walnut', prop: 'crystal', fx: 'sparkle', sound: 'promenade' },
-  night:     { name: "Firefly Field", short: "Under the Stars", label: 'Under the stars', exposure: 2.8, sun: [-.613, .25, -.782], sunC: 0xffd7a0, sunI: .15, table: 'walnut', prop: 'lantern', fx: 'fireflies', sound: 'night' },
-  beach:     { name: "Sunrise Shore", short: "Beach at Sunrise", label: 'The beach at sunrise', exposure: 1.2, sun: [-.15, .25, .97], sunC: 0xffd2a8, sunI: .4, table: 'oak', prop: 'bottle', fx: 'sparkle', sound: 'beach' },
-  library:   { name: "The Reading Room", short: "Quiet Library", label: 'A quiet library', exposure: 1.0, sun: [0, .728, -.685], sunC: 0xffd6a0, sunI: .5, table: 'walnut', prop: 'mug', fx: 'motes', sound: 'library' },
-  mountain:  { name: "The Summit", short: "Mountain Top", label: 'Mountain top at dawn', exposure: .95, sun: [.883, .25, -.459], sunC: 0xffd6c8, sunI: .4, table: 'stone', prop: 'mug', fx: 'pollen', sound: 'mountain' },
+  // real 360 photos (Poly Haven, CC0), ordered from silent to busy
+  library:     { name: "The Reading Room", short: "Library", label: "A quiet library", exposure: 1.0, sun: [0.119, 0.245, 0.962], sunC: 0xffd6a0, sunI: 0.51, table: 'walnut', prop: 'mug', fx: 'motes', sound: 'study' },
+  aurora:      { name: "Still Water", short: "Mountain Lake", label: "A still lake in the hills", exposure: 1.0, sun: [0.163, 0.603, -0.781], sunC: 0xd4dbff, sunI: 0.6, table: 'walnut', prop: 'lantern', fx: 'sparkle', sound: 'lake' },
+  night:       { name: "Firefly Field", short: "Under the Stars", label: "A field under the stars", exposure: 1.0, sun: [0.971, 0.14, -0.193], sunC: 0xe9ffdc, sunI: 0.23, table: 'walnut', prop: 'lantern', fx: 'fireflies', sound: 'night' },
+  vault:       { name: "The Safe Room", short: "Bank Vault", label: "Inside a bank vault", exposure: 1.0, sun: [-0.164, 0.754, -0.636], sunC: 0xffeac6, sunI: 1.2, table: 'steel', prop: 'crystal', fx: 'motes', sound: 'vault' },
+  mountain:    { name: "First Light", short: "Hilltop at Dawn", label: "A hilltop at dawn", exposure: 1.0, sun: [0.582, 0.14, -0.801], sunC: 0xff9876, sunI: 0.64, table: 'stone', prop: 'mug', fx: 'pollen', sound: 'mountain' },
+  beach:       { name: "Sunrise Shore", short: "Beach at Sunrise", label: "The beach at sunrise", exposure: 1.0, sun: [-0, 0.14, -0.99], sunC: 0xff7a4d, sunI: 2.61, table: 'oak', prop: 'bottle', fx: 'sparkle', sound: 'beach' },
+  park:        { name: "The Hustle Bench", short: "Park Bench", label: "The park bench", exposure: 1.0, sun: [0.932, 0.326, 0.161], sunC: 0xfffed1, sunI: 4.0, table: 'stone', prop: 'can', fx: 'pollen', sound: 'park' },
+  centralpark: { name: "The Old Oak", short: "City Park", label: "Under an old tree in the park", exposure: 1.0, sun: [0.274, 0.744, -0.61], sunC: 0xf2e0ff, sunI: 3.02, table: 'stone', prop: 'coffee', fx: 'pollen', sound: 'centralpark' },
+  vegas:       { name: "The Long Road", short: "Open Desert", label: "Open desert at sunrise", exposure: 1.0, sun: [0.636, 0.14, -0.759], sunC: 0xff8052, sunI: 2.58, table: 'stone', prop: 'can', fx: 'dust', sound: 'desert' },
+  canal:       { name: "Canal Corner", short: "Venice Canal", label: "A canal in Venice", exposure: 1.0, sun: [0.896, 0.14, -0.421], sunC: 0xff624d, sunI: 2.52, table: 'marble', prop: 'coffee', fx: 'steam', sound: 'canal' },
+  promenade:   { name: "Sundowner Deck", short: "Deck at Sunset", label: "A deck at sunset", exposure: 1.0, sun: [-0.976, 0.14, 0.165], sunC: 0xfff9ea, sunI: 2.64, table: 'walnut', prop: 'crystal', fx: 'sparkle', sound: 'promenade' },
+  cafe:        { name: "The Corner Booth", short: "Coffee Shop", label: "A cozy coffee shop", exposure: 1.0, sun: [0.802, 0.582, 0.134], sunC: 0xf4f7ff, sunI: 0.54, table: 'oak', prop: 'coffee', fx: 'steam', sound: 'cafe' },
+  poolhall:    { name: "Eight Ball", short: "Pool Hall", label: "An old pool hall", exposure: 1.0, sun: [0.175, 0.14, -0.975], sunC: 0xf0fffe, sunI: 0.98, table: 'walnut', prop: 'bottle', fx: 'motes', sound: 'poolhall' },
+  stage:       { name: "Center Stage", short: "Theater Stage", label: "On a theater stage", exposure: 1.0, sun: [-0.014, 0.956, 0.292], sunC: 0xffc893, sunI: 0.74, table: 'walnut', prop: 'crystal', fx: 'motes', sound: 'stage' },
+  gym:         { name: "The Basement Ring", short: "Boxing Gym", label: "A basement boxing gym", exposure: 1.0, sun: [0.142, 0.742, -0.655], sunC: 0xddfaff, sunI: 1.2, table: 'steel', prop: 'bottle', fx: 'dust', sound: 'gym' },
+  station:     { name: "Last Train Out", short: "Train Station", label: "A big train station", exposure: 1.0, sun: [0.503, 0.311, 0.806], sunC: 0xfff4c9, sunI: 0.86, table: 'steel', prop: 'coffee', fx: 'motes', sound: 'station' },
+  market:      { name: "Market Hall", short: "Covered Market", label: "A covered market hall", exposure: 1.0, sun: [-0.001, 0.987, -0.16], sunC: 0xffc6b5, sunI: 0.78, table: 'oak', prop: 'coffee', fx: 'motes', sound: 'market' },
+  tokyo:       { name: "Neon Nights", short: "City at Night", label: "A big city at night", exposure: 1.0, sun: [0.081, 0.449, 0.89], sunC: 0xc9eeff, sunI: 0.3, table: 'steel', prop: 'mug', fx: 'motes', sound: 'tokyo' },
 };
 // how bright each place's light is, measured from its photo against the plain studio (up-facing light, sides counted a little).
 // The board and its frame reflect the studio at this strength: the same brightness the place gave them, with none of its colour
-const BOARD_ENV = { centralpark: .446, vegas: .144, tokyo: .282, aurora: .044, park: .809, canal: 1.375, promenade: 1.565, night: .32, beach: 1.792, mountain: 2.28, library: .6 };
-const PLACE_ORDER = ['centralpark', 'vegas', 'tokyo', 'aurora', 'park', 'canal', 'promenade', 'night', 'beach', 'mountain', 'library'];
-const COACH_PLACE = { bully: 'park', gertie: 'centralpark', prodigy: 'tokyo', ex: 'canal', sarge: 'vegas', madame: 'promenade',
-  jimmy: 'park', pete: 'park', sal: 'night', ike: 'beach', dave: 'tokyo', kai: 'tokyo', scratch: 'night', carl: 'centralpark', pip: 'centralpark', tony: 'canal', frost: 'mountain', vic: 'vegas', count: 'aurora', robo: 'vegas',
-  carla: 'park', mo: 'tokyo', fran: 'aurora', benny: 'centralpark', brick: 'night', sora: 'mountain', delphine: 'promenade', winters: 'park', blitz: 'beach', kingmaker: 'aurora' };
+const BOARD_ENV = { library: 1.71, aurora: 2.2, night: 0.39, vault: 2.2, mountain: 1.71, beach: 1.46, park: 1.48, centralpark: 2.2, vegas: 2.13, canal: 1.97, promenade: 0.577, cafe: 1.55, poolhall: 1.8, stage: 1.42, gym: 1.57, station: 2.12, market: 2.2, tokyo: 1.04 };
+const PLACE_ORDER = ['library', 'aurora', 'night', 'vault', 'mountain', 'beach', 'park', 'centralpark', 'vegas', 'canal', 'promenade', 'cafe', 'poolhall', 'stage', 'gym', 'station', 'market', 'tokyo'];
+const COACH_PLACE = { bully: 'park', gertie: 'cafe', prodigy: 'tokyo', ex: 'canal', sarge: 'gym', vault: 'vault', madame: 'promenade',
+  jimmy: 'park', pete: 'park', sal: 'night', ike: 'beach', dave: 'tokyo', kai: 'tokyo', scratch: 'night', carl: 'centralpark', pip: 'centralpark', tony: 'canal', frost: 'aurora', vic: 'vegas', count: 'aurora', robo: 'vegas',
+  carla: 'centralpark', mo: 'tokyo', fran: 'aurora', benny: 'centralpark', brick: 'night', sora: 'mountain', delphine: 'promenade', winters: 'library', blitz: 'beach', kingmaker: 'stage' };
 
 /* ---------------- noise and generated textures ---------------- */
 function hash(x, y, s){ let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
@@ -135,7 +142,7 @@ function applyStyle(id){
   const gen = st.model && MODEL[st.model] && MODEL[st.model].ready ? 'm-' + st.model : 'std';
   if (gen !== PGEN){ PGEN = gen; refreshPieces(); }
 }
-const ART = {}, ART_V = 1;
+const ART = {}, ART_V = 2;
 /* ---------------- sets made from a real 3D model (Poly Haven 'Chess Set', CC0) ----------------
    sets/<name>/set.bin holds one shape per piece type and the board, already in board units. */
 const MODEL = {};
@@ -566,7 +573,7 @@ const Sound = {
   start(kind, force){
     if (!force && kind === this.cur) return; this.cur = kind; if (!this.ctx) return;
     this.stop(); const g = this.master.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.linearRampToValueAtTime(this.on ? this.LEVEL : 0, t + 2.5);
-    this.jazz();
+    if (!['study', 'lake', 'night', 'vault', 'arctic', 'library', 'stage', 'gym'].includes(kind)) this.jazz();
     if (kind === 'park'){ this.bed('lowpass', 500, .5, .5, .07, .25); this.bed('bandpass', 1800, .4, .06, .11, .04); this.every(1.2, 5, () => this.bird()); this.every(8, 20, () => this.tone(180 + Math.random() * 60, 1.6, .03, 'sine', .8, .4)); }
     else if (kind === 'sunroom'){ this.bed('lowpass', 300, .5, .2); this.every(1, 1, () => this.tone(3200, .03, .03, 'sine')); this.every(4, 12, () => this.bird()); }
     else if (kind === 'rec'){ this.bed('bandpass', 450, .8, .5, .3, .2); this.bed('bandpass', 900, 1.5, .18, .5, .12); this.every(2, 7, () => this.tone(90, .25, .08, 'sine', .5)); this.every(5, 14, () => this.tone(1800 + Math.random() * 800, .12, .03, 'triangle', 1.5)); }
@@ -581,6 +588,15 @@ const Sound = {
     else if (kind === 'paris'){ this.bed('bandpass', 620, .6, .32, .18, .14); this.bed('lowpass', 200, .7, .2, .05, .08); this.every(2, 6, () => this.tone(2900 + Math.random() * 900, .09, .022, 'sine', 1, .004 + .02)); this.every(16, 36, () => this.tone(150, 2.2, .02, 'triangle', 1.25, .6)); this.every(9, 22, () => this.bird()); }
     else if (kind === 'tokyo'){ this.bed('highpass', 1900, .3, .1, .2, .04); this.bed('lowpass', 190, .7, .4, .04, .12); this.every(.6, 2.2, () => this.tone(1700 + Math.random() * 900, .05, .015, 'sine', .7)); this.every(16, 34, () => { this.tone(1046, .28, .02, 'sine'); setTimeout(() => this.ctx && this.tone(784, .4, .02, 'sine'), 320); }); }
     else if (kind === 'arctic'){ this.bed('bandpass', 300, .6, .42, .05, .35); this.bed('highpass', 3000, .3, .02, .07, .015); this.every(20, 42, () => this.tone(72, 1.6, .03, 'sine', .7, .3)); }
+    else if (kind === 'study'){ this.bed('lowpass', 120, .7, .12, .02, .03); this.every(.36, .36, () => this.tone(2400, .012, .004, 'triangle')); this.every(18, 40, () => this.bed && this.tone(900 + Math.random() * 300, .25, .004, 'sine', .7, .12)); }
+    else if (kind === 'lake'){ this.bed('lowpass', 260, .6, .22, .06, .12); this.every(4, 9, () => this.tone(320 + Math.random() * 120, .6, .012, 'sine', .8, .2)); this.every(25, 55, () => { this.tone(740, 1.4, .02, 'sine', 1.25, .4); setTimeout(() => this.ctx && this.tone(980, 1.6, .016, 'sine', .8, .3), 1500); }); }
+    else if (kind === 'vault'){ const c = this.ctx, o = c.createOscillator(), og = c.createGain(); o.frequency.value = 60; og.gain.value = .006; o.connect(og); og.connect(this.master); o.start(); this.nodes.push(o); this.bed('lowpass', 110, .7, .14, .02, .03); this.every(14, 30, () => { for (let i = 0; i < 4; i++) setTimeout(() => this.ctx && this.tone(2600, .015, .02, 'square', 1, .002), i * 170); }); }
+    else if (kind === 'cafe'){ this.bed('bandpass', 520, .7, .32, .15, .12); this.bed('bandpass', 1100, .9, .08, .3, .05); this.every(2, 6, () => this.tone(3100 + Math.random() * 1200, .07, .02, 'sine', 1, .004)); this.every(18, 40, () => this.bed && this.tone(160, 2.5, .015, 'sine', 1, .8)); }
+    else if (kind === 'poolhall'){ this.bed('bandpass', 480, .7, .3, .12, .12); this.every(4, 11, () => { this.tone(1900, .04, .05, 'triangle', 1, .002); if (Math.random() < .6) setTimeout(() => this.ctx && this.tone(1700, .04, .035, 'triangle', 1, .002), 120 + Math.random() * 200); }); this.every(10, 24, () => this.tone(300, .3, .015, 'sine', .6, .02)); }
+    else if (kind === 'stage'){ this.bed('lowpass', 160, .7, .18, .03, .05); this.every(16, 38, () => this.tone(230, .5, .01, 'sawtooth', .8, .15)); this.every(30, 70, () => { for (let i = 0; i < 10; i++) setTimeout(() => this.ctx && this.tone(2200 + Math.random() * 1400, .02, .01, 'triangle'), i * 60 + Math.random() * 40); }); }
+    else if (kind === 'gym'){ this.bed('lowpass', 200, .7, .3, .05, .1); this.every(1.2, 3.5, () => { this.tone(70, .18, .12, 'sine', .5, .005); if (Math.random() < .5) setTimeout(() => this.ctx && this.tone(80, .15, .09, 'sine', .5, .005), 220); }); this.every(9, 20, () => { for (let i = 0; i < 6; i++) setTimeout(() => this.ctx && this.tone(1200, .02, .02, 'triangle'), i * 260); }); this.every(30, 60, () => this.tone(1320, 1.6, .03, 'sine', 1, .002)); }
+    else if (kind === 'station'){ this.bed('bandpass', 400, .5, .42, .08, .15); this.bed('lowpass', 90, .8, .3, .03, .25); this.every(22, 50, () => { [659, 523, 587, 392].forEach((f, i) => setTimeout(() => this.ctx && this.tone(f, .9, .03, 'sine', 1, .02), i * 420)); }); this.every(5, 12, () => this.tone(1500 + Math.random() * 400, .05, .015, 'triangle')); }
+    else if (kind === 'market'){ this.bed('bandpass', 600, .6, .5, .2, .2); this.bed('bandpass', 1400, .9, .1, .35, .06); this.every(1.5, 4, () => this.tone(2800 + Math.random() * 1500, .06, .015, 'sine', 1, .003)); this.every(8, 18, () => this.tone(330 + Math.random() * 120, .5, .02, 'triangle', .85, .05)); this.every(3, 7, () => this.bird()); }
     else if (kind === 'library'){ this.bed('lowpass', 150, .7, .22, .03, .06); this.every(9, 22, () => { this.tone(330 + Math.random() * 40, .5, .006, 'sine', 1, .2); }); this.every(14, 30, () => this.tone(1900, .05, .006, 'triangle')); }
     else if (kind === 'night'){ this.bed('lowpass', 250, .5, .25, .05, .15); this.every(.35, .9, () => { const f = 4300 + Math.random() * 300; for (let i = 0; i < 3; i++) setTimeout(() => this.ctx && this.tone(f, .035, .03, 'sine'), i * 45); }); this.every(6, 15, () => this.tone(330, .5, .03, 'sine', .9, .1)); }
   },
@@ -622,6 +638,7 @@ const LOOK = {
   delphine: { skin: '#f5d6c6', shirt: '#6a0dad', hair: 'long', hc: '#e8d5a3', acc: [['earrings', '#ffffff'], ['pearls', '#ffffff']] },
   winters:  { skin: '#e6c3a8', shirt: '#5b4636', hair: 'fringe', hc: '#f0f0f0', acc: [['beard', '#f0f0f0'], ['glasses', '#3d2b1f']] },
   blitz:    { skin: '#b97a56', shirt: '#1d3557', hair: 'tricorn', hc: '#1d1b26', acc: [['eyepatch']] },
+  vault:    { skin: '#c9a184', shirt: '#2b3340', hair: 'slick', hc: '#3a3a40', acc: [['glasses', '#16141c']] },
   kingmaker:{ skin: '#8d5a3b', shirt: '#16141c', hair: 'side', hc: '#1d1b26', acc: [['cape', '#3a0ca3'], ['beard', '#1d1b26'], ['goldcrown']], big: 1.06 },
 };
 const RIVAL_S = 12;          // meters to board units (a square is about 7.4 cm here)
@@ -928,7 +945,7 @@ function world(){
 function loadEnv(id){
   if (W.envs[id]) return W.envs[id];
   W.envs[id] = (async () => {
-    const res = await fetch('places/' + id + '.png'); if (!res.ok) throw new Error('no photo');
+    const res = await fetch('places/' + id + '.png?v=2'); if (!res.ok) throw new Error('no photo');
     const blob = await res.blob();
     // the photo's brightness lives in its alpha channel, so it must reach the GPU untouched
     let img = null, flip = true;
@@ -970,7 +987,7 @@ function setPlace(id){
 }
 function loadBg(id){
   if (W.bgs[id]) return W.bgs[id];
-  W.bgs[id] = new Promise((ok, no) => new T.TextureLoader().load('places/bg/' + id + '.jpg', t => {
+  W.bgs[id] = new Promise((ok, no) => new T.TextureLoader().load('places/bg/' + id + '.jpg?v=2', t => {
     t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; t.wrapS = T.RepeatWrapping; ok(t);
   }, undefined, no));
   return W.bgs[id];

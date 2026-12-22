@@ -199,7 +199,7 @@ const NEW_RIVALS = [
     tag:'Extra cheese. Extra checkmate.', intro:[ "Sit down. Eat something. Then lose.", "Ay, you look hungry. Hungry for a beating?" ],
     blunder:[ "Ay! That's undercooked!", "You just dropped your slice on the floor." ],
     win:[ "That's a whole pie of pain, my friend.", "Fuhgeddaboudit. You're done." ], lose:[ "Ay! You got skills. Free slice.", "Okay, okay. You're family now." ] }),
-  rival({ id:'frost', grab:["Mine.", "A clean edge. Taken."], check:["Check.", "Check. Stay calm."], oops:["A rare slip on the ice. Well seen.", "Hm. You found the crack."], name:'The Ice Queen', place:'The frozen lake', elo:1650, skill:'Patience and slow squeezes', color:'#8ecae6', voice:'airy', rate:0.9,
+  rival({ id:'frost', grab:["Mine.", "A clean edge. Taken."], check:["Check.", "Check. Stay calm."], oops:["A rare slip on the ice. Well seen.", "Hm. You found the crack."], name:'The Ice Queen', place:'The frozen lake', elo:1800, skill:'Patience and slow squeezes', color:'#8ecae6', voice:'airy', rate:0.9,
     blurb:'Figure skating champ. Calm, cold, and never in a hurry.',
     tag:"I'll freeze your pieces in place.", intro:[ "Cold board. Colder player.", "Take your time. You will lose either way." ],
     blunder:[ "Thin ice. You just fell through.", "How cold of you. To yourself." ],
@@ -316,6 +316,11 @@ const NEW_RIVALS = [
     tag:'Darling, that opening? Tacky.', intro:[ "I prepared for you. Twenty moves deep. Darling.", "You'll find I've seen this position before. Many times." ],
     blunder:[ "Oh dear. That's not in any book.", "How very original. And very wrong." ],
     win:[ "Thank you for the lovely evening. You may go.", "Preparation, darling. It wins every time." ], lose:[ "Well. That was not in my notes.", "Bravo. I shall have to study harder." ] }),
+  rival({ id:'vault', grab:["Click. That one was unlocked.", "Thank you. I'll keep it safe."], check:["Check. Hear that click?", "Check. One more turn of the dial."], oops:["Hm. You found a lock I missed.", "Clever. I'll remember that one."], name:'The Locksmith', place:'The bank vault', elo:2100, skill:'Opening up any defense', color:'#3d4a5c', voice:'buttery', rate:0.9,
+    blurb:'Calm, polite and never in a hurry. Spent his life learning how every lock works. Now he opens up chess defenses the same way.',
+    tag:'Every defense has a combination.', intro:[ "Have a seat. Every position is a lock. Let's find yours.", "Relax. I never rush a lock, and I never rush a game." ],
+    blunder:[ "Click. You just told me the combination.", "That door was open the whole time." ],
+    win:[ "Opened. Come back when you've changed the code.", "Every lock opens for someone patient." ], lose:[ "Well. That's a lock I couldn't pick.", "You changed the combination on me. Respect." ] }),
   rival({ id:'winters', grab:["Fifty years, and they still leave pieces hanging.", "I'll take that, kid."], check:["Check, young one.", "Check. This table has seen it all."], oops:["Hm. Haven't seen that in years.", "Sharp. My old eyes missed it."], name:'Old Man Winters', place:'The park at dawn', elo:2500, skill:'Positional squeezes', color:'#5b6b7d', voice:'buttery', rate:0.85,
     blurb:'Has played at the same park table for 50 years. The legend says he has never lost there.',
     tag:'I was winning here before you were born.', intro:[ "Sit. Fifty years at this table. Make it interesting.", "I was beating hustlers here before your parents met." ],
@@ -328,19 +333,27 @@ const NEW_RIVALS = [
     win:[ "Walk the plank, matey!", "Another ship sunk. Full speed ahead!" ], lose:[ "Shiver me timbers. You outsailed me.", "Take the ship. You earned it, captain." ] }),
   rival({ id:'kingmaker', grab:["Taken.", "Every piece falls in time."], check:["Check.", "Check. You know how this ends."], oops:["You saw that. Few do.", "Good. Now show me more."], name:'The Kingmaker', place:'The top of the world', elo:2800, skill:'Everything. Nobody has seen him lose.', color:'#5c1420', voice:'airy', rate:0.85,
     blurb:'The final boss. Every champion had to sit across from him once. Most never came back.',
-    tag:'Every king bows to me eventually.', intro:[ "So. You climbed all six leagues. Sit down.", "Everyone who sits here thinks they are ready." ],
+    tag:'Every king bows to me eventually.', intro:[ "So. You climbed the whole ladder. Sit down.", "Everyone who sits here thinks they are ready." ],
     blunder:[ "That move just ended your story.", "I expected more from someone who made it this far." ],
     win:[ "Come back when you are a legend.", "The crown stays with me. For now." ], lose:[ "It has been a long time. Take the crown, Champ.", "The board has a new king. You." ] }),
 ];
 const LEAGUES = [
-  { id:'beginner', name:'Beginner League', short:'Beginner', color:'#5fd3c4', ids:['carla','mo','fran','benny','brick'] },
+  { id:'ladder', name:'The Ladder', short:'Ladder', color:'#ffd23f', ids:['carla','bully','gertie','prodigy','ex','sarge','frost','vault','winters','kingmaker'] },
+];
+/* the old leagues, kept only so rivals who left the ladder still know their level (they're hidden, not deleted) */
+const OLD_LEAGUES = [
+  { id:'beginner', ids:['carla','mo','fran','benny','brick'] },
   { id:'rookie', name:'Rookie League', short:'Rookie', color:'#7fbf3f', ids:['jimmy','pete','sal','ike','bully'] },
   { id:'street', name:'Street League', short:'Street', color:'#3fb6ff', ids:['dave','kai','gertie','scratch','prodigy'] },
   { id:'club', name:'Club League', short:'Club', color:'#b88cff', ids:['carl','pip','ex','tony','sarge'] },
   { id:'pro', name:'Pro League', short:'Pro', color:'#ffd23f', ids:['frost','vic','count','robo','madame'] },
   { id:'master', name:'Master Class', short:'Master', color:'#ff6b3d', ids:['sora','delphine','winters','blitz','kingmaker'] },
 ];
-{ const all = [...COACHES, ...NEW_RIVALS]; COACHES.length = 0; LEAGUES.forEach(l => l.ids.forEach((id, i) => { const c = all.find(x => x.id === id); c.league = l.id; c.rung = i + 1; c.boss = i === 4; COACHES.push(c); })); }
+// one ladder of ten, easiest first. tier is the level each rival plays at: it sets lessons, tips, explanations and the clock
+const TIER = { carla:'beginner', bully:'rookie', gertie:'street', prodigy:'street', ex:'club', sarge:'club', frost:'pro', vault:'pro', winters:'master', kingmaker:'master' };
+const ALL_COACHES = [...COACHES, ...NEW_RIVALS];
+{ OLD_LEAGUES.forEach(l => l.ids.forEach((id, i) => { const c = ALL_COACHES.find(x => x.id === id); if (c){ c.league = 'hidden'; c.tier = l.id; c.rung = 0; c.boss = false; } }));
+  COACHES.length = 0; LEAGUES.forEach(l => l.ids.forEach((id, i) => { const c = ALL_COACHES.find(x => x.id === id); c.league = l.id; c.tier = TIER[id]; c.rung = i + 1; c.boss = i === l.ids.length - 1; COACHES.push(c); })); }
 const RIVALS = Object.fromEntries(COACHES.map(c => [c.id, ({ bully:150, gertie:420, prodigy:800, ex:1250, sarge:1900, madame:3200 })[c.id] || Math.max(5, Math.round(c.elo * c.elo / 1400))]));
 
 const TITLES = [
@@ -519,7 +532,7 @@ const DAILY = {
 /* ---- The Beginner League uses the Chess school's own lessons: each tutor hands you three of them, in order.
    Learn and Play share the progress, so a lesson done in one place is done in both. ---- */
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const TUTOR_LESSONS = { carla:['s1', 's2', 's3'], mo:['s4', 's5', 's6'], fran:['s7', 's8', 's9'], benny:['s10', 's11', 's12'], brick:['s13', 's14', 's15'] };
+const TUTOR_LESSONS = { carla:['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12', 's13', 's14', 's15'] };
 COACHES.forEach(c => { if (TUTOR_LESSONS[c.id]) c.tutor = TUTOR_LESSONS[c.id]; });
 
 /* lesson demos: a step that explains something also acts it out. demo is a list of frames played in a loop:
@@ -815,5 +828,5 @@ const SCHOOL = [
 
 SCHOOL.forEach((l, i) => { l.n = i + 1; l.coach = l.coach || 'bully'; });
 
-self.CB_DATA = { playAt, TUTOR_LESSONS, SCHOOL, COACHES, LEAGUES, FACTS, RIVALS, TITLES, BOOK, TRAPS, MATE1, TACTICS, LESSONS, OPENINGS, ENDGAMES, TAUNTS, DAILY };
+self.CB_DATA = { playAt, TUTOR_LESSONS, SCHOOL, COACHES, ALL_COACHES, LEAGUES, FACTS, RIVALS, TITLES, BOOK, TRAPS, MATE1, TACTICS, LESSONS, OPENINGS, ENDGAMES, TAUNTS, DAILY };
 })();

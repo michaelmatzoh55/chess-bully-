@@ -149,12 +149,13 @@ Object.assign(FACES, {
   delphine: face({ skin:'#f5d6c6', shirt:'#6a0dad', hair:'long', hc:'#e8d5a3', acc:[['earrings','#ffffff'],['pearls','#ffffff']], mood:'smug' }),
   winters: face({ skin:'#e6c3a8', shirt:'#16141c', hair:'swept', hc:'#cfd2d8', acc:[['blazer','#3a3d45'],['trimbeard','#d7d9de'],['lines']], mood:'smug' }),
   blitz: face({ skin:'#b97a56', shirt:'#1d3557', hair:'tricorn', hc:'#1d1b26', acc:[['stubble'],['eyepatch']], mood:'smug' }),
+  vault: face({ skin:'#c9a184', shirt:'#2b3340', hair:'slick', hc:'#3a3a40', acc:[['suit','#2f3846'],['specs','#16141c'],['stubble']], mood:'smug' }),
   kingmaker: face({ skin:'#d8a58a', shirt:'#0d0c10', hair:'bald', hc:'#b98a72', acc:[['suit','#1b1a20'],['shine'],['scowl'],['kpin','#ffd23f']], mood:'mad' }),
 });
 /* Portraits that are pictures, not drawings. */
 const PHOTOS = { winters:'rivals/winters.jpg' };
 function avatar(id, mood='idle', bg){
-  const c = (self.CB_DATA.COACHES.find(x=>x.id===id)||{}).color || bg || '#888';
+  const c = ((self.CB_DATA.ALL_COACHES || self.CB_DATA.COACHES).find(x=>x.id===id)||{}).color || bg || '#888';
   const inner = PHOTOS[id] ? `<image href="${PHOTOS[id]}" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>` : `<circle cx="78" cy="20" r="26" fill="#fff" opacity=".12"/>${FACES[id](mood)}`;
   return `<svg viewBox="0 0 100 100" class="av" aria-hidden="true"><defs><clipPath id="cl-${id}-${mood}"><circle cx="50" cy="50" r="49"/></clipPath></defs><g clip-path="url(#cl-${id}-${mood})"><rect width="100" height="100" fill="${c}"/>${inner}</g></svg>`;
 }

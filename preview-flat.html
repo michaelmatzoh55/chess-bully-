@@ -1354,6 +1354,14 @@ html.set-classicm .plate .clock.on{background:linear-gradient(#ffffff,#d8d6d0);c
 html.set-classicm .plate .clock.low{background:#d9363e;color:#fff;box-shadow:0 0 0 2px #ff8a8a}
 html.set-classicm .plate .clock.low:not(.on){background:#5a1a1e;color:#ffb3b3}
 html.set-classicm .clock:not(.low){background:#141416;color:#f2efe6}
+.intro #lvlStrip.grid5.ladder10{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:12px}
+.intro #lvlStrip.ladder10 .cc .rn{display:block;left:4px;right:auto;top:3px;transform:none;font:800 10px/1 Rubik,sans-serif;font-style:normal;padding:2px 5px;border-radius:99px;background:rgba(255,255,255,.16);color:#fff3d6;opacity:1;box-shadow:none}
+.intro #lvlStrip.ladder10 .cc.boss .rn{left:50%;top:-9px;transform:translateX(-50%);background:#ffd23f;color:#2b1600;box-shadow:0 0 0 2px rgba(20,17,27,.85)}
+.ladgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
+.lr{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 2px 6px;border-radius:14px;background:var(--card2);border:1px solid var(--line);color:var(--ink)}
+.lr .avw{width:42px;height:42px}.lr b{font-size:11.5px;line-height:1.15;font-weight:800;text-align:center}
+.lr .rn{position:absolute;top:3px;left:4px;font:800 10px/1 Rubik,sans-serif;font-style:normal;color:var(--mute)}
+.lr.next{border:2px solid var(--pink)}.lr.beat .rn{color:var(--good)}.lr.locked .avw{filter:grayscale(.85) brightness(.85)}
 </style>
 </head>
 <body class="intro">
