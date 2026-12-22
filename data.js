@@ -348,24 +348,39 @@ const NEW_RIVALS = [
     blunder:[ "That move just ended your story.", "I expected more from someone who made it this far." ],
     win:[ "Come back when you are a legend.", "The crown stays with me. For now." ], lose:[ "It has been a long time. Take the crown, Champ.", "The board has a new king. You." ] }),
 ];
+/* Six levels, Beginner to Master, and the same ten rivals in each, easiest first.
+   A rival plays at the strength of the level you're in, so Pops in Master is far stronger than Pops in Beginner. */
+const LADDER_IDS = ['pops','bully','gertie','prodigy','closer','sarge','frost','vault','winters','kingmaker'];
 const LEAGUES = [
-  { id:'ladder', name:'The Ladder', short:'Ladder', color:'#ffd23f', ids:['pops','bully','gertie','prodigy','closer','sarge','frost','vault','winters','kingmaker'] },
+  { id:'beginner', name:'Beginner League', short:'Beginner', color:'#5fd3c4', ids:LADDER_IDS.slice() },
+  { id:'rookie', name:'Rookie League', short:'Rookie', color:'#7fbf3f', ids:LADDER_IDS.slice() },
+  { id:'street', name:'Street League', short:'Street', color:'#3fb6ff', ids:LADDER_IDS.slice() },
+  { id:'club', name:'Club League', short:'Club', color:'#b88cff', ids:LADDER_IDS.slice() },
+  { id:'pro', name:'Pro League', short:'Pro', color:'#ffd23f', ids:LADDER_IDS.slice() },
+  { id:'master', name:'Master Class', short:'Master', color:'#ff6b3d', ids:LADDER_IDS.slice() },
 ];
-/* the old leagues, kept only so rivals who left the ladder still know their level (they're hidden, not deleted) */
-const OLD_LEAGUES = [
+// strength of rival 1 and rival 10 in each level; the eight between step up evenly
+const LEAGUE_ELO = { beginner:[20, 560], rookie:[400, 1000], street:[800, 1400], club:[1200, 1800], pro:[1600, 2250], master:[2050, 2850] };
+/* the old leagues of five, kept so rivals who left keep their level (hidden, not deleted) and old progress can carry over */
+const OLD6 = [
   { id:'beginner', ids:['carla','mo','fran','benny','brick'] },
-  { id:'club', ids:['ex'] },
-  { id:'rookie', name:'Rookie League', short:'Rookie', color:'#7fbf3f', ids:['jimmy','pete','sal','ike','bully'] },
-  { id:'street', name:'Street League', short:'Street', color:'#3fb6ff', ids:['dave','kai','gertie','scratch','prodigy'] },
-  { id:'club', name:'Club League', short:'Club', color:'#b88cff', ids:['carl','pip','ex','tony','sarge'] },
-  { id:'pro', name:'Pro League', short:'Pro', color:'#ffd23f', ids:['frost','vic','count','robo','madame'] },
-  { id:'master', name:'Master Class', short:'Master', color:'#ff6b3d', ids:['sora','delphine','winters','blitz','kingmaker'] },
+  { id:'rookie', ids:['jimmy','pete','sal','ike','bully'] },
+  { id:'street', ids:['dave','kai','gertie','scratch','prodigy'] },
+  { id:'club', ids:['carl','pip','ex','tony','sarge'] },
+  { id:'pro', ids:['frost','vic','count','robo','madame'] },
+  { id:'master', ids:['sora','delphine','winters','blitz','kingmaker'] },
 ];
-// one ladder of ten, easiest first. tier is the level each rival plays at: it sets lessons, tips, explanations and the clock
-const TIER = { pops:'beginner', closer:'club', bully:'rookie', gertie:'street', prodigy:'street', ex:'club', sarge:'club', frost:'pro', vault:'pro', winters:'master', kingmaker:'master' };
 const ALL_COACHES = [...COACHES, ...NEW_RIVALS];
-{ OLD_LEAGUES.forEach(l => l.ids.forEach((id, i) => { const c = ALL_COACHES.find(x => x.id === id); if (c){ c.league = 'hidden'; c.tier = l.id; c.rung = 0; c.boss = false; } }));
-  COACHES.length = 0; LEAGUES.forEach(l => l.ids.forEach((id, i) => { const c = ALL_COACHES.find(x => x.id === id); c.league = l.id; c.tier = TIER[id]; c.rung = i + 1; c.boss = i === l.ids.length - 1; COACHES.push(c); })); }
+{ OLD6.forEach(l => l.ids.forEach(id => { const c = ALL_COACHES.find(x => x.id === id); if (c){ c.league = 'hidden'; c.tier = l.id; c.rung = 0; c.boss = false; } }));
+  COACHES.length = 0; LADDER_IDS.forEach(id => COACHES.push(ALL_COACHES.find(x => x.id === id))); }
+// set the ten rivals to one level's strength: elo, engine settings, points, clock and lessons all follow it
+function applyLeague(lg){
+  const [lo, hi] = LEAGUE_ELO[lg] || LEAGUE_ELO.beginner;
+  LADDER_IDS.forEach((id, i) => { const c = COACHES[i];
+    c.elo = Math.round(lo + (hi - lo) * i / 9); c.play = playAt(c.elo); c.reward = Math.round(20 + c.elo / 14);
+    c.league = lg; c.tier = lg; c.rung = i + 1; c.boss = i === LADDER_IDS.length - 1;
+    c.tutor = lg === 'beginner' && TUTOR_LESSONS[id] ? TUTOR_LESSONS[id] : undefined; });
+}
 const RIVALS = Object.fromEntries(COACHES.map(c => [c.id, ({ bully:150, gertie:420, prodigy:800, ex:1250, sarge:1900, madame:3200 })[c.id] || Math.max(5, Math.round(c.elo * c.elo / 1400))]));
 
 const TITLES = [
@@ -545,7 +560,7 @@ const DAILY = {
    Learn and Play share the progress, so a lesson done in one place is done in both. ---- */
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const TUTOR_LESSONS = { pops:['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12', 's13', 's14', 's15'] };
-COACHES.forEach(c => { if (TUTOR_LESSONS[c.id]) c.tutor = TUTOR_LESSONS[c.id]; });
+applyLeague('beginner');
 
 /* lesson demos: a step that explains something also acts it out. demo is a list of frames played in a loop:
    m moves pieces ('c1-f4', 'e1-g1 h1-f1', 'xd5' takes a piece off, 'b8=q' turns it into a queen), mk lights squares,
@@ -840,5 +855,5 @@ const SCHOOL = [
 
 SCHOOL.forEach((l, i) => { l.n = i + 1; l.coach = l.coach || 'bully'; });
 
-self.CB_DATA = { playAt, TUTOR_LESSONS, SCHOOL, COACHES, ALL_COACHES, LEAGUES, FACTS, RIVALS, TITLES, BOOK, TRAPS, MATE1, TACTICS, LESSONS, OPENINGS, ENDGAMES, TAUNTS, DAILY };
+self.CB_DATA = { playAt, TUTOR_LESSONS, SCHOOL, COACHES, ALL_COACHES, LEAGUES, LEAGUE_ELO, OLD6, applyLeague, FACTS, RIVALS, TITLES, BOOK, TRAPS, MATE1, TACTICS, LESSONS, OPENINGS, ENDGAMES, TAUNTS, DAILY };
 })();

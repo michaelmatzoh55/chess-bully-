@@ -51,38 +51,48 @@ const lvOf = (x) => { const n = Number(x); return isFinite(n) && n >= 100 && n <
 // after two losses in a row a rival plays a notch softer (three notches at most) until you win or draw
 const fairEase = (c) => { const ls = coachRec(c.id).ls || 0; return ls >= 2 ? Math.min(3, ls - 1) : 0; };
 function fairPlay(c){ const e = fairEase(c); return e && D.playAt ? Object.assign({}, c.play, D.playAt(Math.max(0, c.elo - 150 * e))) : c.play; }
-function coachRec(id){ return S.coaches[id] || (S.coaches[id] = { w:0, l:0, d:0, unlocked: id === D.COACHES[0].id || isLeagueFirst(id) }); }
+const ON_LADDER = new Set(D.LEAGUES[0].ids);
+let CUR_LG = 'beginner';
+const recKey = (id, lg) => ON_LADDER.has(id) ? (lg || CUR_LG) + ':' + id : id;
+function coachRec(id, lg){ const k = recKey(id, lg); return S.coaches[k] || (S.coaches[k] = { w:0, l:0, d:0, unlocked: id === D.COACHES[0].id }); }
+/* switch the ten rivals to another level's strength */
+function setLeague(lg){ if (!LEAGUE[lg]) lg = 'beginner'; CUR_LG = lg; D.applyLeague(lg); S.lg = lg; }
 /* The ladder: six leagues of five. Anyone you could already play keeps everyone below them open too. */
 const LEAGUE = Object.fromEntries(D.LEAGUES.map(l => [l.id, l]));
 const leagueOf = (id) => LEAGUE[(D.COACHES.find(c => c.id === id) || D.COACHES[0]).league];
-const LADDER = () => D.LEAGUES[0];
-const leagueDone = (l) => l.ids.filter(id => coachRec(id).w).length;
+const LADDER = () => LEAGUE[CUR_LG];
+const leagueDone = (l) => l.ids.filter(id => coachRec(id, l.id).w).length;
 const leagueOpen = (l) => true;
 /* rivals in a league are played in order: each one opens when you beat the one before, and every league's first
    rival is always open. Anyone you beat in order stays open for a rematch */
-function inOrder(){ D.LEAGUES.forEach(l => { let open = true; l.ids.forEach((id, k) => { const r = coachRec(id);
+function inOrder(){ D.LEAGUES.forEach(l => { let open = true; l.ids.forEach((id, k) => { const r = coachRec(id, l.id);
   // a win from before this rule, past someone you haven't beaten yet, doesn't count: that rival waits their turn again
   if (!open && r.w){ r.w = 0; r.promoted = false; }
   r.unlocked = open; if (!r.w) open = false; }); }); }
-/* Dec 22: the six leagues became one ladder of ten. Anyone who had beaten a rival keeps every rung up to that level. */
-{ if (!S.ladder10){ let top = -1; for (const c of (D.ALL_COACHES || [])){ const r = S.coaches && S.coaches[c.id]; if (r && r.w && c.elo > top) top = c.elo; }
-    if (top >= 0) D.COACHES.forEach(c => { if (c.elo <= top){ const r = coachRec(c.id); r.w = Math.max(1, r.w || 0); } });
-    S.ladder10 = 1; if (S.ladderStart) S.ladderStart = 'ladder'; } }
-{ inOrder(); try { save(); } catch(e){} S.champ = !!coachRec(D.COACHES[D.COACHES.length - 1].id).w; }
+/* Dec 22: every level now has the same ten rivals. Old progress carries over: each old rival beaten in a level
+   opens two of the new ten there, and a beaten boss opens the whole level. */
+{ if (!S.lv6){ S.coaches = S.coaches || {};
+    D.OLD6.forEach(l => { const k = l.ids.filter(id => S.coaches[id] && S.coaches[id].w).length; if (!k) return;
+      const n = k >= l.ids.length ? D.LEAGUES[0].ids.length : Math.min(D.LEAGUES[0].ids.length, 2 * k);
+      D.LEAGUES[0].ids.slice(0, n).forEach(id => { const r = coachRec(id, l.id); r.w = Math.max(1, r.w || 0); });
+      if (k >= l.ids.length) coachRec(D.LEAGUES[0].ids[D.LEAGUES[0].ids.length - 1], l.id).promoted = true; });
+    if (!LEAGUE[S.ladderStart]) S.ladderStart = S.ladderStart ? (D.LEAGUES.find(l => leagueDone(l) < l.ids.length) || D.LEAGUES[0]).id : S.ladderStart;
+    if (!LEAGUE[S.lg]) S.lg = S.ladderStart && LEAGUE[S.ladderStart] ? (D.LEAGUES.slice(D.LEAGUES.indexOf(LEAGUE[S.ladderStart])).find(l => leagueDone(l) < l.ids.length) || LEAGUE[S.ladderStart]).id : 'beginner';
+    S.lv6 = 1; } }
+setLeague(S.lg);
+{ inOrder(); try { save(); } catch(e){} S.champ = S.champ || !!coachRec(D.COACHES[D.COACHES.length - 1].id, 'master').w; }
 /* Any league is open any time. Inside a league you climb: rivals 1 to 5 in order, then the boss sends you up. */
-function startAt(at){
-  inOrder();
-  S.ladderStart = D.COACHES[at].league; save();
-  return D.COACHES[at].id;
-}
-function startLadder(level){ return startAt({ new:0, moves:1, casual:2, club:4, pro:6, master:8 }[level] || 0); }
+function startLeague(lg){ setLeague(lg); inOrder(); S.ladderStart = S.ladderStart || lg; save(); return nextCoach().id; }
+function startLadder(level){ return startLeague({ new:'beginner', moves:'rookie', casual:'street', club:'club', pro:'pro', master:'master' }[level] || 'beginner'); }
 /* Beating a rung: open the next one, promote you after a boss, crown you after The Kingmaker. Returns bonus respect. */
 function rungBeaten(id){
-  const c = COACH[id], i = D.COACHES.indexOf(c), nx = D.COACHES[i + 1]; let earn = 0;
-  // every league's first rival is always open, so a boss win celebrates the first time only
-  if (nx && c.boss){ const r = coachRec(id); if (!r.promoted){ r.promoted = true; coachRec(nx.id).unlocked = true; INTRO_LG.id = nx.league; earn += 100; setTimeout(() => { toast(`Promoted! Welcome to the ${LEAGUE[nx.league].name}`); confetti(); }, 2400); } }
-  else if (nx){ const was = coachRec(nx.id).unlocked; inOrder(); if (!was && coachRec(nx.id).unlocked) setTimeout(() => toast(`Next up: ${nx.name}`), 2400); }
-  if (!nx && !S.champ){ S.champ = true; earn += 500; setTimeout(() => { toast('You beat the whole ladder. You are the CHAMP.'); confetti(); setTimeout(confetti, 700); }, 2400); }
+  const l = LEAGUE[CUR_LG], i = l.ids.indexOf(id), nx = l.ids[i + 1]; let earn = 0;
+  if (i < 0) return 0;
+  if (nx){ const was = coachRec(nx).unlocked; inOrder(); if (!was && coachRec(nx).unlocked) setTimeout(() => toast(`Next up: ${COACH[nx].name}`), 2400); return earn; }
+  const r = coachRec(id), up = D.LEAGUES[D.LEAGUES.indexOf(l) + 1];
+  if (!r.promoted){ r.promoted = true; earn += 100;
+    if (up){ setLeague(up.id); INTRO_LG.id = up.id; inOrder(); save(); setTimeout(() => { toast(`Promoted! Welcome to the ${up.name}`); confetti(); }, 2400); } }
+  if (!up && !S.champ){ S.champ = true; earn += 500; setTimeout(() => { toast('You beat all ten in the Master Class. You are the CHAMP.'); confetti(); setTimeout(confetti, 700); }, 2400); }
   return earn;
 }
 function title(r=S.respect){ let t = D.TITLES[0]; for (const x of D.TITLES) if (r >= x[0]) t = x; return t[1]; }
@@ -903,24 +913,26 @@ const shortName = (c) => SHORTNAME[c.id] || c.name.split(' ').pop();
 function streakNum(n){ n = Math.max(0, Math.floor(n || 0)); return n < 10000 ? String(n) : compactNum(n); }
 const streakLen = (n) => Math.min(4, streakNum(n).length);
 function compactNum(n){ n = Math.max(0, Math.floor(n || 0)); const f = (v, u) => (v < 10 ? (Math.floor(v * 10) / 10).toFixed(1).replace(/\.0$/, '') : Math.floor(v)) + u; return n < 1000 ? String(n) : n < 1e6 ? f(n / 1e3, 'K') : n < 1e9 ? f(n / 1e6, 'M') : f(n / 1e9, 'B'); };
-const LEVELS = [['new','Never played','Lessons first, then games'],['moves','Know the moves','Start at rival 2'],['casual','Play sometimes','Start at rival 3'],['club','Pretty good','Start at rival 5'],['pro','Really good','Start at rival 7'],['master','Tournament player','Start at rival 9']];
+const LEVELS = [['new','Never played','Lessons first, then games'],['moves','Know the moves','Rookie League'],['casual','Play sometimes','Street League'],['club','Pretty good','Club League'],['pro','Really good','Pro League'],['master','Tournament player','Master Class']];
 const LEAGUE_SUB = ['Never played', 'Know the moves', 'Play sometimes', 'Win most games', 'Really good', 'Play tournaments'];
 const INTRO_LG = { id: null };
 const levelWord = (elo) => elo < 600 ? 'Beginner' : elo < 900 ? 'Easy' : elo < 1150 ? 'Medium' : elo < 1400 ? 'Tough' : elo < 1800 ? 'Hard' : 'Master';
 VIEWS.home = () => {
   if (!use3d()) return homeFlat();
   const isNew = !S.nick && !S.level;
+  if (INTRO_LG.id && LEAGUE[INTRO_LG.id] && INTRO_LG.id !== CUR_LG) setLeague(INTRO_LG.id);
   let coach = INTRO.coach && COACH[INTRO.coach] && coachRec(INTRO.coach).unlocked ? INTRO.coach : nextCoach().id;
   let level = '';
   const P = CB_3D.PLACES, order = CB_3D.PLACE_ORDER;
   const place = () => effectivePlace(coach);
   document.body.classList.add('intro');
-  let lg = INTRO_LG.id && LEAGUE[INTRO_LG.id] && leagueOpen(LEAGUE[INTRO_LG.id]) ? LEAGUE[INTRO_LG.id] : leagueOf(coach);
+  if (INTRO_LG.id && LEAGUE[INTRO_LG.id] && INTRO_LG.id !== CUR_LG) setLeague(INTRO_LG.id);
+  let lg = LEAGUE[CUR_LG];
   const rungCards = (l) => l.ids.map((id, i) => { const c = COACH[id], r = coachRec(id), lock = !r.unlocked;
-    return `<button class="cc rung${lock ? ' locked' : ''}${c.boss ? ' boss' : ''}${r.w ? ' beat' : ''}" data-c="${id}" aria-pressed="${id === coach}"><i class="rn">${c.boss ? i + 1 + ' · BOSS' : i + 1}</i>${r.w ? `<i class="ok">✓</i>` : ''}${av(id, r.w ? 'mad' : 'idle', 'sm')}<b title="${esc(c.name)}">${esc(shortName(c))}</b>${lock ? `<span class="lv">${A.icon('lock')} Locked</span>` : c.tutor ? '' : `<span class="lv" title="Rating ${c.elo}">${esc(levelWord(c.elo))}</span>`}</button>`; }).join('');
+    return `<button class="cc rung${lock ? ' locked' : ''}${c.boss ? ' boss' : ''}${r.w ? ' beat' : ''}" data-c="${id}" aria-pressed="${id === coach}"><i class="rn">${c.boss ? 'BOSS' : i + 1}</i>${r.w ? `<i class="ok">✓</i>` : ''}${av(id, r.w ? 'mad' : 'idle', 'sm')}<b title="${esc(c.name)}">${esc(shortName(c))}</b>${lock ? `<span class="lv">${A.icon('lock')} Locked</span>` : c.tutor ? '' : `<span class="lv" title="Rating ${c.elo}">${esc(levelWord(c.elo))}</span>`}</button>`; }).join('');
   // each league says who it's for until you've beaten someone there, then how far you've got
   const lgTabs = () => D.LEAGUES.map((l, i) => { const open = leagueOpen(l), n = leagueDone(l);
-    return `<button data-lg="${l.id}" class="${open ? '' : 'locked'}${n === 5 ? ' done' : ''}" aria-pressed="${l.id === lg.id}" style="--lc:${l.color}"><b>${esc(l.short)}</b><small>${!open ? A.icon('lock') : n === 5 ? 'All 5 beaten' : n ? n + ' of 5 beaten' : esc(LEAGUE_SUB[i])}</small></button>`; }).join('');
+    return `<button data-lg="${l.id}" class="${open ? '' : 'locked'}${n === l.ids.length ? ' done' : ''}" aria-pressed="${l.id === lg.id}" style="--lc:${l.color}"><b>${esc(l.short)}</b><small>${!open ? A.icon('lock') : n === l.ids.length ? 'All beaten' : n ? n + ' of ' + l.ids.length + ' beaten' : esc(LEAGUE_SUB[i])}</small></button>`; }).join('');
   const needsStart = !isNew && !S.ladderStart && D.LEAGUES.length > 1; let startPick = null;
   const startCards = D.LEAGUES.map((l, i) => `<button class="cc lvl lgpick" data-start="${l.id}" aria-pressed="false" style="--lc:${l.color}"><b>${esc(l.short)}</b><span class="lv">${esc(LEAGUE_SUB[i])}</span></button>`).join('');
   const levelCards = LEVELS.map(([k, t, sub]) => `<button class="cc lvl" data-l="${k}" aria-pressed="false"><b>${esc(t)}</b><span class="lv">${esc(sub)}</span></button>`).join('');
@@ -959,7 +971,7 @@ VIEWS.home = () => {
     backdrop(place());
   };
   const bindRungs = () => $$('#lvlStrip .cc').forEach(b => b.onclick = () => {
-    if (needsStart){ startPick = b.dataset.start; coach = LEAGUE[startPick].ids[0]; SND.tap && SND.tap(); paint(); return; }
+    if (needsStart){ startPick = b.dataset.start; setLeague(startPick); coach = LEAGUE[startPick].ids[0]; SND.tap && SND.tap(); paint(); return; }
     if (isNew){ level = b.dataset.l; SND.tap && SND.tap(); paint(); return; }
     const id = b.dataset.c; if (!coachRec(id).unlocked){ const i = D.COACHES.findIndex(c => c.id === id); const l = leagueOf(id), wait = l.ids.find(x => !coachRec(x).w); tip(b, `Beat ${COACH[wait].name} first. Rivals go in order.`); return; }
     coach = INTRO.coach = id; paint();
@@ -968,10 +980,9 @@ VIEWS.home = () => {
   $$('#lgSeg [data-lg]').forEach(b => b.onclick = () => {
     const l = LEAGUE[b.dataset.lg];
     if (!leagueOpen(l)){ const prev = D.LEAGUES[D.LEAGUES.indexOf(l) - 1]; tip(b, `Beat ${COACH[prev.ids[4]].name}, the ${prev.short} boss, to move up`); return; }
-    lg = l; INTRO_LG.id = l.id; SND.tap && SND.tap();
+    lg = l; INTRO_LG.id = l.id; setLeague(l.id); save(); SND.tap && SND.tap();
     $$('#lgSeg [data-lg]').forEach(x => x.setAttribute('aria-pressed', x === b));
     $('#lvlStrip').innerHTML = rungCards(l); bindRungs();
-    { const n = $('#clkNote'); if (n){ n.hidden = !CLOCKS[l.id]; n.innerHTML = CLOCKS[l.id] ? `Games here use a chess clock: ${esc(CLOCKS[l.id].say.split(',')[0])}. <button class="linkbtn" id="clkHow">How it works</button>` : ''; const hb = $('#clkHow'); if (hb) hb.onclick = () => clockHelp(l.id, null); } }
     const pickable = l.ids.filter(id => coachRec(id).unlocked);
     coach = INTRO.coach = pickable.find(id => !coachRec(id).w) || pickable[pickable.length - 1];
     paint(); $('#lvlStrip').scrollLeft = 0;
@@ -989,7 +1000,7 @@ VIEWS.home = () => {
   $('#introGear').onclick = () => settingsSheet();
   bindGo();
   $('#sitBtn').onclick = () => {
-    if (needsStart){ if (!startPick){ tip($('#lvlStrip'), 'Pick a league first', ''); $('#lvlStrip').classList.remove('nudge'); void $('#lvlStrip').offsetWidth; $('#lvlStrip').classList.add('nudge'); return; } coach = startAt(D.COACHES.indexOf(COACH[LEAGUE[startPick].ids[0]])); INTRO.coach = coach; INTRO_LG.id = startPick; }
+    if (needsStart){ if (!startPick){ tip($('#lvlStrip'), 'Pick a league first', ''); $('#lvlStrip').classList.remove('nudge'); void $('#lvlStrip').offsetWidth; $('#lvlStrip').classList.add('nudge'); return; } coach = startLeague(startPick); INTRO.coach = coach; INTRO_LG.id = startPick; }
     if (isNew){
       if (!level){ tip($('#lvlStrip'), 'Pick how good you are first', ''); $('#lvlStrip').classList.remove('nudge'); void $('#lvlStrip').offsetWidth; $('#lvlStrip').classList.add('nudge'); return; }
       S.level = level;
@@ -1053,7 +1064,7 @@ function homeFlat(){
     <p style="margin:12px 0;font-weight:500">"${esc(pick(nc.intro))}"</p>
     <button class="btn pink full" data-go="pregame" data-id="${nc.id}">Play ${esc(nc.name)}</button>
   </div>
-  <div class="card featcard"><div class="row"><h3 class="grow">The ladder</h3><span class="tag">${leagueDone(LADDER())}/${LADDER().ids.length}</span></div><div class="ladgrid" id="featRow">${LADDER().ids.map((id, i) => { const c = COACH[id], r = coachRec(id), lock = !r.unlocked; return `<button class="lr${lock ? ' locked' : ''}${r.w ? ' beat' : ''}${id === nc.id ? ' next' : ''}" data-fr="${id}" aria-label="${i + 1}. ${esc(c.name)}${lock ? ', locked' : ''}"><i class="rn">${c.boss ? 'BOSS' : i + 1}</i>${av(id, r.w ? 'mad' : 'idle', 'sm')}<b>${esc(shortName(c))}</b></button>`; }).join('')}</div></div>
+  <div class="card featcard"><div class="row"><h3 class="grow">${esc(LADDER().name)}</h3><span class="tag">${leagueDone(LADDER())}/${LADDER().ids.length}</span></div><div class="lgchips" id="lgChips">${D.LEAGUES.map(l => `<button data-lg="${l.id}" aria-pressed="${l.id === CUR_LG}" style="--lc:${l.color}">${esc(l.short)}</button>`).join('')}</div><div class="ladgrid" id="featRow">${LADDER().ids.map((id, i) => { const c = COACH[id], r = coachRec(id), lock = !r.unlocked; return `<button class="lr${lock ? ' locked' : ''}${r.w ? ' beat' : ''}${id === nc.id ? ' next' : ''}" data-fr="${id}" aria-label="${i + 1}. ${esc(c.name)}${lock ? ', locked' : ''}"><i class="rn">${c.boss ? 'BOSS' : i + 1}</i>${av(id, r.w ? 'mad' : 'idle', 'sm')}<b>${esc(shortName(c))}</b></button>`; }).join('')}</div></div>
   <div class="card">
     <div class="row"><div class="grow"><p class="small mute">${esc(S.nick || 'Rookie')}</p><h3 id="flatTitle">${esc(title())}</h3></div><b id="flatResp">${S.respect.toLocaleString()}</b></div>
     <div class="bar" style="margin-top:8px"><i id="flatBar" style="width:${pct}%"></i></div>
@@ -1070,6 +1081,7 @@ function homeFlat(){
     <div class="week" style="margin-top:10px">${week.map(d => `<span><i class="${S.days.includes(d)?'on':''}"></i>${['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()]}</span>`).join('')}</div>
   </div>`;
   $$('#featRow [data-fr]').forEach(b => b.onclick = () => { const id = b.dataset.fr, why = featLock(id); if (why){ tip(b, why); return; } pregame(id); });
+  $$('#lgChips [data-lg]').forEach(b => b.onclick = () => { setLeague(b.dataset.lg); INTRO_LG.id = b.dataset.lg; save(); route('home'); });
   if ($('#pv3')){ const pv = new CB_3D.Board3D($('#pv3'), { coach: nc.id, venue: pickedPlace(), preview: true, orient: 'w' }, Board2D); pv.setFen(new Chess().fen(), { animate: false }); pv.mood('smug'); }
   bindGo();
 }
@@ -1116,13 +1128,15 @@ VIEWS.places = () => {
 VIEWS.coaches = () => {
   main.innerHTML = `<h1 style="margin:8px 0 4px">Rivals</h1>` +
   (S.champ ? `<div class="card champcard">${A.icon('trophy')}<b>You are the Champ.</b><span class="small mute">Every rival on the ladder has lost to you.</span></div>` : '') +
-  D.LEAGUES.map(l => `<h2 class="lghead" style="--lc:${l.color}">${esc(l.name)}<small>${leagueDone(l)}/${l.ids.length} beaten</small></h2>` + l.ids.map(id => { const c = COACH[id], i = D.COACHES.indexOf(c), r = coachRec(id); const lock = !r.unlocked;
+  `<div class="lgchips" id="lgChips">${D.LEAGUES.map(l => `<button data-lg="${l.id}" aria-pressed="${l.id === CUR_LG}" style="--lc:${l.color}">${esc(l.short)}</button>`).join('')}</div>` +
+  [LEAGUE[CUR_LG]].map(l => `<h2 class="lghead" style="--lc:${l.color}">${esc(l.name)}<small>${leagueDone(l)}/${l.ids.length} beaten</small></h2>` + l.ids.map(id => { const c = COACH[id], i = D.COACHES.indexOf(c), r = coachRec(id); const lock = !r.unlocked;
     return `<div class="card"><button class="coachcard ${lock?'locked':''}" data-c="${c.id}">${av(c.id, r.w ? 'mad' : 'idle')}
-      <div class="grow"><div class="row" style="gap:6px"><h3>${c.rung ? c.rung + '. ' : ''}${esc(c.name)}</h3>${c.boss ? `<span class="bosstag">Final boss</span>` : ''}${lock ? A.icon('lock') : ''}${r.w ? '<span class="small" style="color:#7fbf3f">✓ Beaten</span>' : ''}</div>
+      <div class="grow"><div class="row" style="gap:6px"><h3>${c.rung ? c.rung + '. ' : ''}${esc(c.name)}</h3>${c.boss ? `<span class="bosstag">${CUR_LG === 'master' ? 'Final boss' : 'Boss'}</span>` : ''}${lock ? A.icon('lock') : ''}${r.w ? '<span class="small" style="color:#7fbf3f">✓ Beaten</span>' : ''}</div>
       <p class="small mute">${esc(coachPlaceName(c.id))} · ${c.tutor ? (t => t.length > 3 ? `Lessons ${t[0].n} to ${t[t.length - 1].n}` : 'Lessons ' + t.map(l => l.n).join(', '))(tutorSet(c.id)) : levelWord(c.elo) + ' level'}</p><p class="small"><b>Teaches:</b> ${esc(c.skill)}</p>
       <p class="small mute">${lock ? `Beat ${esc(COACH[leagueOf(c.id).ids.find(x => !coachRec(x).w)].name)} first` : `Record ${r.w}-${r.l}${r.d ? '-' + r.d : ''}`}</p></div></button></div>`; }).join('')).join('');
   $$('[data-c]').forEach(b => b.onclick = () => { const id = b.dataset.c;
     if (!coachRec(id).unlocked){ tip(b, `Beat ${D.COACHES[D.COACHES.indexOf(COACH[id]) - 1].name} first`); return; } pregame(id); });
+  $$('#lgChips [data-lg]').forEach(b => b.onclick = () => { setLeague(b.dataset.lg); INTRO_LG.id = b.dataset.lg; INTRO.coach = null; save(); VIEWS.coaches(); });
 };
 
 function pregame(id, again){
@@ -1200,7 +1214,7 @@ function teachTip(ch, user, c){ return teachPlan(ch, user, c).text; }
 function coachGame(id, userColor, opt = {}){
   if (isTutor(id) && !opt.practice) return tutorView(id);
   if (COACH[id] && COACH[id].warmup && !opt.practice && !cRec(id).done) return courseView(id);
-  if (!opt.warmed && !opt.practice && dueBlunders().length && S.warmDay !== dayKey()) return warmupFirst(() => coachGame(id, userColor, Object.assign({}, opt, { warmed: true })));
+  if (!opt.warmed && !opt.practice && dueBlunders().length && S.warmDay !== dayKey()) { WARM_RV = ON_LADDER.has(id) ? id : null; return warmupFirst(() => coachGame(id, userColor, Object.assign({}, opt, { warmed: true }))); }
   const c = COACH[id], PLAY = fairPlay(c);
   if (fairEase(c)) setTimeout(() => toast(`${shortName(c)} goes a bit easier this game, to keep it fair`), 900);
   const G = { c, ch: new Chess(), user: userColor, teach: !!opt.practice || c.tier === 'beginner' || c.tier === 'rookie', recs: [], s1p: null, s1: null, busy: false, ready: false, over: false, pausing: null, explain: explainOn(c, opt.practice), clock: CLOCKS[c.tier] ? CLOCKS[c.tier].t : 0, rclock: CLOCKS[c.tier] ? CLOCKS[c.tier].t : 0, inc: CLOCKS[c.tier] ? CLOCKS[c.tier].inc : 0, tick: null, takebacks: 0 };
@@ -1255,7 +1269,7 @@ function coachGame(id, userColor, opt = {}){
   // a rival game opens like a real match: both players, who has White, who moves first
   if (!board3d() && !self.CB_FASTLEAD){
     const me = { n: (S.nick || 'You').slice(0, 14), pic: meAv() }, them = { n: shortName(c), pic: av(id, 'idle') };
-    const lg = c.rung ? `Rival ${c.rung} of ${D.COACHES.length}` : '';
+    const lg = c.rung ? `${LEAGUE[CUR_LG].short} · rival ${c.rung} of ${D.COACHES.length}` : '';
     faceoff(G.user === 'w' ? me : them, G.user === 'w' ? them : me, (lg ? lg + '. ' : '') + (G.user === 'w' ? 'You move first.' : shortName(c) + ' moves first.'));
   }
   cur.cleanup = () => { G.over = true; clearInterval(G.tick); ENG && ENG.stop(); };
@@ -1683,7 +1697,7 @@ function rehabView(){
   const all = S.blunders.length;
   if (!due.length){
     main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Warm-up</h3></div>
-      <div class="card"><div class="row">${av('ex','smug','lg')}<div class="bubble">${all ? `Nothing due today. I've still got ${all} of your mistakes on file though. See you tomorrow.` : 'No blunders on file yet. Go play a rival. You will make some. Trust me.'}</div></div></div>
+      <div class="card"><div class="row">${av('closer','smug','lg')}<div class="bubble">${all ? `Nothing due today. I've still got ${all} of your mistakes on file though. See you tomorrow.` : 'No blunders on file yet. Go play a rival. You will make some. Trust me.'}</div></div></div>
       ${all ? `<button class="btn ghost full" id="early">Drill one early anyway</button>` : `<button class="btn pink full" data-go="coaches">Play a rival</button>`}`;
     $('#backBtn').onclick = () => route('train');
     bindGo();
@@ -1692,21 +1706,29 @@ function rehabView(){
   }
   drill(due.slice(0, 8));
 }
+function plainMove(fen, san){
+  try { const ch = new Chess(fen), m = ch.move(san); if (!m) return { say: esc(san) };
+    const say = /^O-O/.test(m.san) ? 'castled' : m.captured ? `took their ${PNAME[m.captured]} with your ${PNAME[m.piece]}` : `moved your ${PNAME[m.piece]} to ${m.to}`;
+    return { say, from: m.from, to: m.to };
+  } catch(e){ return { say: esc(san) }; }
+}
+let WARM_RV = null;
 function drill(list, then){
   let i = 0, fixedNow = 0;
   const out = () => then ? then() : route('home');
   const step = () => {
     if (i >= list.length){
       if (then){ toast(fixedNow === list.length ? 'Warm-up done. Now play.' : `You fixed ${fixedNow} of ${list.length}. The rest come back another day.`); return out(); }
-      const lastRv = COACH[(list[list.length - 1] || {}).coach] ? list[list.length - 1].coach : 'bully';
+      const lb = (list[list.length - 1] || {}).coach, lastRv = ON_LADDER.has(lb) ? lb : (WARM_RV || nextCoach().id);
       main.innerHTML = `<div class="card"><div class="row">${av(lastRv, fixedNow === list.length ? 'mad' : 'smug', 'lg')}<div class="bubble">${fixedNow === list.length ? (list.length === 1 ? "Okay. You fixed it. Don't get comfortable." : "Okay. You fixed them all. Don't get comfortable.") : `You fixed ${fixedNow} of ${list.length}. The rest come back another day.`}</div></div></div><button class="btn pink full" id="dn">${then ? "Let's play" : 'Done'}</button>`;
       $('#dn').onclick = out; return;
     }
     const b = list[i]; const ch = new Chess(b.fen); const side = ch.turn();
     let tries = 0;
-    const rv = COACH[b.coach] ? b.coach : 'bully';
-    main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Warm-up</h3><span class="tag">${i+1} of ${list.length}</span></div>
-      <div class="coachbar" id="cbar">${av(rv,'smug')}<div class="bubble">Remember this? You played <b>${esc(b.played)}</b>${COACH[b.coach] ? ` against ${esc(COACH[b.coach].name)}` : ''}. Find the better move. You're ${side === 'w' ? 'White' : 'Black'}.</div></div>
+    const rv = ON_LADDER.has(b.coach) ? b.coach : (WARM_RV || nextCoach().id);
+    const bad = plainMove(b.fen, b.played), good = plainMove(b.fen, b.bestSan || b.best), badArrow = bad.from ? [{ from: bad.from, to: bad.to, kind: 'bad' }] : [];
+    main.innerHTML = `<div class="row" style="margin:6px 0"><button class="iconbtn" id="backBtn" aria-label="Back">${A.icon('back')}</button><h3 class="grow">Fix an old mistake</h3><span class="tag" style="white-space:nowrap">${i+1} of ${list.length}</span></div>
+      <div class="coachbar" id="cbar">${av(rv,'smug')}<div class="bubble">In an earlier game you <b>${bad.say}</b> (red arrow), and it cost you. You're ${side === 'w' ? 'White' : 'Black'}. Find a better move.</div></div>
       <div class="boardwrap" id="bw"></div><div class="gbar" style="position:relative;z-index:2"><button class="btn ghost grow" id="shBtn">Show me</button>${then ? '<button class="btn ghost grow" id="skBtn">Skip to the game</button>' : ''}</div>`;
     $('#backBtn').onclick = out;
     if ($('#skBtn')) $('#skBtn').onclick = out;
@@ -1724,18 +1746,18 @@ function drill(list, then){
         SND.good(); fixedNow++; b.box++; S.fixed++;
         if (b.box >= BOXES.length){ S.blunders = S.blunders.filter(x => x !== b); toast('Fixed for good'); } else b.due = addDays(dayKey(), BOXES[b.box]);
         questProgress('rehab'); addRespect(8, 'slip fixed');
-        $('#cbar').innerHTML = av(rv,'mad') + `<div class="bubble"><span class="cls best">Fixed</span><b>${esc(pick(COACH[rv].best))}</b>${uci !== b.best ? `<span class="fact">${esc(b.bestSan)} also works.</span>` : ''}</div>`;
+        $('#cbar').innerHTML = av(rv,'mad') + `<div class="bubble"><span class="cls best">Fixed</span><b>${esc(pick(COACH[rv].best))}</b>${uci !== b.best ? `<span class="fact">Also good: ${good.say.replace(/^moved /, '').replace(/^took/, 'take').replace(/^castled$/, 'castle')}.</span>` : ''}</div>`;
         i++; setTimeout(step, 1300);
       } else {
         SND.bad(); tries++;
         $('#cbar').innerHTML = av(rv,'happy') + `<div class="bubble"><span class="cls mistake">Nope</span><b>${esc(pick(COACH[rv].mistake))}</b><span class="fact">Try again.</span></div>`;
-        setTimeout(() => { ch.undo(); board.setFen(ch.fen(), { marks: tries >= 2 ? { [b.best.slice(0,2)]: 'goal' } : {} }); }, 900);
+        setTimeout(() => { ch.undo(); board.setFen(ch.fen(), { arrows: badArrow, marks: tries >= 2 ? { [b.best.slice(0,2)]: 'goal' } : {} }); }, 900);
       }
     }});
-    board.setFen(ch.fen(), {});
+    board.setFen(ch.fen(), { arrows: badArrow });
     $('#shBtn').onclick = () => {
       board.setFen(ch.fen(), { arrows: [{ from: b.best.slice(0,2), to: b.best.slice(2,4), kind: 'best' }] });
-      $('#cbar').innerHTML = av(rv,'smug') + `<div class="bubble">It was <b>${esc(b.bestSan)}</b>. I'll ask you again tomorrow.</div>`;
+      $('#cbar').innerHTML = av(rv,'smug') + `<div class="bubble">The better move: <b>${good.say.replace(/^moved /, '').replace(/^took/, 'take').replace(/^castled$/, 'castle')}</b> (green arrow). I'll ask you again tomorrow.</div>`;
       b.due = addDays(dayKey(), 1); b.box = 0; save();
       setTimeout(() => { i++; step(); }, 2200);
     };
@@ -2759,10 +2781,10 @@ function openingsMenu(){
 }
 function openingView(O){
   const ch = new Chess(); let k = 0, errs = 0;
-  main.innerHTML = backHead(O.name) + `<div class="coachbar" id="cbar">${av('madame','talk')}<div class="bubble" id="bub">You are ${O.side === 'w' ? 'White' : 'Black'}. Play the ${esc(O.name)} with me.</div></div><div class="boardwrap" id="bw"></div><div class="movelist" id="ml"></div>`;
+  main.innerHTML = backHead(O.name) + `<div class="coachbar" id="cbar">${av('winters','talk')}<div class="bubble" id="bub">You are ${O.side === 'w' ? 'White' : 'Black'}. Play the ${esc(O.name)} with me.</div></div><div class="boardwrap" id="bw"></div><div class="movelist" id="ml"></div>`;
   bindBack();
   const paintML = () => { $('#ml').innerHTML = ch.history().map((s,i) => `<span>${i%2===0 ? (i/2+1)+'.' : ''}${esc(s)}</span>`).join(''); };
-  const board = new Board($('#bw'), { coach: 'madame', orient: O.side, movable: () => (k < O.moves.length && ch.turn() === O.side) ? O.side : null, dests: destsFn(() => ch), onMove: (f, t, p) => {
+  const board = new Board($('#bw'), { coach: 'winters', orient: O.side, movable: () => (k < O.moves.length && ch.turn() === O.side) ? O.side : null, dests: destsFn(() => ch), onMove: (f, t, p) => {
     const want = new Chess(ch.fen()).move(O.moves[k]);
     if (want.from === f && want.to === t){
       const mv = ch.move(O.moves[k]); k++; SND.move();
@@ -2790,15 +2812,15 @@ function openingView(O){
 
 /* endgame gym */
 function endgameMenu(){
-  main.innerHTML = backHead('Endgames') + `<div class="coachbar">${av('madame','idle')}<div class="bubble">Openings win games. Endgames win tournaments. I defend at full strength.</div></div>` + D.ENDGAMES.map(g => `<div class="card"><button class="coachcard" data-g="${g.id}"><div class="grow"><h3>${esc(g.name)}</h3><p class="small mute">${g.goal === 'mate' ? 'Checkmate' : 'Make a queen'} within ${g.limit} moves</p>${S.endgames[g.id] ? '<p class="small">Cleared ✓</p>' : ''}</div></button></div>`).join('');
+  main.innerHTML = backHead('Endgames') + `<div class="coachbar">${av('winters','idle')}<div class="bubble">Openings win games. Endgames win tournaments. I defend at full strength.</div></div>` + D.ENDGAMES.map(g => `<div class="card"><button class="coachcard" data-g="${g.id}"><div class="grow"><h3>${esc(g.name)}</h3><p class="small mute">${g.goal === 'mate' ? 'Checkmate' : 'Make a queen'} within ${g.limit} moves</p>${S.endgames[g.id] ? '<p class="small">Cleared ✓</p>' : ''}</div></button></div>`).join('');
   bindBack(); $$('[data-g]').forEach(b => b.onclick = () => endgameView(D.ENDGAMES.find(g => g.id === b.dataset.g)));
 }
 function endgameView(Gm){
   const ch = new Chess(Gm.fen); const side = ch.turn(); let n = 0, busy = false, done = false;
-  main.innerHTML = backHead(Gm.name) + `<div class="coachbar" id="cbar">${av('madame','talk')}<div class="bubble" id="bub">${esc(Gm.tip)}</div></div><div class="boardwrap" id="bw"></div><p class="small mute" id="cnt">Moves used: 0 of ${Gm.limit}</p><button class="btn ghost full sm" id="rs">Restart</button>`;
+  main.innerHTML = backHead(Gm.name) + `<div class="coachbar" id="cbar">${av('winters','talk')}<div class="bubble" id="bub">${esc(Gm.tip)}</div></div><div class="boardwrap" id="bw"></div><p class="small mute" id="cnt">Moves used: 0 of ${Gm.limit}</p><button class="btn ghost full sm" id="rs">Restart</button>`;
   bindBack();
   const end = (ok, msg) => { done = true; if (ok){ SND.win(); confetti(); if (!S.endgames[Gm.id]){ S.endgames[Gm.id] = true; addRespect(40, 'endgame cleared'); } else markActive(); } else SND.lose(); $('#bub').innerHTML = `<b>${esc(msg)}</b>`; save(); };
-  const board = new Board($('#bw'), { coach: 'madame', orient: side, movable: () => (!busy && !done && ch.turn() === side) ? side : null, dests: destsFn(() => ch), onMove: async (f, t, p) => {
+  const board = new Board($('#bw'), { coach: 'winters', orient: side, movable: () => (!busy && !done && ch.turn() === side) ? side : null, dests: destsFn(() => ch), onMove: async (f, t, p) => {
     let mv; try { mv = ch.move({ from:f, to:t, promotion:p || 'q' }); } catch(e){ return; }
     n++; busy = true; (mv.captured ? SND.cap : SND.move)();
     board.setFen(ch.fen(), { last: mv, marks: chessMarks(ch) }); $('#cnt').textContent = `Moves used: ${n} of ${Gm.limit}`;
