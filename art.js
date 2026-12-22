@@ -92,6 +92,9 @@ const ACC = {
   goldcrown:()=>`<path d="M33 27l4-13 7 8 6-11 6 11 7-8 4 13z" fill="#ffd23f" stroke="#7a5b00" stroke-width="1.5"/><circle cx="50" cy="20" r="2" fill="#e63946"/>`,
   pearls:c=>`<path d="M36 76q14 12 28 0" fill="none" stroke="${c}" stroke-width="4" stroke-dasharray="0.1 5" stroke-linecap="round"/>`,
   vest:c=>`<path d="M30 80l8 22M70 80l-8 22" stroke="${c}" stroke-width="5"/><path d="M33 90h34" stroke="#fff" stroke-width="3" opacity=".8"/>`,
+  scarf:()=>`<path d="M35 71q15 11 30 0l2 8q-17 12-34 0z" fill="#6b4a2e"/><path d="M36 74.5q14 10 28 0M35.5 78q14.5 10 29 0" stroke="#efe3c8" stroke-width="2.4" stroke-dasharray="2 2" fill="none"/><path d="M57 79l7 17-6 2-5-15z" fill="#6b4a2e"/><path d="M58 83l4 10" stroke="#efe3c8" stroke-width="2.2" stroke-dasharray="2 2"/>`,
+  tie:c=>`<path d="M47.5 74h5l1.5 4-3 17h-2l-3-17z" fill="${c}"/>`,
+  watch:c=>`<rect x="15" y="94" width="8" height="5" rx="1.5" fill="${c}"/>`,
   blazer:c=>`<path d="M12 102c3-20 18-27 30-28l8 28z" fill="${c}"/><path d="M88 102c-3-20-18-27-30-28l-8 28z" fill="${c}"/><path d="M42 74l-4 9 9 3-5 16M58 74l4 9-9 3 5 16" stroke="#000" stroke-opacity=".35" stroke-width="1.6" fill="none"/><path d="M40 74q10 6 20 0" stroke="#000" stroke-opacity=".5" stroke-width="2" fill="none"/>`,
   trimbeard:c=>`<path d="M32 50c1 18 9 24 18 24s17-6 18-24c-3 6-8 9-11 10c-2-2-5-3-7-3s-5 1-7 3c-3-1-8-4-11-10z" fill="${c}"/><path d="M42 56q8-4 16 0q-8 2-16 0z" fill="${c}"/><path d="M38 62q12 6 24 0" stroke="#9aa0aa" stroke-opacity=".6" stroke-width="1.2" fill="none"/><path d="M44 60q6 2.5 12-1" stroke="#6b3f33" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
   lines:()=>`<path d="M34 49q3 2 6 1M66 49q-3 2-6 1M41 30q9-2 18 0" stroke="#7a5a48" stroke-opacity=".45" stroke-width="1.2" fill="none"/>`,
@@ -149,6 +152,8 @@ Object.assign(FACES, {
   delphine: face({ skin:'#f5d6c6', shirt:'#6a0dad', hair:'long', hc:'#e8d5a3', acc:[['earrings','#ffffff'],['pearls','#ffffff']], mood:'smug' }),
   winters: face({ skin:'#e6c3a8', shirt:'#16141c', hair:'swept', hc:'#cfd2d8', acc:[['blazer','#3a3d45'],['trimbeard','#d7d9de'],['lines']], mood:'smug' }),
   blitz: face({ skin:'#b97a56', shirt:'#1d3557', hair:'tricorn', hc:'#1d1b26', acc:[['stubble'],['eyepatch']], mood:'smug' }),
+  pops: face({ skin:'#5a3826', shirt:'#d9b98c', hair:'cap', hc:'#c8ad78', acc:[['scarf'],['lines'],['blush']], mood:'happy' }),
+  closer: face({ skin:'#e2b994', shirt:'#f4f4f4', hair:'side', hc:'#14121a', acc:[['suit','#16141c'],['tie','#1e2a44']], mood:'idle' }),
   vault: face({ skin:'#c9a184', shirt:'#2b3340', hair:'slick', hc:'#3a3a40', acc:[['suit','#2f3846'],['specs','#16141c'],['stubble']], mood:'smug' }),
   kingmaker: face({ skin:'#d8a58a', shirt:'#0d0c10', hair:'bald', hc:'#b98a72', acc:[['suit','#1b1a20'],['shine'],['scowl'],['kpin','#ffd23f']], mood:'mad' }),
 });

@@ -316,6 +316,17 @@ const NEW_RIVALS = [
     tag:'Darling, that opening? Tacky.', intro:[ "I prepared for you. Twenty moves deep. Darling.", "You'll find I've seen this position before. Many times." ],
     blunder:[ "Oh dear. That's not in any book.", "How very original. And very wrong." ],
     win:[ "Thank you for the lovely evening. You may go.", "Preparation, darling. It wins every time." ], lose:[ "Well. That was not in my notes.", "Bravo. I shall have to study harder." ] }),
+  rival({ id:'pops', grab:["I'll take that. Don't worry, you'll get it back in the next game.", "Mine now. Watch how I did that."], check:["Check. Easy now, find the way out.", "Check. Take your time, nobody's rushing you."], oops:["Ha! You got me. Good eye.", "Well look at that. You're learning."], name:'Pops', place:'The stone tables in the park', elo:20, skill:'The board, setting up and the pawn', color:'#c9a26b', voice:'rounded', rate:.92, reward:25,
+    blurb:'Has played at the same stone table in the park for forty years. Knows everybody, and teaches anybody who sits down.',
+    tag:'Sit down. I got you.', intro:[ "Pull up a seat. Everybody starts somewhere, and today you start here.", "Forty years at this table. I'll show you everything I know." ],
+    blunder:[ "Easy now. Let's look at that one again.", "That happens to everybody. Watch this." ],
+    win:[ "Good game. Come back tomorrow, same table.", "You'll get me one of these days." ], lose:[ "Now that's what I'm talking about! Peace!", "Look at you. I taught you too well." ] }),
+  rival({ id:'closer', grab:["Acquired.", "Thank you. I'll add that to the portfolio."], check:["Check. Let's talk terms.", "Check. I don't like long meetings."], oops:["Hm. I didn't price that in.", "Noted. You're better than your file says."], name:'The Closer', place:'The skyline lounge', elo:1250, skill:'Fixing your repeat mistakes', color:'#2b3a55', voice:'buttery', rate:.95,
+    blurb:'Closes big deals all day, then plays one game at the bar before going home. Calm, sharp, and he never wastes a move.',
+    play:{ K:4, T:50, p:0.01, depth:10, ms:500 },
+    tag:'Every move is a deal. Make good ones.', intro:[ "I have time for one game. Let's make it count.", "I read people for a living. You're about to give something away." ],
+    blunder:[ "That's a bad deal. I'll take it.", "You just gave that away for free." ],
+    win:[ "Deal closed. Good doing business with you.", "Come back when you've done your homework." ], lose:[ "Well played. I don't lose many deals.", "You out-negotiated me. That doesn't happen." ] }),
   rival({ id:'vault', grab:["Click. That one was unlocked.", "Thank you. I'll keep it safe."], check:["Check. Hear that click?", "Check. One more turn of the dial."], oops:["Hm. You found a lock I missed.", "Clever. I'll remember that one."], name:'The Locksmith', place:'The bank vault', elo:2100, skill:'Opening up any defense', color:'#3d4a5c', voice:'buttery', rate:0.9,
     blurb:'Calm, polite and never in a hurry. Spent his life learning how every lock works. Now he opens up chess defenses the same way.',
     tag:'Every defense has a combination.', intro:[ "Have a seat. Every position is a lock. Let's find yours.", "Relax. I never rush a lock, and I never rush a game." ],
@@ -338,11 +349,12 @@ const NEW_RIVALS = [
     win:[ "Come back when you are a legend.", "The crown stays with me. For now." ], lose:[ "It has been a long time. Take the crown, Champ.", "The board has a new king. You." ] }),
 ];
 const LEAGUES = [
-  { id:'ladder', name:'The Ladder', short:'Ladder', color:'#ffd23f', ids:['carla','bully','gertie','prodigy','ex','sarge','frost','vault','winters','kingmaker'] },
+  { id:'ladder', name:'The Ladder', short:'Ladder', color:'#ffd23f', ids:['pops','bully','gertie','prodigy','closer','sarge','frost','vault','winters','kingmaker'] },
 ];
 /* the old leagues, kept only so rivals who left the ladder still know their level (they're hidden, not deleted) */
 const OLD_LEAGUES = [
   { id:'beginner', ids:['carla','mo','fran','benny','brick'] },
+  { id:'club', ids:['ex'] },
   { id:'rookie', name:'Rookie League', short:'Rookie', color:'#7fbf3f', ids:['jimmy','pete','sal','ike','bully'] },
   { id:'street', name:'Street League', short:'Street', color:'#3fb6ff', ids:['dave','kai','gertie','scratch','prodigy'] },
   { id:'club', name:'Club League', short:'Club', color:'#b88cff', ids:['carl','pip','ex','tony','sarge'] },
@@ -350,7 +362,7 @@ const OLD_LEAGUES = [
   { id:'master', name:'Master Class', short:'Master', color:'#ff6b3d', ids:['sora','delphine','winters','blitz','kingmaker'] },
 ];
 // one ladder of ten, easiest first. tier is the level each rival plays at: it sets lessons, tips, explanations and the clock
-const TIER = { carla:'beginner', bully:'rookie', gertie:'street', prodigy:'street', ex:'club', sarge:'club', frost:'pro', vault:'pro', winters:'master', kingmaker:'master' };
+const TIER = { pops:'beginner', closer:'club', bully:'rookie', gertie:'street', prodigy:'street', ex:'club', sarge:'club', frost:'pro', vault:'pro', winters:'master', kingmaker:'master' };
 const ALL_COACHES = [...COACHES, ...NEW_RIVALS];
 { OLD_LEAGUES.forEach(l => l.ids.forEach((id, i) => { const c = ALL_COACHES.find(x => x.id === id); if (c){ c.league = 'hidden'; c.tier = l.id; c.rung = 0; c.boss = false; } }));
   COACHES.length = 0; LEAGUES.forEach(l => l.ids.forEach((id, i) => { const c = ALL_COACHES.find(x => x.id === id); c.league = l.id; c.tier = TIER[id]; c.rung = i + 1; c.boss = i === l.ids.length - 1; COACHES.push(c); })); }
@@ -532,7 +544,7 @@ const DAILY = {
 /* ---- The Beginner League uses the Chess school's own lessons: each tutor hands you three of them, in order.
    Learn and Play share the progress, so a lesson done in one place is done in both. ---- */
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const TUTOR_LESSONS = { carla:['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12', 's13', 's14', 's15'] };
+const TUTOR_LESSONS = { pops:['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12', 's13', 's14', 's15'] };
 COACHES.forEach(c => { if (TUTOR_LESSONS[c.id]) c.tutor = TUTOR_LESSONS[c.id]; });
 
 /* lesson demos: a step that explains something also acts it out. demo is a list of frames played in a loop:

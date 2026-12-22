@@ -1119,7 +1119,7 @@ VIEWS.coaches = () => {
   D.LEAGUES.map(l => `<h2 class="lghead" style="--lc:${l.color}">${esc(l.name)}<small>${leagueDone(l)}/${l.ids.length} beaten</small></h2>` + l.ids.map(id => { const c = COACH[id], i = D.COACHES.indexOf(c), r = coachRec(id); const lock = !r.unlocked;
     return `<div class="card"><button class="coachcard ${lock?'locked':''}" data-c="${c.id}">${av(c.id, r.w ? 'mad' : 'idle')}
       <div class="grow"><div class="row" style="gap:6px"><h3>${c.rung ? c.rung + '. ' : ''}${esc(c.name)}</h3>${c.boss ? `<span class="bosstag">Final boss</span>` : ''}${lock ? A.icon('lock') : ''}${r.w ? '<span class="small" style="color:#7fbf3f">✓ Beaten</span>' : ''}</div>
-      <p class="small mute">${esc(coachPlaceName(c.id))} · ${c.tutor ? 'Lessons ' + tutorSet(c.id).map(l => l.n).join(', ') : levelWord(c.elo) + ' level'}</p><p class="small"><b>Teaches:</b> ${esc(c.skill)}</p>
+      <p class="small mute">${esc(coachPlaceName(c.id))} · ${c.tutor ? (t => t.length > 3 ? `Lessons ${t[0].n} to ${t[t.length - 1].n}` : 'Lessons ' + t.map(l => l.n).join(', '))(tutorSet(c.id)) : levelWord(c.elo) + ' level'}</p><p class="small"><b>Teaches:</b> ${esc(c.skill)}</p>
       <p class="small mute">${lock ? `Beat ${esc(COACH[leagueOf(c.id).ids.find(x => !coachRec(x).w)].name)} first` : `Record ${r.w}-${r.l}${r.d ? '-' + r.d : ''}`}</p></div></button></div>`; }).join('')).join('');
   $$('[data-c]').forEach(b => b.onclick = () => { const id = b.dataset.c;
     if (!coachRec(id).unlocked){ tip(b, `Beat ${D.COACHES[D.COACHES.indexOf(COACH[id]) - 1].name} first`); return; } pregame(id); });
@@ -1876,7 +1876,7 @@ function slideBoard3d(el, d, coach){
 const FIND_SQ = ['e4', 'a1', 'h8', 'd5', 'c2', 'f7', 'g3', 'b6'];
 function squareHunt(o){
   let i = 0, miss = 0;
-  const who = o.coach || 'carla', list = FIND_SQ.slice(0, o.n || 6);
+  const who = o.coach || 'pops', list = FIND_SQ.slice(0, o.n || 6);
   main.innerHTML = backHead(o.title || 'Find the square', o.back || 'train') + LS3 + `<div class="coachbar">${av(who,'talk')}<div class="bubble" id="bub"></div></div><div class="boardwrap" id="bw"></div><p class="center small lscnt" id="cnt"></p><div class="row" id="lsBtns"></div>`;
   bindBack(o.back || 'train'); lessonChrome();
   const ask = (msg) => {
@@ -2371,7 +2371,7 @@ const viaTutor = (l, id) => Object.assign({}, l, { coach: id, via: id });
 function tutorLesson(id, n){ const L = tutorSet(id), left = tutorLeft(id); const l = n ? L.find(x => x.n === n) : left.find(x => sRec(x.id).at) || left[0] || L[0]; if (l) courseView(l.id, null, viaTutor(l, id)); }
 // all three of a tutor's lessons done, wherever you did them: that rung counts as beaten. The boss still has to be beaten in a real game.
 function tutorCheck(id){ const c = COACH[id]; if (!isTutor(id) || c.boss || tutorLeft(id).length) return null; const r = coachRec(id); if (r.w) return null; r.w = 1; r.taught = true; const earn = rungBeaten(id); save(); if (earn) addRespect(earn, 'lessons done'); return D.COACHES[D.COACHES.indexOf(c) + 1] || null; }
-let TUTOR_ID = 'carla';
+let TUTOR_ID = 'pops';
 VIEWS.tutor = () => tutorView(TUTOR_ID);
 function tutorView(id){
   TUTOR_ID = id; const c = COACH[id], nm = shortName(c), L = tutorSet(id), left = tutorLeft(id), nx = left.find(l => sRec(l.id).at) || left[0];
@@ -2412,7 +2412,7 @@ function schoolDone(sc){
     <button class="btn ghost full" id="sdAll" style="margin-top:8px">All lessons</button>`;
   bindBack('school'); $('#sdAll').onclick = () => route('school');
   if ($('#sdNext')) $('#sdNext').onclick = () => schoolLesson(nx.n);
-  if ($('#sdPlay')) $('#sdPlay').onclick = () => { ARRIVE = true; coachGame('carla', 'w', { practice: true }); };
+  if ($('#sdPlay')) $('#sdPlay').onclick = () => { ARRIVE = true; coachGame('pops', 'w', { practice: true }); };
 }
 function tutorDone(sc, tu, o){
   const id = tu.id, nm = shortName(tu), left = tutorLeft(id), nx = left[0], nxC = D.COACHES[D.COACHES.indexOf(tu) + 1];

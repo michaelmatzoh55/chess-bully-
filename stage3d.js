@@ -48,13 +48,13 @@ const PLACES = {
   gym:         { name: "The Basement Ring", short: "Boxing Gym", label: "A basement boxing gym", exposure: 1.0, sun: [0.142, 0.742, -0.655], sunC: 0xddfaff, sunI: 1.2, table: 'steel', prop: 'bottle', fx: 'dust', sound: 'gym' },
   station:     { name: "Last Train Out", short: "Train Station", label: "A big train station", exposure: 1.0, sun: [0.503, 0.311, 0.806], sunC: 0xfff4c9, sunI: 0.86, table: 'steel', prop: 'coffee', fx: 'motes', sound: 'station' },
   market:      { name: "Market Hall", short: "Covered Market", label: "A covered market hall", exposure: 1.0, sun: [-0.001, 0.987, -0.16], sunC: 0xffc6b5, sunI: 0.78, table: 'oak', prop: 'coffee', fx: 'motes', sound: 'market' },
-  tokyo:       { name: "Neon Nights", short: "City at Night", label: "A big city at night", exposure: 1.0, sun: [0.081, 0.449, 0.89], sunC: 0xc9eeff, sunI: 0.3, table: 'steel', prop: 'mug', fx: 'motes', sound: 'tokyo' },
+  tokyo:       { name: "After Hours", short: "Skyline Lounge", label: "A lounge high over the city at night", exposure: 1.0, sun: [0.081, 0.449, 0.89], sunC: 0xc9eeff, sunI: 0.3, table: 'walnut', prop: 'crystal', fx: 'motes', sound: 'tokyo' },
 };
 // how bright each place's light is, measured from its photo against the plain studio (up-facing light, sides counted a little).
 // The board and its frame reflect the studio at this strength: the same brightness the place gave them, with none of its colour
 const BOARD_ENV = { library: 1.71, aurora: 2.2, night: 0.39, vault: 2.2, mountain: 1.71, beach: 1.46, park: 1.48, centralpark: 2.2, vegas: 2.13, canal: 1.97, promenade: 0.577, cafe: 1.55, poolhall: 1.8, stage: 1.42, gym: 1.57, station: 2.12, market: 2.2, tokyo: 1.04 };
 const PLACE_ORDER = ['library', 'aurora', 'night', 'vault', 'mountain', 'beach', 'park', 'centralpark', 'vegas', 'canal', 'promenade', 'cafe', 'poolhall', 'stage', 'gym', 'station', 'market', 'tokyo'];
-const COACH_PLACE = { bully: 'park', gertie: 'cafe', prodigy: 'tokyo', ex: 'canal', sarge: 'gym', vault: 'vault', madame: 'promenade',
+const COACH_PLACE = { bully: 'park', gertie: 'cafe', prodigy: 'station', pops: 'centralpark', closer: 'tokyo', ex: 'canal', sarge: 'gym', vault: 'vault', madame: 'promenade',
   jimmy: 'park', pete: 'park', sal: 'night', ike: 'beach', dave: 'tokyo', kai: 'tokyo', scratch: 'night', carl: 'centralpark', pip: 'centralpark', tony: 'canal', frost: 'aurora', vic: 'vegas', count: 'aurora', robo: 'vegas',
   carla: 'centralpark', mo: 'tokyo', fran: 'aurora', benny: 'centralpark', brick: 'night', sora: 'mountain', delphine: 'promenade', winters: 'library', blitz: 'beach', kingmaker: 'stage' };
 
@@ -638,6 +638,8 @@ const LOOK = {
   delphine: { skin: '#f5d6c6', shirt: '#6a0dad', hair: 'long', hc: '#e8d5a3', acc: [['earrings', '#ffffff'], ['pearls', '#ffffff']] },
   winters:  { skin: '#e6c3a8', shirt: '#5b4636', hair: 'fringe', hc: '#f0f0f0', acc: [['beard', '#f0f0f0'], ['glasses', '#3d2b1f']] },
   blitz:    { skin: '#b97a56', shirt: '#1d3557', hair: 'tricorn', hc: '#1d1b26', acc: [['eyepatch']] },
+  pops:     { skin: '#5a3826', shirt: '#d9b98c', hair: 'cap', hc: '#c8ad78', acc: [['chain', '#ffd23f']] },
+  closer:   { skin: '#e2b994', shirt: '#1a1a22', hair: 'side', hc: '#14121a', acc: [] },
   vault:    { skin: '#c9a184', shirt: '#2b3340', hair: 'slick', hc: '#3a3a40', acc: [['glasses', '#16141c']] },
   kingmaker:{ skin: '#8d5a3b', shirt: '#16141c', hair: 'side', hc: '#1d1b26', acc: [['cape', '#3a0ca3'], ['beard', '#1d1b26'], ['goldcrown']], big: 1.06 },
 };
