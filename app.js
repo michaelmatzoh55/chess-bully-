@@ -711,6 +711,9 @@ function chessMarks(ch, extra={}){
 /* the computer says what it just did and why, in one short line, so a beginner learns from both sides of the board.
    Auto: on in lessons and the first 4 leagues, off in Pro and Master. Settings can turn it on or off for everyone. */
 const EXPLAIN_LEAGUES = ['beginner', 'rookie', 'street', 'club'];
+const HELP_NOTE = { more: 'Pieces in danger glow red, the coach stops you after a big mistake, and rivals explain every move.', less: 'No glow and no stopping. Rivals explain their moves in the first four levels.', off: 'No help. Rivals just play.' };
+const helpMode = () => S.settings.help || (S.settings.radar !== false || S.settings.pause !== false ? 'more' : S.settings.explain === 'off' ? 'off' : 'less');
+function setHelp(h){ S.settings.help = h; S.settings.radar = S.settings.pause = h === 'more'; S.settings.explain = h === 'more' ? 'on' : h === 'off' ? 'off' : 'auto'; }
 const EXPLAIN_NOTE = { auto: 'Auto: on while you learn, off in Pro and Master.', on: 'On: in every game against the computer.', off: 'Off: the computer just moves.' };
 function explainOn(c, lesson){ const s = S.settings.explain; if (s === 'on') return true; if (s === 'off') return false; return !!lesson || !c || EXPLAIN_LEAGUES.includes(c.tier); }
 function whyMove(before, mv, after, ply = 99){
@@ -1005,7 +1008,7 @@ VIEWS.home = () => {
       if (!level){ tip($('#lvlStrip'), 'Pick how good you are first', ''); $('#lvlStrip').classList.remove('nudge'); void $('#lvlStrip').offsetWidth; $('#lvlStrip').classList.add('nudge'); return; }
       S.level = level;
       coach = startLadder(level); INTRO.coach = coach; INTRO_LG.id = COACH[coach].league;
-      if (level === 'club' || level === 'pro' || level === 'master'){ S.settings.radar = false; S.settings.pause = false; }
+      if (level === 'club' || level === 'pro' || level === 'master') setHelp('less');
       save(); markActive(); boardSync();
     }
     BGPLACE = place();
@@ -3627,11 +3630,9 @@ function settingsSheet(){
     ${has3d ? `<p class="setlbl">Board</p><div class="seg" id="viewSeg"><button data-v="3d" aria-pressed="${!S.settings.flat}">3D</button><button data-v="flat" aria-pressed="${!!S.settings.flat}">Flat</button></div><p class="small mute" style="margin-top:6px" id="viewNote">${VIEW_NOTE[S.settings.flat ? 'flat' : '3d']}</p>` : ''}
     ${sw('blurBg', 'Blur the background in games', 'Softens the place behind the board so the pieces stand out.')}
     <div id="pcsWrap"${board3d() ? ' hidden' : ''}><p class="setlbl">Pieces</p><div class="pcgrid" id="pcsSeg">${PSETS.map(([k,l]) => `<button data-pc="${k}" aria-pressed="${(S.settings.pieces || 'classic') === k}"><span class="pcsw">${pieceImg(k, 'n', 'w') + pieceImg(k, 'n', 'b')}</span>${l}${STORE_ITEMS.pieces[k] ? storeTag : ''}</button>`).join('')}</div>${sw('letters', 'Letters on pieces', 'K king, Q queen, R rook, B bishop, N knight, P pawn')}</div>
-    <p class="setlbl">Coach help</p><div class="seg" id="helpSeg"><button data-h="more" aria-pressed="${helpMore}">More</button><button data-h="less" aria-pressed="${!helpMore}">Less</button></div>
-    <p class="small mute" style="margin-top:6px">More: pieces in danger glow red, and the coach stops you after a big mistake.</p>
-    <p class="setlbl">Rivals explain their moves</p><div class="seg" id="expSeg">${[['auto','Auto'],['on','On'],['off','Off']].map(([k,l]) => `<button data-x="${k}" aria-pressed="${(S.settings.explain || 'auto') === k}">${l}</button>`).join('')}</div>
-    <p class="small mute expl" id="expNote">${EXPLAIN_NOTE[S.settings.explain || 'auto']}</p>
-    <p class="setlbl">Store sets</p>${Object.entries(STORE_SETS).map(([k, st]) => `<button class="setcard" data-set="${k}" aria-pressed="${setOn(k)}"><img src="boards/${k}-set.jpg" alt=""><span><b>${esc(st.name)}${storeTag}</b><small>${esc(st.say)}</small><em>${setOn(k) ? 'You use this set' : 'Tap to use it'}</em></span></button>`).join('')}
+    <p class="setlbl">Coach help</p><div class="seg" id="helpSeg">${[['more','More'],['less','Less'],['off','Off']].map(([k,l]) => `<button data-h="${k}" aria-pressed="${helpMode() === k}">${l}</button>`).join('')}</div>
+    <p class="small mute expl" id="helpNote">${HELP_NOTE[helpMode()]}</p>
+    <p class="setlbl">Store sets</p>${Object.entries(STORE_SETS).map(([k, st]) => `<button class="setcard" data-set="${k}" aria-pressed="${setOn(k)}"><img src="boards/${k}-set.jpg" alt=""><span><b>${esc(st.name)}</b>${storeTag}<small>${esc(st.say)}</small><em>${setOn(k) ? 'You use this set' : 'Tap to use it'}</em></span></button>`).join('')}
     <p class="setlbl">Board style</p><div class="bstyles" id="bsGrid">${bsGridHtml()}</div>
     <button class="setrow" id="planRow"><b>Your level</b><span>${planName()} ›</span></button>
     <button class="setrow" id="rem"><b>Daily reminder</b><span>${niceTime(S.settings.remind || '19:00')} ›</span></button>
@@ -3641,9 +3642,8 @@ function settingsSheet(){
     <div class="credits" id="credBox" hidden><p>Chess engine: Stockfish, GPL version 3. <a href="STOCKFISH-LICENSE.txt" target="_blank" rel="noopener">License</a> · <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Source code</a></p><p>Move rules: chess.js, © 2025 Jeff Hlywa, BSD license. <a href="CHESSJS-LICENSE.txt" target="_blank" rel="noopener">License</a></p><p>Cartoon pieces: RhosGFX, free to use (CC0).</p><p>Wood, brass, marble and Bully Set pieces: made for Chess Bully.</p><p>Grand Marble Set: from "A Beautiful Game" by Moeen Sayed and Mujtaba Sayed, released by the MaterialX Project (ASWF), glTF version by Ed Mackey. CC BY 4.0. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">License</a>. Drawn flat for Chess Bully.</p><p>Classic Marble Set (board and pieces), and the real wood and marble on every board: Poly Haven, free to use (CC0).</p></div>`, (el, close) => {
       $('#credBtn', el).onclick = () => { const bx = $('#credBox', el); bx.hidden = !bx.hidden; };
       $$('[data-s]', el).forEach(b => b.onclick = () => { const k = b.dataset.s; S.settings[k] = !S.settings[k]; if (k === 'sound') S.settings.ambient = S.settings.sound; b.setAttribute('aria-checked', S.settings[k]); applySettings(); save(); });
-      $$('#helpSeg button', el).forEach(b => b.onclick = () => { const on = b.dataset.h === 'more'; S.settings.radar = on; S.settings.pause = on; save(); $$('#helpSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      $$('#helpSeg button', el).forEach(b => b.onclick = () => { setHelp(b.dataset.h); save(); $('#helpNote', el).textContent = HELP_NOTE[b.dataset.h]; $$('#helpSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $$('#pcsSeg button', el).forEach(b => b.onclick = () => { SND.tap && SND.tap(); S.settings.pieces = b.dataset.pc; save(); $$('#pcsSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#bsGrid', el).innerHTML = bsGridHtml(); paintSets(); });
-      $$('#expSeg button', el).forEach(b => b.onclick = () => { S.settings.explain = b.dataset.x; save(); $('#expNote', el).textContent = EXPLAIN_NOTE[b.dataset.x]; $$('#expSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $$('#viewSeg button', el).forEach(b => b.onclick = () => { SND.tap && SND.tap(); S.settings.flat = b.dataset.v === 'flat'; applySettings(); save(); $('#pcsWrap', el).hidden = board3d(); $('#viewNote', el).textContent = VIEW_NOTE[b.dataset.v]; $$('#viewSeg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#bsGrid', el).innerHTML = bsGridHtml(); });
       const paintSets = () => $$('[data-set]', el).forEach(b => { const on = setOn(b.dataset.set); b.setAttribute('aria-pressed', on); $('em', b).textContent = on ? 'You use this set' : 'Tap to use it'; });
       $('#bsGrid', el).onclick = (e) => { const b = e.target.closest('[data-bs]'); if (!b) return; S.settings.board = b.dataset.bs; applySettings(); save(); $$('#bsGrid button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); paintSets(); };
@@ -3697,7 +3697,7 @@ function onboarding(){
       $('#go', el).onclick = () => {
         S.nick = cleanNick($('#nk', el).value); S.level = level;
         startLadder(level);
-        if (level === 'club' || level === 'pro' || level === 'master'){ S.settings.radar = false; S.settings.pause = false; }
+        if (level === 'club' || level === 'pro' || level === 'master') setHelp('less');
         save(); close(); markActive(); boardSync();
         if (level === 'new'){ route('coaches'); tutorLesson(D.COACHES[0].id); } else route('home');
       };
