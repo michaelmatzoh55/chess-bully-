@@ -1012,7 +1012,7 @@ function featLock(id){
   const wait = l.ids.find(x => !coachRec(x).w); return `Beat ${COACH[wait].name} first. Rivals go in order.`;
 }
 const featCards = () => FEATURED.filter(id => COACH[id]).map(id => { const c = COACH[id], lock = !coachRec(id).unlocked, l = leagueOf(id);
-  return `<button class="fr${lock ? ' locked' : ''}" data-fr="${id}">${av(id, 'idle', 'sm')}<b>${esc(c.name)}</b><small>${lock ? A.icon('lock') + ' ' : ''}${esc(l.short)} league${id === 'kingmaker' ? ' · Final boss' : ''}</small></button>`; }).join('');
+  return `<button class="fr${lock ? ' locked' : ''}" data-fr="${id}">${av(id, 'idle', 'sm')}<b>${esc(c.name)}</b><small>${lock ? A.icon('lock') + ' ' : ''}${id === 'kingmaker' ? 'Final boss' : esc(l.short) + ' league'}</small></button>`; }).join('');
 function todaySheet(){
   // kept simple: your name, your streak, your points, and one puzzle a day that earns points
   const today = dayKey(), yday = addDays(today, -1), played = S.lastDay === today;
