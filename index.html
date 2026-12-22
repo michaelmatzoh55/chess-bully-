@@ -287,21 +287,21 @@ body.intro main{padding:0}
 @keyframes slam{0%{opacity:0;transform:scale(2.3) rotate(-10deg)}55%{opacity:1;transform:scale(.93) rotate(2deg)}78%{transform:scale(1.03) rotate(-1deg)}100%{transform:none}}
 .biglogo .lgBurst{transform-box:fill-box;transform-origin:50% 50%;animation:pulse 2.6s 1s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.035) rotate(1.2deg)}}
-.tagline{margin:2px auto 0;font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tagline{margin:2px auto 0;font-size:14px;display:block;overflow-wrap:break-word}
 .here{display:none}
 .step{font-size:13px;margin:0 2px 6px}.step .num{width:20px;height:20px;font-size:12px}
 .strip{margin-bottom:8px}
 .cc{width:84px;padding:6px 5px}.cc .avw{width:38px;height:38px}
 .cc.lvl{width:140px;padding:8px 10px}
-.plc{width:112px}.plc img{height:50px}.plc span{min-height:0;padding:3px 7px 4px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plc{width:112px}.plc img{height:50px}.plc span{min-height:0;padding:3px 7px 4px;font-size:11.5px;white-space:normal;overflow-wrap:break-word}
 .seg.sm button{min-height:48px}.btn.sit{min-height:50px;font-size:16px}
 .strip.extras{margin-top:8px}
 @media (max-height:700px){.biglogo{width:min(80%,280px,calc(25vh * 1.45))}.tagline{display:none}}
 .extras6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:8px}
 .xb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 5px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-size:10.5px;font-weight:800;color:var(--ink);min-width:0}
-.xb .ic{width:19px;height:19px}.xb span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xb .ic{width:19px;height:19px}.xb span{max-width:100%;white-space:normal;overflow-wrap:break-word}
 .xb:active{transform:scale(.95)}
-.plc span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15;min-height:calc(2.3em + 7px)}
+.plc span{white-space:normal;display:block;line-height:1.15;min-height:calc(2.3em + 7px);overflow-wrap:break-word}
 .biglogo .lgCrown{transform-box:fill-box;transform-origin:50% 100%;animation:tip 3.4s 1.8s ease-in-out infinite}
 @keyframes tip{0%,70%,100%{transform:none}80%{transform:rotate(-12deg) translateY(-4px)}90%{transform:rotate(6deg)}}
 .biglogo .lgSpark{transform-box:fill-box;transform-origin:center;animation:tw 1.8s ease-in-out infinite}
@@ -414,7 +414,7 @@ nav.tabs button:active{transform:scale(.95)}
 .intro #lvlStrip.grid6 .cc.lvl .lv{line-height:1.18}
 .intro #lvlStrip .cc{padding:8px 6px 7px;gap:3px}.intro #lvlStrip .cc .avw{width:50px;height:50px}
 .intro .plc{width:140px}.intro .plc img{height:68px}
-.intro .plc span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0;padding:5px 9px 6px}
+.intro .plc span{display:block;white-space:normal;min-height:0;padding:5px 9px 6px;overflow-wrap:break-word}
 .intro #plStrip{margin-bottom:8px}
 .intro .extras6{margin-top:7px}
 @media (max-height:700px){.intro .biglogo{width:min(70%,250px,calc(20svh * 1.42))}.intro .tagline{display:none}.intro .plc{width:124px}.intro .plc img{height:56px}}
@@ -448,7 +448,7 @@ body.imm #main:has(>.boardwrap.w3) .bubble,body.world .bubble{background:rgba(10
 body .bubble .tipline{display:block;margin-top:7px;padding:7px 10px;border-radius:10px;background:rgba(95,211,196,.18);border:1px solid rgba(95,211,196,.35);color:#effffc;font:600 15px/1.38 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 body .bubble .tipline i{font-style:normal;font-weight:800;color:#6fe3d3;margin-right:7px;text-transform:uppercase;font-size:12px;letter-spacing:.7px}
 .lscnt{color:#fff8ec;font-weight:600;font-size:15px}.lscnt b{color:#f5c84c}
-body.imm #main:has(>.boardwrap.w3)>.lscnt{align-self:center;white-space:nowrap;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;background:rgba(10,8,14,.82);border:1px solid rgba(245,200,76,.3);border-radius:99px;padding:6px 14px;margin:4px 0}
+body.imm #main:has(>.boardwrap.w3)>.lscnt{align-self:center;white-space:normal;max-width:calc(100% - 8px);background:rgba(10,8,14,.82);border:1px solid rgba(245,200,76,.3);border-radius:99px;padding:6px 14px;margin:4px 0;overflow-wrap:break-word}
 .sq .co{font-size:13px;opacity:.95}
 .mb em{font-size:12px;opacity:.9}.mb em.nm.sm{font-size:10px;font-weight:700;opacity:.6}
 .xb span.two{white-space:normal;text-align:center;line-height:1.1}
@@ -472,7 +472,7 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{d
 /* v50 home: more air. Smaller logo, no step numbers, no 0/5 until you've started, one-line start button, counts as badges */
 .intro .biglogo{width:min(70%,262px,calc(19svh * 1.76));margin:-10px auto -4px}
 @media (max-height:760px){.intro .biglogo{width:min(62%,230px,calc(17svh * 1.76))}}
-.intro .tagline{font-size:13.5px;margin:2px auto 0;-webkit-line-clamp:1;opacity:.92}
+.intro .tagline{font-size:13.5px;margin:2px auto 0;opacity:.92;overflow-wrap:break-word}
 .intro .step .num{display:none}
 .intro .step{font-size:12.5px;letter-spacing:1.1px;opacity:.88;margin:2px 4px 7px}
 .intro .lgstep{margin:0 0 12px}
@@ -499,7 +499,7 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{d
 .intro #lvlStrip .cc .rn{font-size:10px;top:5px;left:7px}
 .intro .lgseg button{position:relative;min-height:50px;padding:7px 4px 6px;border-radius:12px;flex-direction:column;gap:2px;background:linear-gradient(180deg,color-mix(in srgb,var(--lc) 20%,rgba(20,17,27,.55)),rgba(20,17,27,.5));box-shadow:inset 0 3px 0 var(--lc),inset 0 0 0 1px rgba(255,255,255,.1)}
 .intro .lgseg button b,.intro .lgseg button{font-size:15px;line-height:1.05}
-.intro .lgseg button small,.intro .lgseg button.done small{display:block;font:700 10.5px/1.15 Rubik,sans-serif;opacity:.85;color:#eee8f5;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.intro .lgseg button small,.intro .lgseg button.done small{display:block;font:700 10.5px/1.15 Rubik,sans-serif;opacity:.85;color:#eee8f5;max-width:100%;white-space:normal;overflow-wrap:break-word}
 .intro .lgseg button.done small{color:#9be36b;opacity:1}
 .intro .lgseg button[aria-pressed=true]{border-color:var(--lc);background:linear-gradient(180deg,color-mix(in srgb,var(--lc) 38%,rgba(20,17,27,.5)),color-mix(in srgb,var(--lc) 14%,rgba(20,17,27,.5)))}
 /* v52: chips back up partway, league boxes shorter with a bigger second line */
@@ -520,7 +520,7 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{d
 .intro .lgseg button b{min-height:0}
 .intro .introBar .chip.champ b{font-size:9.5px;color:#ffd23f}
 .intro .lgseg button{padding:7px 3px 7px;gap:2px;justify-content:center}
-.intro #lvlStrip .cc b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.intro #lvlStrip .cc b{white-space:normal;max-width:100%;overflow-wrap:break-word}
 /* v54: bigger, brighter icons in the top circles */
 .intro .introBar .chip{gap:2px}
 .intro .introBar .chip .ic{width:20px;height:20px}
@@ -531,7 +531,7 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{d
 /* v56: fire and fist as a matched pair: bold outline, gold palette */
 .intro .introBar .chip.fire .ic,.intro .introBar .chip.resp .ic{width:22px;height:22px;color:inherit;filter:drop-shadow(0 0 4px rgba(255,201,60,.35))}
 /* v58: one-line coach line, Scores up top, gold-coin buttons */
-.intro .tagline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92%;font-style:italic;font-size:14px;letter-spacing:.1px}
+.intro .tagline{white-space:normal;max-width:92%;font-style:italic;font-size:14px;letter-spacing:.1px;overflow-wrap:break-word}
 .intro .introBar #introScores{width:46px;height:46px;display:grid;place-items:center}
 .intro .introBar #introScores .ic{width:21px;height:21px;color:#ffd23f;filter:drop-shadow(0 0 4px rgba(255,201,60,.35))}
 .intro .extras6.x5{grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:14px}
@@ -567,7 +567,7 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .coachbar .bubble>b:first-child{d
 .setlbl{margin:14px 0 6px;font-weight:800;font-size:15px}
 .setrow{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:14px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:inherit;font:inherit;font-size:15px}
 .setrow span{font-weight:800;color:#ffd23f}
-.dpz{margin-top:12px;text-align:left;gap:12px;background:linear-gradient(135deg,rgba(255,201,60,.16),rgba(255,201,60,.05));border-color:rgba(255,201,60,.45)}.dpz b{display:block;font-size:16px}.dpz small{display:block;opacity:.75;font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dpz .grow{min-width:0}.dpz span{white-space:nowrap;flex:none}.dpz.ok{background:rgba(95,211,140,.10);border-color:rgba(95,211,140,.45)}.dpz.ok span{color:#5fd38c}
+.dpz{margin-top:12px;text-align:left;gap:12px;background:linear-gradient(135deg,rgba(255,201,60,.16),rgba(255,201,60,.05));border-color:rgba(255,201,60,.45)}.dpz b{display:block;font-size:16px}.dpz small{display:block;opacity:.75;font-size:13px;margin-top:2px;white-space:normal;overflow-wrap:break-word}.dpz .grow{min-width:0}.dpz span{white-space:nowrap;flex:none}.dpz.ok{background:rgba(95,211,140,.10);border-color:rgba(95,211,140,.45)}.dpz.ok span{color:#5fd38c}
 .linkbtn{display:block;margin:12px auto 0;background:none;border:0;color:inherit;opacity:.65;font:700 13px Rubik,sans-serif;text-decoration:underline}
 .credits{margin-top:10px;font-size:11px;opacity:.6;text-align:center}
 /* v67: a bit more logo; slightly smaller rival cards and bottom buttons */
@@ -669,7 +669,7 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .bubble .fact{font-size:15px}
 .intro #lvlStrip.grid5 .cc{width:auto;min-width:0;padding:7px 2px 6px;gap:2px;border-radius:14px}
 .intro #lvlStrip.grid5 .cc .avw{width:40px;height:40px}
 .intro #lvlStrip.grid5 .cc b{font-size:13.5px;max-width:100%}
-.intro #lvlStrip.grid5 .cc .lv{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.intro #lvlStrip.grid5 .cc .lv{font-size:11px;white-space:normal;max-width:100%;overflow-wrap:break-word}
 .intro #lvlStrip.grid5 .cc .lv .ic{width:10px;height:10px}
 .intro #lvlStrip.grid5 .cc .rn{display:none}
 .intro #lvlStrip.grid5 .cc.boss .rn{display:block;left:50%;right:auto;top:-9px;transform:translateX(-50%);font:800 10px/1 Rubik,sans-serif;font-style:normal;padding:3px 7px;border-radius:99px;background:#ffd23f;color:#2b1600;white-space:nowrap;box-shadow:0 0 0 2px rgba(20,17,27,.85);opacity:1;z-index:2}
@@ -677,7 +677,7 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .bubble .fact{font-size:15px}
 .intro #plStrip.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible;margin:0 0 10px;padding:0;scroll-snap-type:none}
 .intro #plStrip.pgrid .plc{width:auto;min-width:0;height:62px;border-radius:13px;transform:none}
 .intro #plStrip.pgrid .plc img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
-.intro #plStrip.pgrid .plc span{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 5px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.82));font:800 12.5px/1.12 Rubik,sans-serif;color:#fff;text-shadow:0 1px 3px #000;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:0;text-align:center}
+.intro #plStrip.pgrid .plc span{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 5px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.82));font:800 12.5px/1.12 Rubik,sans-serif;color:#fff;text-shadow:0 1px 3px #000;white-space:normal;display:block;min-height:0;text-align:center;overflow-wrap:break-word}
 .intro #plStrip.pgrid .plc .badge{top:5px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;padding:2px 7px;z-index:1}
 .intro #plStrip.pgrid .plc[aria-pressed=true]{transform:none;border-color:var(--pink);box-shadow:0 0 0 1px var(--pink),0 4px 12px rgba(200,16,46,.35)}
 .intro #plStrip.pgrid .plc.more{border-color:rgba(255,214,120,.45);background:#1a1520}
@@ -700,7 +700,7 @@ body.imm #main:has(>.ls3m):has(>.boardwrap.w3) .bubble .fact{font-size:15px}
 .intro .statbar .sb>span{display:flex;flex-direction:column;gap:2px;min-width:0}
 .intro .statbar .sb .l1{font:700 15px/1.15 Rubik,sans-serif;color:#fff;white-space:nowrap}
 .intro .statbar .sb .l1 b{font:800 17px/1 Rubik,sans-serif;color:#fff}
-.intro .statbar .sb small{font:700 12px/1.2 Rubik,sans-serif;color:#e9e1d2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.intro .statbar .sb small{font:700 12px/1.2 Rubik,sans-serif;color:#e9e1d2;white-space:normal;overflow-wrap:break-word}
 .intro .statbar .sb small.ok{color:#9be36b}
 .intro .statbar .spdiv{flex:none;width:1px;margin:10px 0;background:rgba(255,255,255,.22)}
 .intro .statbar .sb:active{transform:scale(.97)}
@@ -784,7 +784,7 @@ body.world .banner,.banner{background:rgba(18,14,24,.94);color:#fff;border:1px s
 .intro #plStrip.pscroll::-webkit-scrollbar{display:none}
 .intro #plStrip.pscroll .plc{flex:0 0 calc((100% - 30px) / 2.6);width:auto;min-width:0;height:76px;border-radius:14px;transform:none;scroll-snap-align:start}
 .intro #plStrip.pscroll .plc img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
-.intro #plStrip.pscroll .plc span{position:absolute;left:0;right:0;bottom:0;padding:18px 6px 6px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.85));font:800 13px/1.12 Rubik,sans-serif;color:#fff;text-shadow:0 1px 3px #000;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:0;text-align:center}
+.intro #plStrip.pscroll .plc span{position:absolute;left:0;right:0;bottom:0;padding:18px 6px 6px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.85));font:800 13px/1.12 Rubik,sans-serif;color:#fff;text-shadow:0 1px 3px #000;white-space:normal;display:block;min-height:0;text-align:center;overflow-wrap:break-word}
 .intro #plStrip.pscroll .plc .badge{top:5px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;padding:2px 7px;z-index:1}
 .intro #plStrip.pscroll .plc[aria-pressed=true]{transform:none;border-color:var(--pink);box-shadow:0 0 0 1px var(--pink),0 4px 12px rgba(200,16,46,.35)}
 .intro #plStrip.pscroll .plc.more{border-color:rgba(255,214,120,.45);background:#1a1520}
@@ -860,7 +860,7 @@ body.world.scrolled header.top{background:rgba(12,10,16,.96);box-shadow:0 1px 0 
 .joincard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:inherit;font:inherit;border:2px solid #f5c84c!important;cursor:pointer;margin-top:10px}.joincard .avw{width:48px;height:48px}.joincard .go{font-size:28px;color:#f5c84c;font-weight:800}
 .bsub{color:var(--mute);text-shadow:none;margin:8px 2px 0;font-weight:600}
 .youtag{font:800 11px/1 Rubik,sans-serif;background:var(--pink);color:#fff;border-radius:6px;padding:3px 6px;vertical-align:2px;margin-left:4px}
-.podium .pn{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px 4px}
+.podium .pn{display:block;white-space:normal;padding:0 2px 4px;overflow-wrap:break-word}
 .quest.ptot{border-top:2px solid rgba(255,255,255,.3);margin-top:4px;font-weight:800}
 .bstyles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px}
 .bstyles button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px;border-radius:14px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;text-align:left;font:inherit;min-height:118px}
@@ -894,7 +894,7 @@ body.world.scrolled header.top{background:rgba(12,10,16,.96);box-shadow:0 1px 0 
 .fo-pic{width:150px;height:150px;display:block;filter:drop-shadow(0 8px 20px rgba(0,0,0,.6))}
 .fo-pic svg,.fo-pic img{width:100%;height:100%;display:block;border-radius:50%}
 .fo-pic .avw{width:100%;height:100%;display:block;border:0;margin:0}
-.fo-side b{font:28px/1.15 Bungee,Rubik,sans-serif;text-shadow:0 3px 0 rgba(0,0,0,.5);max-width:90vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fo-side b{font:28px/1.15 Bungee,Rubik,sans-serif;text-shadow:0 3px 0 rgba(0,0,0,.5);max-width:90vw;white-space:normal;overflow-wrap:break-word}
 .fo-side small{font-weight:800;font-size:14px;opacity:.9;letter-spacing:2px;text-transform:uppercase}
 .fo-w{animation:foL .5s cubic-bezier(.2,1.4,.4,1) both}
 .fo-b{animation:foR .5s .25s cubic-bezier(.2,1.4,.4,1) both}
@@ -932,7 +932,7 @@ body.world.scrolled header.top{background:rgba(12,10,16,.96);box-shadow:0 1px 0 
 .pside span{display:block;font:700 12px/1.3 Rubik,sans-serif;color:var(--yel);letter-spacing:0;margin:2px 0 0}
 .pscard input{padding:9px 12px}
 .psavs{margin-top:8px}
-.psplace .plc img{height:44px}.psplace .plc span{min-height:0;padding:3px 7px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psplace .plc img{height:44px}.psplace .plc span{min-height:0;padding:3px 7px 4px;white-space:normal;overflow-wrap:break-word}
 .psbs .bsw{height:34px}
 .pslbl{margin:10px 0 6px}
 /* lesson demos: the line under the board that says what the pieces are doing */
@@ -941,12 +941,12 @@ body.world.scrolled header.top{background:rgba(12,10,16,.96);box-shadow:0 1px 0 
 /* v105: the coach sits at the table in 3D, so the game bubble drops the little face and stays short, keeping the whole head in view */
 body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .avw{display:none}
 body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble{padding:8px 12px;min-height:0}
-body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble .fact,body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble .tipline{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble .fact,body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble .tipline{display:block;overflow-wrap:break-word}
 body.imm #main:has(>.boardwrap.w3):not(:has(>.ls3m)) #cbar .bubble .tipline{margin-top:5px;padding:5px 9px}
 .tipbar{display:block;margin:6px 0 0;padding:7px 12px;border-radius:14px;background:rgba(250,246,238,.97);border:1px solid rgba(31,122,92,.3);color:#1b2a24;font:600 15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:calc(2.7em + 16px);box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .tipbar i{font-style:normal;font-weight:800;color:#1f7a5c;margin-right:7px;text-transform:uppercase;font-size:12px;letter-spacing:.7px}
 .tipbar span{display:inline}
-body.imm #main:has(>.boardwrap.w3)>.tipbar{margin-top:auto;padding:6px 11px;font-size:14.5px;line-height:1.3;min-height:0;height:calc(2.6em + 14px);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;position:relative;z-index:2}
+body.imm #main:has(>.boardwrap.w3)>.tipbar{margin-top:auto;padding:6px 11px;font-size:14.5px;line-height:1.3;min-height:calc(2.6em + 14px);height:auto;display:block;position:relative;z-index:2;overflow-wrap:break-word}
 body.imm #main:has(>.boardwrap.w3)>.tipbar+.movelist{display:none}
 
 /* v106: bigger round streak and settings buttons, the same size, with room for long streaks */
@@ -992,7 +992,7 @@ header.top #streakChip b{left:50%;transform:translateX(-50%);bottom:-8px}
 .tseat{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
 .tseat .tpic{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;border:3px solid #ffd23f;background:#2a2433;overflow:hidden}
 .tseat .tpic svg,.tseat .tpic img{width:100%;height:100%;display:block}
-.tseat b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tseat b{font-size:14px;max-width:100%;white-space:normal;overflow-wrap:break-word}
 .tseat.open .tpic{border:3px dashed rgba(255,210,63,.6);font:24px Bungee,sans-serif;color:#ffd23f}
 .tseat.open b{color:#e6dcf0;font-weight:600}
 .tnote{font-weight:700;margin:4px 0 0}
@@ -1010,7 +1010,7 @@ header.top #streakChip b{left:50%;transform:translateX(-50%);bottom:-8px}
 .tp+.tp{border-top:1px solid rgba(255,255,255,.12)}
 .tp .tpic{flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#2a2433;font:13px Bungee,sans-serif;color:#ffd23f}
 .tp .tpic svg,.tp .tpic img{width:100%;height:100%;display:block}
-.tp b{flex:1;min-width:0;font-size:14px;color:#f7f3ec;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp b{flex:1;min-width:0;font-size:14px;color:#f7f3ec;white-space:normal;overflow-wrap:break-word}
 .tbracket.r3 .tp b{font-size:12.5px}.tbracket.r3 .tp .tpic{width:24px;height:24px}
 .tp.won b{color:#ffd23f}.tp.lost{opacity:.5}.tp.lost b{text-decoration:line-through}.tp.me b{font-weight:800}
 .tp.bye b{color:#cfc6dc;font-weight:600}
@@ -1039,10 +1039,10 @@ header.top #streakChip .ic{width:41px;height:41px;margin:-1px 0 0}
 .gbar.why>.btn:not(#whyGo),#lsBtns.why>.btn:not(#lsWhy){display:none}
 .gbar.why #whyGo{flex:1;font-size:16px;padding:12px 8px}
 .expl{margin-top:6px}
-.plc span .pn,.plc span .pp{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
+.plc span .pn,.plc span .pp{display:block;white-space:normal;text-shadow:0 1px 3px #000;overflow-wrap:break-word}
 .plc span .pn{font:800 12.5px/1.15 Rubik,sans-serif;color:#fff}
 .plc span .pp{font:500 10.5px/1.2 Rubik,sans-serif;color:#ffe9b8;margin-top:1px}
-.intro #plStrip .plc span{display:block;-webkit-line-clamp:unset;padding-top:12px}
+.intro #plStrip .plc span{display:block;padding-top:12px;overflow-wrap:break-word}
 .psplace .plc{width:128px}.psplace .plc span .pn{font-size:11.5px}.psplace .plc span .pp{font-size:10px}
 #plName .pp{display:block;font:600 14px/1.3 Rubik,sans-serif;color:#ffe9b8;margin-top:2px}
 .sbook{background:#f7eeda;color:#3c2a1e;border-radius:18px;padding:12px 12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.45);border:none}
@@ -1098,7 +1098,7 @@ body:not(.imm) #main>.row>.cnt{color:#8a6410}
 .card.soon{margin-top:14px;text-align:center}
 .bsimg{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:9px;margin-bottom:5px;background:#1a1420}
 .bstyles button{min-height:0}
-.bstyles b,.bstyles small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bstyles b,.bstyles small{white-space:normal;max-width:100%;overflow-wrap:break-word}
 .psbs .bsimg{aspect-ratio:auto;height:56px;margin:0}
 .linkbtn.credlink{display:block;margin:8px auto 0;font-size:12px;font-weight:700;color:#6b5f52;opacity:1}
 .credits{margin-top:8px;font-size:11.5px;line-height:1.4;color:rgba(255,255,255,.75);text-align:center;opacity:1}
@@ -1216,7 +1216,7 @@ body:has(#main .boardwrap.fl) .taphint{display:none!important}
 .plate.on{border-color:var(--yel,#f5c542);box-shadow:0 0 0 1px var(--yel,#f5c542),0 0 14px rgba(245,197,66,.35)}
 .plate .pk{width:24px;height:24px;flex:none;border-radius:50%;background:#efe7d6;padding:2px;box-shadow:0 1px 3px rgba(0,0,0,.5)}.plate .pk svg{width:100%;height:100%;display:block}
 .plate .pin{display:flex;align-items:center;gap:7px;flex:1;min-width:0}
-.plate b{font:14px/1.1 Bungee,Rubik,sans-serif;letter-spacing:.3px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.plate b{font:14px/1.1 Bungee,Rubik,sans-serif;letter-spacing:.3px;color:#fff;white-space:normal;min-width:0;flex:0 1 auto;overflow-wrap:break-word}
 .plate .pback{width:30px;height:30px;min-width:30px;border-radius:9px;padding:0;margin-left:-4px}.plate .pback svg{width:18px;height:18px}
 .movelist[hidden]{display:none!important}.plate .load{flex:none}.plate .load:empty{display:none}.plate .clock{flex:none;margin-left:2px}
 .plate .caps{display:flex;flex:1 0 0;min-width:0;margin-left:2px}.plate .cap{display:flex;align-items:center;padding:1px 7px 1px 3px;border-radius:8px;background:#efe7d6;box-shadow:inset 0 -1px 0 rgba(0,0,0,.15);overflow:hidden;max-width:100%}
@@ -1355,7 +1355,7 @@ html.set-grand .clock:not(.low){background:#1d2a28;color:#e6cd85}
 </div>
 <script>
 {
-  const V = '202612220029', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612220338', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;
