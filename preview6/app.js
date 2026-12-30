@@ -1082,7 +1082,7 @@ function homeFlat(){
   main.innerHTML = `
   <div class="card hero">
     ${use3d() ? `<button class="pv3btn" data-go="pregame" data-id="${nc.id}" aria-label="Play ${esc(nc.name)}"><div class="boardwrap" id="pv3"></div><span class="pvtag">${esc(placeLabel(nc.id))}</span></button><button class="btn ghost full" data-go="places" style="margin:-4px 0 12px">Pick your place: ${CB_3D.PLACE_ORDER.length} real places</button>` : ''}
-    <div class="row">${av(nc.id, 'smug', 'lg')}<div class="grow"><p class="small" style="color:${LADDER().color};font-weight:800">${esc(LADDER().name)}${nc.boss ? ' · Final boss' : ''}</p><h2>${esc(nc.name)}</h2><p class="small rbwins">${pipsHtml(LADDER())}<span>${esc(winsLine(LADDER()))}</span></p></div></div>
+    <div class="row">${av(nc.id, 'smug', 'lg')}<div class="grow"><p class="small"><span class="lgpill" style="--lc:${LADDER().color}">${esc(LADDER().name)}${nc.boss ? ' · Final boss' : ''}</span></p><h2>${esc(nc.name)}</h2><p class="small rbwins">${pipsHtml(LADDER())}<span>${esc(winsLine(LADDER()))}</span></p></div></div>
     <p style="margin:12px 0;font-weight:500">"${esc(pick(nc.intro))}"</p>
     <button class="btn pink full" data-go="pregame" data-id="${nc.id}">Play ${esc(nc.name)}</button>
   </div>
@@ -1153,7 +1153,7 @@ VIEWS.coaches = () => {
   `<p class="small mute" style="margin:0 0 10px">One rival in each level. Beat them ${WINS} times to move up. They play harder after every win.</p>` +
   D.LEAGUES.map(l => { const c = rivalOf(l), r = coachRec(c.id, l.id);
     return `<div class="card"><button class="coachcard${l.id === CUR_LG ? ' now' : ''}" data-c="${c.id}" style="--lc:${l.color}">${av(c.id, passed(l) ? 'mad' : 'idle')}
-      <div class="grow"><p class="small" style="color:${l.color};font-weight:800;margin:0">${esc(l.name)}${c.boss ? ' · Final boss' : ''}</p><h3>${esc(c.name)}</h3>
+      <div class="grow"><p class="small" style="margin:0"><span class="lgpill" style="--lc:${l.color}">${esc(l.name)}${c.boss ? ' · Final boss' : ''}</span></p><h3>${esc(c.name)}</h3>
       <p class="small mute">${esc(coachPlaceName(c.id))} · ${c.tutor ? 'Teaches every lesson, then plays you' : levelWord(c.elo) + ' level'}</p>
       <p class="small rbwins">${pipsHtml(l)}<span>${esc(winsLine(l))}</span></p></div></button></div>`; }).join('');
   $$('[data-c]').forEach(b => b.onclick = () => { const id = b.dataset.c; setLeague(homeLg(id)); INTRO_LG.id = CUR_LG; save(); pregame(id); });
