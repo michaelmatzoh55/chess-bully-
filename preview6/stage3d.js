@@ -677,7 +677,55 @@ function limb(a, b, r1, r2, mat, seg = 18){
   g.add(cyl, j1, j2); return g;
 }
 const ball = (r, mat, pos = [0, 0, 0], sc = [1, 1, 1], seg = 28) => { const m = new T.Mesh(new T.SphereGeometry(r, seg, Math.round(seg * .7)), mat); m.position.set(...pos); m.scale.set(...sc); return m; };
+/* ---------------- his painted rivals, seated across the table ----------------
+   Each is his own painting, cut from its colored square: a flat portrait standing just past the board's far edge,
+   tilted to face you, with the table top hiding the lower chest so they read as sitting there. */
+const PAINT = { // fx: where the face sits across the picture; chin: chin height from the top
+  pops: { fx: .5, chin: .76 }, gertie: { fx: .55, chin: .7 }, prodigy: { fx: .57, chin: .6 },
+  closer: { fx: .46, chin: .7 }, frost: { fx: .52, chin: .68 }, bully: { fx: .6, chin: .7 } };
+const PAINT_PHI = self.CB3D_PPHI || .86, PAINT_Z = self.CB3D_PZ || 7.4, PAINT_CUT = .3, PAINT_ROOM = self.CB3D_PROOM || .25, TABLE_Y = -.32;
+let PAINT_SH = null;
+function makePainted(id){
+  const P = PAINT[id], root = new T.Group(), body = new T.Group(); root.add(body);
+  const tx = new T.TextureLoader().load(`rivals/${id}-cut.webp?v=1`); tx.encoding = T.sRGBEncoding; tx.anisotropy = 4;
+  const g = new T.PlaneGeometry(1, 1); g.translate(-(P.fx - .5), .5, 0);   // bottom edge on the origin, face centered
+  const mat = new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, toneMapped: false, color: 0xe2c4a4 });
+  const pic = new T.Mesh(g, mat); pic.renderOrder = 5; body.add(pic);
+  // a soft shadow on the table in front of them
+  if (!PAINT_SH){ const [c, x] = cv(256, 128), gr = x.createRadialGradient(128, 128, 6, 128, 128, 126); gr.addColorStop(0, 'rgba(0,0,0,.62)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.save(); x.scale(1, .5); x.fillRect(0, 0, 256, 256); x.restore(); PAINT_SH = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }); }
+  const sh = new T.Mesh(new T.PlaneGeometry(1.15, .34), PAINT_SH); sh.rotation.x = -Math.PI / 2; sh.renderOrder = 2; root.add(sh);
+  // a point on the face, for the camera's sums and for the talk bubble's tail
+  const head = new T.Object3D(); head.position.set(0, 1 - P.chin * .55, 0); body.add(head);
+  root.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = false; o.userData.nopick = true; } });
+  const parts = { root, body, head, pic, sh, painted: true, id, base: {}, tilt: 0, mood: 'idle' };
+  root.userData.rival = parts; root.userData.painted = true; root.userData.baseS = 1;
+  return root;
+}
+// size and place the portrait so the top of the head sits just under the screen's top band
+function placePainted(root, c, yTop){
+  const p = root.userData.rival, z = PAINT_Z;
+  const at = (s) => { const tilt = Math.atan2(c.position.y - (TABLE_Y + s * .55), Math.hypot(c.position.x, c.position.z) + z) * .9;
+    root.scale.setScalar(s); p.tilt = tilt; p.body.rotation.x = -tilt;
+    const yb = TABLE_Y - PAINT_CUT * s * Math.cos(tilt);
+    root.userData.seat = { y: yb, z }; applySide(W.side); root.updateMatrixWorld(true);
+    p.sh.position.set(0, (TABLE_Y + .004 - yb) / s, .62 / s + .02); };
+  const topY = (s) => { at(s); return p.body.localToWorld(new T.Vector3(0, 1, 0)).project(c).y; };
+  let lo = 1.5, hi = 16; for (let i = 0; i < 22; i++){ const m = (lo + hi) / 2; if (topY(m) < yTop) lo = m; else hi = m; }
+  at(lo); p.s = lo;
+}
+function stepPainted(p, t, dt){
+  const tt = t / 1000, b = p.body, m = p.mood;
+  const lean = p.lean ? Math.max(0, 1 - (t - p.lean) / 1100) : 0, reach = lean > 0 ? Math.sin(Math.PI * (1 - lean)) : 0;
+  const fresh = p.since ? Math.max(0, 1 - (t - p.since) / 900) : 0;
+  b.position.y = Math.sin(tt * 1.25) * .006 + (m === 'happy' ? Math.abs(Math.sin(tt * 11)) * .02 * fresh : 0) + (m === 'talk' ? Math.abs(Math.sin(tt * 8)) * .004 : 0);
+  b.scale.set(1 + Math.sin(tt * 1.25) * .003, 1 + Math.sin(tt * 1.25) * .005, 1);
+  b.rotation.x = -p.tilt - reach * .07 - (m === 'think' ? .03 : 0) + (m === 'happy' ? .02 : 0);
+  b.rotation.z = Math.sin(tt * .45) * .008 + (m === 'smug' ? .035 : m === 'think' ? -.025 : 0) + (m === 'mad' ? Math.sin(tt * 38) * .02 * fresh : 0);
+  b.position.x = Math.sin(tt * .3) * .006;
+  if (p.until && t > p.until){ p.until = 0; p.mood = 'idle'; }
+}
 function makeRival(id){
+  if (PAINT[id] && !self.CB3D_FIGURES) return makePainted(id);
   const L = LOOK[id]; if (!L) return null;
   const m = rivalMats(L), has = (k) => L.acc.some(a => a[0] === k), accC = (k) => (L.acc.find(a => a[0] === k) || [])[1];
   const root = new T.Group(), body = new T.Group(); root.add(body);
@@ -826,6 +874,7 @@ function makeRival(id){
   return root;
 }
 function setRivalMood(p, mood){
+  if (p.painted){ if (mood !== p.mood) p.since = performance.now(); p.mood = mood; return; }
   p.mood = mood;
   const mm = mood === 'idle' ? (p.base.stern ? 'mad' : 'neutral') : mood;
   if (p.mouths) for (const [k, o] of Object.entries(p.mouths)) o.visible = k === (p.mouths[mm] ? mm : 'neutral');
@@ -841,6 +890,7 @@ function setRivalMood(p, mood){
 }
 // gentle life, called every frame: breathing, looking about, blinking, talking
 function stepRival(p, t, dt){
+  if (p.painted) return stepPainted(p, t, dt);
   const tt = t / 1000, b = p.body;
   b.position.y = Math.sin(tt * 1.4) * .004;
   const lean = p.lean ? Math.max(0, 1 - (t - p.lean) / 900) : 0, reach = Math.sin(Math.PI * (1 - lean)) * (lean > 0);
@@ -973,9 +1023,10 @@ function setPlace(id){
   applySide(w.side);
   // table
   while (w.tableG.children.length) w.tableG.remove(w.tableG.children[0]);
-  const prof = [[0,-.32],[8.2,-.32],[8.42,-.36],[8.5,-.46],[8.48,-.62],[8.36,-.72],[0,-.72]].map(([x, y]) => new T.Vector2(x, y));
+  const TR = 7.0; // a table just big enough for the board's corners, so the rival sits right at its far edge
+  const prof = [[0,-.32],[TR,-.32],[TR + .1,-.335],[TR + .14,-.38],[TR + .13,-.5],[TR + .06,-.58],[0,-.58]].map(([x, y]) => new T.Vector2(x, y));
   const top = new T.Mesh(new T.LatheGeometry(prof, 128), tableMat(P.table)); top.castShadow = false; top.receiveShadow = false; w.tableG.add(top);
-  const flat = new T.Mesh(new T.CircleGeometry(8.2, 128), tableMat(P.table)); flat.rotation.x = -Math.PI / 2; flat.position.y = -.319; flat.receiveShadow = false; w.tableG.add(flat);
+  const flat = new T.Mesh(new T.CircleGeometry(TR, 128), tableMat(P.table)); flat.rotation.x = -Math.PI / 2; flat.position.y = -.319; flat.receiveShadow = false; w.tableG.add(flat);
   // a soft dark halo under the board in place of hard cast shadows on the table (those showed as a jagged strip)
   if (!M.halo){ const [c, x] = cv(256, 256), gr = x.createRadialGradient(128, 128, 40, 128, 128, 128); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(.55, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 256, 256); M.halo = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }); }
   { const h = new T.Mesh(new T.PlaneGeometry(12.5, 12.5), M.halo); h.rotation.x = -Math.PI / 2; h.position.y = -.316; h.renderOrder = 1; w.tableG.add(h); }
@@ -1084,7 +1135,8 @@ class Board3D {
     w.side = this.o.orient === 'w' ? 0 : Math.PI;
     const place = this.o.venue || COACH_PLACE[this.o.coach] || 'park';
     if (w.rival){ w.scene.remove(w.rival); w.rival = null; }
-    if (this.o.coach && !this.o.preview && !this.o.backdrop && !this.o.faceClear && LOOK[this.o.coach]){ w.rival = makeRival(this.o.coach); w.scene.add(w.rival); }
+    if (this.o.coach && !this.o.preview && !this.o.backdrop && PAINT[this.o.coach] && !self.CB3D_FIGURES){ w.rival = makeRival(this.o.coach); w.scene.add(w.rival); }
+    else if (this.o.coach && !this.o.preview && !this.o.backdrop && !this.o.faceClear && LOOK[this.o.coach]){ w.rival = makeRival(this.o.coach); w.scene.add(w.rival); }
     setPlace(place); applySide(w.side); Sound.start(PLACES[place].sound);
     w.glyph.material = mats().glyph[this.o.orient];
     w.view = { theta: this.o.backdrop ? w.view.theta : w.side, phi: this.homePhi(), zoom: this.o.backdrop ? 1.06 : 1 };
@@ -1141,7 +1193,7 @@ class Board3D {
       // the same screen, panels and coach always get the same camera, so Safari's bar sliding in and out costs nothing
       const Hpx = this.host.getBoundingClientRect().height || 600, ins = Object.assign({ top: 0, bottom: 0 }, this.insets);
       const fkey = [Math.round(Hpx), Math.round(this.host.getBoundingClientRect().width || 0), Math.round(ins.top), Math.round(ins.bottom), W.side.toFixed(3), c.fov, !!this.o.captures, !!this.o.preview, !!this.o.backdrop, !!this.o.faceClear, imm, w.rival ? w.rival.uuid : '', !!self.CB3D_PHI && self.CB3D_PHI, (imm && w.rival && ins.top > 0 && this.o.faceClear && !self.CB3D_PHI) ? 'h' : v.phi.toFixed(4)].join(',');
-      const hit = FITS.get(fkey);
+      const hit = w.rival && w.rival.userData.painted ? null : FITS.get(fkey);
       if (hit){ v.phi = hit.phi; this.fit = hit.fit; this._headY = hit.headY; this._topMax = hit.topMax; this._fitPhi = hit.phi; if (w.rival){ if (hit.rk) seatRival(...hit.rk); if (hit.rvis != null){ w.rival.visible = hit.rvis; this.el && this.el.classList.toggle('rv', hit.rvis); } } }
     }
     if (!this.fit){
@@ -1149,6 +1201,8 @@ class Board3D {
       const fkey = [Math.round(Hpx), Math.round(this.host.getBoundingClientRect().width || 0), Math.round(ins.top), Math.round(ins.bottom), W.side.toFixed(3), c.fov, !!this.o.captures, !!this.o.preview, !!this.o.backdrop, !!this.o.faceClear, imm, w.rival ? w.rival.uuid : '', !!self.CB3D_PHI && self.CB3D_PHI, (imm && w.rival && ins.top > 0 && this.o.faceClear && !self.CB3D_PHI) ? 'h' : v.phi.toFixed(4)].join(',');
       // when the floating panels take most of the screen, let them cover the edge of the table instead of shrinking it to nothing
       const most = Hpx * .6; if (ins.top + ins.bottom > most){ const k = most / (ins.top + ins.bottom); ins.top *= k; ins.bottom *= k; }
+      // a painted rival sits across the table: the board starts lower, leaving room for their face and shoulders
+      const painted = !!(w.rival && w.rival.userData.painted && imm), top0 = ins.top; if (painted) ins.top += Math.round(Hpx * PAINT_ROOM);
       const low = this.o.preview ? -.6 : imm ? Math.min(.2, -1 + 2 * (ins.bottom + 10) / Hpx) : -.95;
       const topMax = imm ? Math.max(low + .3, 1 - 2 * (ins.top + 10) / Hpx) : .9;
       const tryRad = (rad, head) => {
@@ -1168,7 +1222,8 @@ class Board3D {
         }
         return null;
       };
-      const hp = w.rival && w.rival.userData.rival && w.rival.userData.rival.head;
+      const hp = painted ? null : w.rival && w.rival.userData.rival && w.rival.userData.rival.head;
+      if (painted && !self.CB3D_PHI) v.phi = PAINT_PHI;
       // in a lesson the camera looks down as steeply as it can while the coach's whole face stays clear of the note,
       // so the board and its squares come out as big as the screen allows
       if (imm && hp && ins.top > 0 && this.o.faceClear && !self.CB3D_PHI){
@@ -1176,8 +1231,8 @@ class Board3D {
         for (const ph of [.6, .64, .68, .72, .76, .8, .84, .88, .9, .92, .94, .96].filter(x => x <= MAX_PHI)){ v.phi = ph; const a = search(null), f = a && search(head); if (f && f.rad <= a.rad * 1.02){ this.fit = f; break; } }
         if (!this.fit) v.phi = this.homePhi();
       }
-      if (!this.fit && this.o.faceClear && !self.CB3D_PHI) v.phi = self.CB3D_LESSON || .5;
-      if (!this.fit && this.sameAsLesson() && !self.CB3D_PHI) v.phi = self.CB3D_GLPHI || .6; // a touch less steep than a lesson, so the coach shows across the table; the board is the same width
+      if (!this.fit && !painted && this.o.faceClear && !self.CB3D_PHI) v.phi = self.CB3D_LESSON || .5;
+      if (!this.fit && !painted && this.sameAsLesson() && !self.CB3D_PHI) v.phi = self.CB3D_GLPHI || .6; // a touch less steep than a lesson, so the coach shows across the table; the board is the same width
       let found = this.fit || search(null);
       // otherwise the coach across the table keeps their face clear of the note at the top: the whole head if the
       // board only shrinks a little for it, else at least the eyes
@@ -1205,6 +1260,8 @@ class Board3D {
         w.rival.visible = ok; this.el && this.el.classList.toggle('rv', ok);
       } else if (w.rival){ w.rival.visible = true; this.el && this.el.classList.toggle('rv', !this.o.faceClear); }
       this.fit = found || { rad: 30, lift: .2 };
+      if (painted){ aim(this.fit.rad, this.fit.lift); placePainted(w.rival, c, 1 - 2 * (top0 + 6) / Hpx); w.rival.visible = true; if (this.el){ this.el.classList.add('rv'); this.el.classList.add('prv'); }
+        const hd = w.rival.userData.rival.head.getWorldPosition(new T.Vector3()).project(c); this.faceAt = { x: (hd.x + 1) / 2, y: (1 - hd.y) / 2 }; }
       if (hp){ aim(this.fit.rad, this.fit.lift); this._headY = hp.localToWorld(new T.Vector3(0, .12, 0)).project(c).y; this._topMax = topMax; }
       if (FITS.size > 60) FITS.clear();
       FITS.set(fkey, { fit: this.fit, phi: v.phi, headY: this._headY, topMax: this._topMax, rk: w.rival && w.rival.userData.seatK, rvis: w.rival ? w.rival.visible : null }); this._fitPhi = v.phi;

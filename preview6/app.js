@@ -3754,3 +3754,6 @@ self.__CB = { drill, reviewView, bigMoments, reviewHuman, warmupFirst, dueBlunde
 
 /* test copy only: ?autoend=w&rival=gertie plays a game and ends it, to check the result screen */
 { const m = /[?&]autoend=([wld])&rival=(\w+)/.exec(location.search); if (m) setTimeout(() => { self.__CB.coachGame(m[2], 'w'); setTimeout(() => self.__CB.endGame(m[1]), 4000); }, 2500); }
+
+/* test copy only: ?game=bully opens a game with that rival, ?lesson=pops opens their first lesson */
+{ const g = /[?&]game=(\w+)/.exec(location.search), l = /[?&]lesson=(\w+)/.exec(location.search); if (g || l) setTimeout(() => { if (g) self.__CB.coachGame(g[1], 'w'); else { self.__CB.route('coaches'); self.__CB.tutorLesson(l[1]); } }, 1500); }
