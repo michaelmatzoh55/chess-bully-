@@ -1454,7 +1454,9 @@ class Board3D {
     // pieces you take line up on the far right of the table, pieces you lose on the far left
     const mine = color !== (this.o.orient || 'w');
     const row = Math.floor(i / 8), col = i % 8;
-    const x = (mine ? 1 : -1) * (.7 + col * .5), z = -5.45 - row * .72;
+    // with a rival seated across, they gather at the far corners so the rival's chest stays clear
+    const pr = W.rival && W.rival.userData.painted;
+    const x = (mine ? 1 : -1) * (pr ? 2.9 + col * .44 : .7 + col * .5), z = pr ? -5.2 - row * .58 : -5.45 - row * .72;
     return [x, z];
   }
   render3d(animate, last){
