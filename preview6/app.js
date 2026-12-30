@@ -1232,6 +1232,7 @@ function teachPlan(ch, user, c){
 }
 function teachTip(ch, user, c){ return teachPlan(ch, user, c).text; }
 function coachGame(id, userColor, opt = {}){
+  if (ON_LADDER.has(id) && homeLg(id) !== CUR_LG) setLeague(homeLg(id));
   if (isTutor(id) && !opt.practice) return tutorView(id);
   if (COACH[id] && COACH[id].warmup && !opt.practice && !cRec(id).done) return courseView(id);
   if (!opt.warmed && !opt.practice && dueBlunders().length && S.warmDay !== dayKey()) { WARM_RV = ON_LADDER.has(id) ? id : null; return warmupFirst(() => coachGame(id, userColor, Object.assign({}, opt, { warmed: true }))); }
@@ -1289,7 +1290,7 @@ function coachGame(id, userColor, opt = {}){
   // a rival game opens like a real match: both players, who has White, who moves first
   if (!board3d() && !self.CB_FASTLEAD){
     const me = { n: (S.nick || 'You').slice(0, 14), pic: meAv() }, them = { n: shortName(c), pic: av(id, 'idle') };
-    const lg = c.rung ? `${LEAGUE[CUR_LG].short} · rival ${c.rung} of ${D.COACHES.length}` : '';
+    const L = ON_LADDER.has(c.id) ? leagueOf(c.id) : null, lg = L ? `${L.short} · ${passed(L) ? 'rematch' : 'win ' + (leagueDone(L) + 1) + ' of ' + WINS}` : '';
     faceoff(G.user === 'w' ? me : them, G.user === 'w' ? them : me, (lg ? lg + '. ' : '') + (G.user === 'w' ? 'You move first.' : shortName(c) + ' moves first.'));
   }
   cur.cleanup = () => { G.over = true; clearInterval(G.tick); ENG && ENG.stop(); };
