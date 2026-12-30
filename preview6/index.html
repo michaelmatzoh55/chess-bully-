@@ -1383,6 +1383,14 @@ html.set-classicm .clock:not(.low){background:#141416;color:#f2efe6}
 .intro #lvlStrip.grid6 .cc.lvl.face{padding:7px 4px 7px;gap:2px;box-shadow:inset 0 3px 0 var(--lc)}.intro #lvlStrip.grid6 .cc.lvl.face .avw{width:52px;height:52px;margin:0 0 2px}
 .intro #lvlStrip.grid6 .cc.lvl.face b{font-size:13.5px;line-height:1.1}.intro #lvlStrip.grid6 .cc.lvl.face .lv{font-size:12px}
 .intro #lvlStrip.grid6 .cc.lvl.face[aria-pressed=true]{border-color:var(--lc);background:color-mix(in srgb,var(--lc) 30%,transparent)}
+/* Dec 30: warm evening panel to sit with the crew pictures: dark glass, cream and gold words, bigger faces */
+.introPanel{background:rgba(24,14,8,.74);border-color:rgba(232,194,122,.26);color:#f6ead6}
+.intro .step{color:#e8c27a;opacity:1}
+.intro #lvlStrip.grid6 .cc.lvl.face{background:rgba(255,236,210,.07);border:1px solid rgba(232,194,122,.2);padding:8px 4px 8px}
+.intro #lvlStrip.grid6 .cc.lvl.face .avw{width:62px;height:62px}
+.intro #lvlStrip.grid6 .cc.lvl.face b{font-size:15.5px;color:#fff4e2}
+.intro #lvlStrip.grid6 .cc.lvl.face .lv{font-size:11.5px;font-weight:700;color:#e8c27a;line-height:1.15}
+@media (max-height:700px){.intro #lvlStrip.grid6 .cc.lvl.face .avw{width:58px;height:58px}}
 .lgpill{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--lc);color:#14111b;font:800 12.5px/1.35 Rubik,sans-serif}
 .pips{display:inline-flex;gap:4px;flex:none;vertical-align:middle}.pips i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}.pips i.on{background:#9be36b;box-shadow:inset 0 0 0 1.5px #5fae3a}
 .rbwins{display:flex;align-items:center;gap:8px;margin:0;font-weight:700;line-height:1.25}
@@ -1426,7 +1434,7 @@ if (/[?&]bgshot=1/.test(location.search)) document.write('<style>html,body{backg
 </div>
 <script>
 {
-  const V = '202612301258', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612301300', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;
