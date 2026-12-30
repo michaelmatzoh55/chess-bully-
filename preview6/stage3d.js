@@ -278,7 +278,7 @@ function mats(){
   // pieces: a dark outline round light pieces, and a soft bright edge on dark pieces so they stand out on dark squares
   M.line = { w: new T.MeshBasicMaterial({ visible: false }), b: new T.MeshBasicMaterial({ visible: false }) };
   M.groove = { w: new T.MeshStandardMaterial({ color: 0x24140a, roughness: .6 }), b: new T.MeshStandardMaterial({ color: 0x8a6448, roughness: .45 }) };
-  M.w.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'float cbLum = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); vec3 cbAlb = diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.001);\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, cbAlb * cbLum, 0.85);\n\tfloat cbF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.2);\n\tgl_FragColor.rgb *= mix(1.0, 0.55, cbF);\n#include <tonemapping_fragment>'); };
+  M.w.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'float cbLum = max(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.32); vec3 cbAlb = diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.001);\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, cbAlb * cbLum, 0.85);\n\tfloat cbF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.2);\n\tgl_FragColor.rgb *= mix(1.0, 0.55, cbF);\n#include <tonemapping_fragment>'); };
   M.w.customProgramCacheKey = () => 'cb-piece-w2';
   M.b.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'float cbLum = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); vec3 cbAlb = diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.001);\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, cbAlb * cbLum, 0.6);\n\tfloat cbR = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);\n\tgl_FragColor.rgb += vec3(0.42, 0.3, 0.2) * cbR;\n#include <tonemapping_fragment>'); };
   M.b.customProgramCacheKey = () => 'cb-piece-b2';
@@ -327,7 +327,7 @@ function tableMat(kind){
   else if (kind === 'marble'){ const t = texPair('marbleT2', 512, 0x1c1916, 0x5c5048, marbleFn(7), 1); m = new T.MeshPhysicalMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, clearcoat: .6, clearcoatRoughness: .1 }); }
   else if (kind === 'steel'){ const t = texPair('steel2', 512, 0x2a2724, 0x5a5550, steelFn(9), 1); m = new T.MeshStandardMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, metalness: .9 }); }
   else if (kind === 'laminate'){ { const t = texPair('walnutT5', 512, 0x070301, 0x1e0f06, woodFn(67, 26), 3); m = new T.MeshPhongMaterial({ map: t.map, specular: 0x040302, shininess: 30 }); } }
-  else if (kind === 'oak'){ const t = texPair('oak2', 512, 0x3a2112, 0x7a4c2a, woodFn(61, 22), 1); m = new T.MeshPhysicalMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, clearcoat: .45, clearcoatRoughness: .25 }); }
+  else if (kind === 'oak'){ const t = texPair('oak3', 512, 0x140904, 0x3a2210, woodFn(61, 22), 2); m = new T.MeshPhongMaterial({ map: t.map, specular: 0x040302, shininess: 30 }); }
   else { { const t = texPair('walnutT5', 512, 0x070301, 0x1e0f06, woodFn(67, 26), 3); m = new T.MeshPhongMaterial({ map: t.map, specular: 0x040302, shininess: 30 }); } }
   return (M[key] = m);
 }
