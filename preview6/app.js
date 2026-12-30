@@ -1154,7 +1154,7 @@ VIEWS.coaches = () => {
   D.LEAGUES.map(l => { const c = rivalOf(l), r = coachRec(c.id, l.id);
     return `<div class="card"><button class="coachcard${l.id === CUR_LG ? ' now' : ''}" data-c="${c.id}" style="--lc:${l.color}">${av(c.id, passed(l) ? 'mad' : 'idle')}
       <div class="grow"><p class="small" style="margin:0"><span class="lgpill" style="--lc:${l.color}">${esc(l.name)}${c.boss ? ' · Final boss' : ''}</span></p><h3>${esc(c.name)}</h3>
-      <p class="small mute">${esc(coachPlaceName(c.id))} · ${c.tutor ? 'Teaches every lesson, then plays you' : levelWord(c.elo) + ' level'}</p>
+      <p class="small mute">${c.tutor ? 'Teaches every lesson, then plays you' : esc(c.skill)}</p>
       <p class="small rbwins">${pipsHtml(l)}<span>${esc(winsLine(l))}</span></p></div></button></div>`; }).join('');
   $$('[data-c]').forEach(b => b.onclick = () => { const id = b.dataset.c; setLeague(homeLg(id)); INTRO_LG.id = CUR_LG; save(); pregame(id); });
 };
