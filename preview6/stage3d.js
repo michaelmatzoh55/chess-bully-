@@ -683,7 +683,7 @@ const ball = (r, mat, pos = [0, 0, 0], sc = [1, 1, 1], seg = 28) => { const m = 
 const PAINT = { // fx: where the face sits across the picture; chin: chin height from the top
   pops: { fx: .5, chin: .76 }, gertie: { fx: .55, chin: .7 }, prodigy: { fx: .57, chin: .6 },
   closer: { fx: .46, chin: .7 }, frost: { fx: .52, chin: .68 }, bully: { fx: .6, chin: .7 } };
-const PAINT_PHI = self.CB3D_PPHI || .86, PAINT_Z = self.CB3D_PZ || 7.4, PAINT_CUT = .3, PAINT_ROOM = self.CB3D_PROOM || .25, TABLE_Y = -.32;
+const PAINT_PHI = self.CB3D_PPHI || .86, PAINT_Z = self.CB3D_PZ || 7.4, PAINT_CUT = .1, PAINT_ROOM = self.CB3D_PROOM || .25, TABLE_Y = -.32;
 let PAINT_SH = null;
 function makePainted(id){
   const P = PAINT[id], root = new T.Group(), body = new T.Group(); root.add(body);
