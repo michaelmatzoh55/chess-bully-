@@ -950,14 +950,15 @@ VIEWS.home = () => {
   if (INTRO_LG.id && LEAGUE[INTRO_LG.id] && INTRO_LG.id !== CUR_LG) setLeague(INTRO_LG.id);
   let lg = LEAGUE[CUR_LG];
   // the six levels as six faces: tap one to play that level's rival
+  const pic = (id) => `<span class="fpic" style="background:${(COACH[id] || {}).color || '#333'}"><img src="${A.portraitSrc(id, 'idle')}" alt=""></span>`;
   const sixCards = () => D.LEAGUES.map(l => { const id = l.ids[0], c = COACH[id], done = passed(l);
-    return `<button class="cc sixc${done ? ' beat' : ''}${c.boss ? ' boss' : ''}" data-c="${id}" aria-pressed="${id === coach}" aria-label="${esc(c.name)}, ${esc(l.name)}" style="--lc:${l.color}">${done ? `<i class="ok">✓</i>` : ''}${av(id, 'idle', 'sm')}<b>${esc(l.short)}</b></button>`; }).join('');
+    return `<button class="cc sixc${done ? ' beat' : ''}${c.boss ? ' boss' : ''}" data-c="${id}" aria-pressed="${id === coach}" aria-label="${esc(c.name)}, ${esc(l.name)}" style="--lc:${l.color}">${done ? `<i class="ok">✓</i>` : ''}${pic(id)}<span class="fstrip"><b>${esc(l.short)}</b></span></button>`; }).join('');
   const bigCard = (id) => { const l = leagueOf(id), c = COACH[id];
-    return `<div class="rbface">${av(id, 'idle', 'lg')}</div><div class="grow rbtx"><small style="color:${l.color}">${esc(l.name)}${c.boss ? ' · Final boss' : ''}</small><b>${esc(c.name)}</b><span class="rbwins">${pipsHtml(l)}<span>${esc(winsLine(l))}</span></span></div>`; };
+    return `<div class="rbface">${pic(id)}</div><div class="grow rbtx"><small style="color:${l.color}">${esc(l.name)}${c.boss ? ' · Final boss' : ''}</small><b>${esc(c.name)}</b><span class="rbwins">${pipsHtml(l)}<span>${esc(winsLine(l))}</span></span></div>`; };
   const needsStart = !isNew && !S.ladderStart && D.LEAGUES.length > 1; let startPick = null;
   // every level's card shows that level's rival, so the six faces are on Home from the very first visit
-  const startCards = D.LEAGUES.map((l, i) => `<button class="cc lvl lgpick face" data-start="${l.id}" aria-pressed="false" style="--lc:${l.color}">${av(l.ids[0], 'idle', 'sm')}<b>${esc(l.short)}</b><span class="lv">${esc(shortName(rivalOf(l)))}</span></button>`).join('');
-  const levelCards = LEVELS.map(([k, t, sub], i) => `<button class="cc lvl face" data-l="${k}" aria-pressed="false" style="--lc:${D.LEAGUES[i].color}">${av(D.LEAGUES[i].ids[0], 'idle', 'sm')}<b>${esc(shortName(rivalOf(D.LEAGUES[i])))}</b><span class="lv">${esc(t)}</span></button>`).join('');
+  const startCards = D.LEAGUES.map((l, i) => `<button class="cc lvl lgpick face" data-start="${l.id}" aria-pressed="false" style="--lc:${l.color}">${pic(l.ids[0])}<span class="fstrip"><b>${esc(shortName(rivalOf(l)))}</b><span class="lv">${esc(l.short)}</span></span></button>`).join('');
+  const levelCards = LEVELS.map(([k, t, sub], i) => `<button class="cc lvl face" data-l="${k}" aria-pressed="false" style="--lc:${D.LEAGUES[i].color}">${pic(D.LEAGUES[i].ids[0])}<span class="fstrip"><b>${esc(shortName(rivalOf(D.LEAGUES[i])))}</b><span class="lv">${esc(t)}</span></span></button>`).join('');
   const placeCards = `<button class="plc" data-p="auto" aria-pressed="${!pickedPlace()}"><img id="autoImg" alt="" src="places/${place()}.jpg?v=2"><i class="badge">Rival's spot</i><span id="autoName">${P[CB_3D.COACH_PLACE[coach]] ? plTwo(CB_3D.COACH_PLACE[coach]) : 'Their own place'}</span></button>` +
     (pickedPlace() ? [pickedPlace(), ...order.filter(id => id !== pickedPlace())] : order).map(id => `<button class="plc" data-p="${id}" aria-pressed="${pickedPlace() === id}"><img alt="" src="places/${id}.jpg?v=2" loading="lazy"><span title="${esc(P[id].label)}">${plTwo(id)}</span></button>`).join('') +
     `<button class="plc more" id="plMore" data-go="places" aria-label="See all ${order.length} places"><i class="mosaic">${['library', 'vault', 'poolhall', 'tokyo'].map(id => `<img alt="" src="places/${id}.jpg?v=2" loading="lazy">`).join('')}</i><span>All ${order.length} places</span></button>`;

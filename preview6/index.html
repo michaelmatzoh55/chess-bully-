@@ -1391,6 +1391,33 @@ html.set-classicm .clock:not(.low){background:#141416;color:#f2efe6}
 .intro #lvlStrip.grid6 .cc.lvl.face b{font-size:15.5px;color:#fff4e2}
 .intro #lvlStrip.grid6 .cc.lvl.face .lv{font-size:11.5px;font-weight:700;color:#e8c27a;line-height:1.15}
 @media (max-height:700px){.intro #lvlStrip.grid6 .cc.lvl.face .avw{width:54px;height:54px}.intro #lvlStrip.grid6 .cc.lvl.face{padding:6px 4px 7px}.intro .biglogo{width:min(64%,220px,calc(19svh * 1.42))}}
+/* Dec 30 pass 2: his painted art is the star. Each picture fills its card, name and level on a dark strip at the bottom */
+.fpic{display:block;position:absolute;inset:0;overflow:hidden}
+.fpic img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}
+.intro #lvlStrip.grid6 .cc.lvl.face{position:relative;display:block;height:clamp(112px,17.5svh,140px);padding:0;overflow:hidden;border:2px solid color-mix(in srgb,var(--lc) 70%,transparent);box-shadow:0 6px 16px rgba(0,0,0,.35);background:#1a120c}
+.intro #lvlStrip.grid6 .cc.lvl.face[aria-pressed=true]{border-color:#ffd36a;box-shadow:0 0 0 2px #ffd36a,0 6px 16px rgba(0,0,0,.35)}
+.fstrip{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:16px 7px 5px;background:linear-gradient(180deg,rgba(14,8,4,0),rgba(14,8,4,.82) 38%,rgba(14,8,4,.94));text-align:left}
+.intro #lvlStrip.grid6 .cc.lvl.face .fstrip b{font:800 15px/1.05 Rubik,sans-serif;color:#fff4e2;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.intro #lvlStrip.grid6 .cc.lvl.face .fstrip .lv{font:700 11px/1.1 Rubik,sans-serif;color:#f0c674;white-space:nowrap}
+/* the six faces under the rival card */
+.intro #lvlStrip.six .cc.sixc{display:block;height:64px;padding:0;overflow:hidden;border:2px solid color-mix(in srgb,var(--lc) 70%,transparent);box-shadow:none;background:#1a120c}
+.intro #lvlStrip.six .cc.sixc[aria-pressed=true]{border-color:#ffd36a;box-shadow:0 0 0 2px #ffd36a}
+.intro #lvlStrip.six .cc.sixc .fstrip{align-items:center;padding:10px 1px 3px}
+.intro #lvlStrip.six .cc.sixc .fstrip b{font:800 10.5px/1 Rubik,sans-serif;color:#fff4e2;letter-spacing:-.02em}
+.intro #lvlStrip.six .cc.sixc .ok{z-index:2}
+/* the rival card: a big portrait, not a dot */
+.intro .rivalbig{align-items:stretch;padding:0;overflow:hidden;gap:0;background:linear-gradient(90deg,rgba(26,15,8,.2),rgba(20,12,6,.9) 40%)}
+.intro .rivalbig .rbface{position:relative;flex:none;width:106px;height:112px}
+.intro .rivalbig .rbtx{padding:12px 12px 10px;justify-content:center}
+.intro .rbtx>b{font-size:24px;color:#fff4e2}
+/* home backdrop: deep warm dark with a soft golden glow, no busy trees behind the logo */
+.intro::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 70% at 50% 8%,rgba(150,86,32,.55),rgba(60,30,12,.2) 45%,transparent 70%),linear-gradient(180deg,rgba(24,12,5,.9),rgba(18,9,4,.86) 55%,rgba(10,5,2,.7))}
+/* the 3D table: a soft dark vignette so the table's edge melts into the evening instead of a hard rim */
+body.imm #main>.boardwrap.w3 .b3::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(120% 80% at 50% 60%,rgba(10,5,2,0) 50%,rgba(10,5,2,.55) 100%)}
+/* place pictures: warm and rich, not gray */
+.plc img{filter:saturate(1.35) contrast(1.18) brightness(.92) sepia(.22)}
+.plc::after{content:'';position:absolute;left:0;right:0;top:0;height:50%;pointer-events:none;background:linear-gradient(180deg,rgba(255,170,80,.14),rgba(255,140,50,0))}
+
 .lgpill{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--lc);color:#14111b;font:800 12.5px/1.35 Rubik,sans-serif}
 .pips{display:inline-flex;gap:4px;flex:none;vertical-align:middle}.pips i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}.pips i.on{background:#9be36b;box-shadow:inset 0 0 0 1.5px #5fae3a}
 .rbwins{display:flex;align-items:center;gap:8px;margin:0;font-weight:700;line-height:1.25}
@@ -1434,7 +1461,7 @@ if (/[?&]bgshot=1/.test(location.search)) document.write('<style>html,body{backg
 </div>
 <script>
 {
-  const V = '202612301307', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
+  const V = '202612301314', load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = f + '?v=' + V; s.onload = res; s.onerror = () => rej(new Error(f)); document.body.appendChild(s); });
   const fail = () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="card"><h3>Chess Bully could not load</h3><p class="mute">Check your connection and open the page again.</p></div>'; };
   import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js').then(async (m) => {
     globalThis.Chess = m.Chess; globalThis.validateFen = m.validateFen;

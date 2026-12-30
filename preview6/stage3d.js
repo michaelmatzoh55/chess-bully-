@@ -258,7 +258,7 @@ function mats(){
   const felt = texPair('felt', 128, 0x0c2a17, 0x1f5a35, feltFn(5), 2);
   M = {
     w: new T.MeshPhysicalMaterial({ color: 0xffffff, map: box.map, roughness: .42, clearcoat: .8, clearcoatRoughness: .1, envMapIntensity: .9 }),
-    b: new T.MeshPhysicalMaterial({ color: 0xffffff, map: ebo.map, roughness: .38, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1.1 }),
+    b: new T.MeshPhysicalMaterial({ color: 0xffffff, map: ebo.map, roughness: .45, clearcoat: .55, clearcoatRoughness: .28, envMapIntensity: .8 }),
     felt: new T.MeshStandardMaterial({ color: 0xffffff, map: felt.map, roughness: 1 }),
     lt: new T.MeshPhysicalMaterial({ color: 0xffffff, map: maple.map, roughnessMap: maple.rough, roughness: .8, clearcoat: .35, clearcoatRoughness: .3 }),
     dk: new T.MeshPhysicalMaterial({ color: 0xffffff, map: walnut.map, roughnessMap: walnut.rough, roughness: .8, clearcoat: .35, clearcoatRoughness: .3 }),
@@ -278,9 +278,9 @@ function mats(){
   // pieces: a dark outline round light pieces, and a soft bright edge on dark pieces so they stand out on dark squares
   M.line = { w: new T.MeshBasicMaterial({ visible: false }), b: new T.MeshBasicMaterial({ visible: false }) };
   M.groove = { w: new T.MeshStandardMaterial({ color: 0x24140a, roughness: .6 }), b: new T.MeshStandardMaterial({ color: 0x8a6448, roughness: .45 }) };
-  M.w.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'float cbLum = max(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.32); vec3 cbAlb = diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.001);\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, cbAlb * cbLum, 0.85);\n\tfloat cbF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.2);\n\tgl_FragColor.rgb *= mix(1.0, 0.55, cbF);\n#include <tonemapping_fragment>'); };
+  M.w.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'float cbLum = max(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.14); vec3 cbAlb = diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.001);\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, cbAlb * cbLum, 0.85);\n\tfloat cbF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.2);\n\tgl_FragColor.rgb *= mix(1.0, 0.55, cbF);\n#include <tonemapping_fragment>'); };
   M.w.customProgramCacheKey = () => 'cb-piece-w2';
-  M.b.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'float cbLum = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); vec3 cbAlb = diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.001);\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, cbAlb * cbLum, 0.6);\n\tfloat cbR = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);\n\tgl_FragColor.rgb += vec3(0.42, 0.3, 0.2) * cbR;\n#include <tonemapping_fragment>'); };
+  M.b.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'float cbLum = min(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.3); vec3 cbAlb = diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.001);\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, cbAlb * cbLum, 0.6);\n\tfloat cbR = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);\n\tgl_FragColor.rgb += vec3(0.42, 0.3, 0.2) * cbR;\n#include <tonemapping_fragment>'); };
   M.b.customProgramCacheKey = () => 'cb-piece-b2';
   M.mark = {};
   for (const [k, col, op] of [['last',0xf6d743,.36],['sel',0x5fe08a,.5],['chk',0xff2b2b,.55],['hint',0xb98cff,.55],['goal',0xffd23f,.55],['good',0x3fd06a,.5],['bad',0xff3b3b,.5],['to',0x5fe08a,.3]])
@@ -323,12 +323,12 @@ function tableMat(kind){
   const key = 'table-' + kind;
   if (M[key]) return M[key];
   let m;
-  if (kind === 'stone'){ { const t = texPair('walnutT5', 512, 0x070301, 0x1e0f06, woodFn(67, 26), 3); m = new T.MeshPhongMaterial({ map: t.map, specular: 0x040302, shininess: 30 }); } }
+  if (kind === 'stone'){ { const t = texPair('walnutT7', 512, 0x060201, 0x2a1609, woodFn(67, 9, .5), 2); m = new T.MeshPhongMaterial({ map: t.map, specular: 0x040302, shininess: 30 }); } }
   else if (kind === 'marble'){ const t = texPair('marbleT2', 512, 0x1c1916, 0x5c5048, marbleFn(7), 1); m = new T.MeshPhysicalMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, clearcoat: .6, clearcoatRoughness: .1 }); }
   else if (kind === 'steel'){ const t = texPair('steel2', 512, 0x2a2724, 0x5a5550, steelFn(9), 1); m = new T.MeshStandardMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, metalness: .9 }); }
-  else if (kind === 'laminate'){ { const t = texPair('walnutT5', 512, 0x070301, 0x1e0f06, woodFn(67, 26), 3); m = new T.MeshPhongMaterial({ map: t.map, specular: 0x040302, shininess: 30 }); } }
+  else if (kind === 'laminate'){ { const t = texPair('walnutT7', 512, 0x060201, 0x2a1609, woodFn(67, 9, .5), 2); m = new T.MeshPhongMaterial({ map: t.map, specular: 0x040302, shininess: 30 }); } }
   else if (kind === 'oak'){ const t = texPair('oak3', 512, 0x140904, 0x3a2210, woodFn(61, 22), 2); m = new T.MeshPhongMaterial({ map: t.map, specular: 0x040302, shininess: 30 }); }
-  else { { const t = texPair('walnutT5', 512, 0x070301, 0x1e0f06, woodFn(67, 26), 3); m = new T.MeshPhongMaterial({ map: t.map, specular: 0x040302, shininess: 30 }); } }
+  else { { const t = texPair('walnutT7', 512, 0x060201, 0x2a1609, woodFn(67, 9, .5), 2); m = new T.MeshPhongMaterial({ map: t.map, specular: 0x040302, shininess: 30 }); } }
   return (M[key] = m);
 }
 
@@ -408,7 +408,7 @@ function pieceGeos(){
   // the king's cross, with arms that flare out at the ends
   const cs = new T.Shape(), V2 = (x, y) => new T.Vector2(x, y);
   cs.moveTo(-.03, 0); cs.lineTo(.03, 0); cs.lineTo(.026, .1); cs.lineTo(.1, .085); cs.lineTo(.1, .165); cs.lineTo(.026, .15); cs.lineTo(.042, .25); cs.lineTo(-.042, .25); cs.lineTo(-.026, .15); cs.lineTo(-.1, .165); cs.lineTo(-.1, .085); cs.lineTo(-.026, .1); cs.closePath();
-  const cg = new T.ExtrudeGeometry(cs, { depth: .045, bevelEnabled: true, bevelThickness: .016, bevelSize: .012, bevelSegments: 2 }); cg.scale(1.12, 1.12, 1); cg.translate(0, 0, -.0225); PG.k[1] = cg;
+  const cg = new T.ExtrudeGeometry(cs, { depth: .045, bevelEnabled: true, bevelThickness: .016, bevelSize: .012, bevelSegments: 2 }); cg.scale(1.5, 1.5, 1.3); cg.translate(0, 0, -.03); PG.k[1] = cg;
   // the knight: a thick arched neck, a slimmer head bent forward with a long face, round cheeks, two ears and an open mouth
   const taper = (g, x0, span, lo) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++){ const x = p.getX(i), y = p.getY(i), t = Math.min(1, Math.max(0, (x0 - x) / span)), ear = y > 1.01 ? .7 : 1; p.setZ(i, p.getZ(i) * (lo + (1 - lo) * Math.sqrt(t)) * ear); } };
   const neck = new T.Shape();
@@ -524,7 +524,7 @@ function propFor(kind){
 /* ---------------- life in the air ---------------- */
 function makeFx(kind){
   const grp = new T.Group(); grp.userData = { kind, parts: [] };
-  const N = { pollen: 70, motes: 120, dust: 120, sparkle: 50, fireflies: 26, steam: 0 }[kind] || 0;
+  const N = { pollen: 0, motes: 0, dust: 0, sparkle: 0, fireflies: 26, steam: 0 }[kind] || 0;
   if (N){
     const pos = new Float32Array(N * 3), seeds = [];
     for (let i = 0; i < N; i++){ const p = [(Math.random() - .5) * 26, Math.random() * 12 + .5, -Math.random() * 18 + 4]; pos.set(p, i * 3); seeds.push({ p, v: [(Math.random() - .5) * .2, (Math.random() - .3) * .12, (Math.random() - .5) * .2], ph: Math.random() * 6 }); }
@@ -912,7 +912,9 @@ function world(){
       this.matrix.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); this.matrix.multiply(c.projectionMatrix); this.matrix.multiply(c.matrixWorldInverse); }; }
   const fill = new T.HemisphereLight(0xffffff, 0x302820, .08); scene.add(fill);
   // a warm lamp over the board: golden light on the pieces, the table falling off into shadow around it
-  // (no extra lamp: it washed the dark table out)
+  // a warm light from the player's side gives the ivory real shading, and a soft warm pool sits over the table
+  const key = new T.DirectionalLight(0xffcf96, .55); key.position.set(-5, 9, 13); scene.add(key);
+  const pool = new T.SpotLight(0xffb36a, .9, 40, .62, 1, 1); pool.position.set(0, 16, 1); pool.target.position.set(0, 0, 0); scene.add(pool, pool.target);
   // table
   const tableG = new T.Group(); scene.add(tableG);
   // board
@@ -972,8 +974,11 @@ function setPlace(id){
   // table
   while (w.tableG.children.length) w.tableG.remove(w.tableG.children[0]);
   const prof = [[0,-.32],[8.2,-.32],[8.42,-.36],[8.5,-.46],[8.48,-.62],[8.36,-.72],[0,-.72]].map(([x, y]) => new T.Vector2(x, y));
-  const top = new T.Mesh(new T.LatheGeometry(prof, 128), tableMat(P.table)); top.castShadow = false; top.receiveShadow = true; w.tableG.add(top);
-  const flat = new T.Mesh(new T.CircleGeometry(8.2, 128), tableMat(P.table)); flat.rotation.x = -Math.PI / 2; flat.position.y = -.319; flat.receiveShadow = true; w.tableG.add(flat);
+  const top = new T.Mesh(new T.LatheGeometry(prof, 128), tableMat(P.table)); top.castShadow = false; top.receiveShadow = false; w.tableG.add(top);
+  const flat = new T.Mesh(new T.CircleGeometry(8.2, 128), tableMat(P.table)); flat.rotation.x = -Math.PI / 2; flat.position.y = -.319; flat.receiveShadow = false; w.tableG.add(flat);
+  // a soft dark halo under the board in place of hard cast shadows on the table (those showed as a jagged strip)
+  if (!M.halo){ const [c, x] = cv(256, 256), gr = x.createRadialGradient(128, 128, 40, 128, 128, 128); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(.55, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 256, 256); M.halo = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }); }
+  { const h = new T.Mesh(new T.PlaneGeometry(12.5, 12.5), M.halo); h.rotation.x = -Math.PI / 2; h.position.y = -.316; h.renderOrder = 1; w.tableG.add(h); }
   // prop and life
   if (w.prop) w.scene.remove(w.prop); w.prop = propFor(P.prop); w.prop.position.y = -.32; w.scene.add(w.prop);
   if (w.fx) w.scene.remove(w.fx); w.fx = makeFx(P.fx); w.scene.add(w.fx);
@@ -1003,7 +1008,7 @@ function applySide(a){
   const rot = (x, z) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
   // the photo can't turn, so the sun stays put; the table things sit on the far side of whoever's view
   const s = P.sun; w.sun.position.set(s[0] * 40, s[1] * 40, s[2] * 40); w.sun.target.position.set(0, 0, 0);
-  if (w.prop){ const [x, z] = rot(-6.9, -6.9); w.prop.position.x = x; w.prop.position.z = z; }
+  if (w.prop){ const [x, z] = rot(-6.9, -6.9); w.prop.position.x = x; w.prop.position.z = z; w.prop.visible = false; } // the table stays clear: a cup half off the screen looked like a mistake
   if (w.capG) w.capG.rotation.y = a;
   if (w.rival){ const st = w.rival.userData.seat || { y: RIVAL_Y, z: RIVAL_Z }; const [x, z] = rot(0, -st.z); w.rival.position.set(x, st.y, z); w.rival.rotation.y = a; }
 }
@@ -1038,7 +1043,7 @@ function finishTweens(){ for (const tw of W.tweens.splice(0)){ tw.step(1, 1); tw
 // a fat arrow from one square to another: shaft and head sized so even a one-square move shows a clear head
 function arrowShape(L, grow){
   const g = grow || 0, hw = .15 + g, hh = .36 + g * 1.4, hl = Math.min(.46 + g, L * .55), s = new T.Shape(), b = -g + .32;
-  s.moveTo(b, -hw); s.lineTo(L - hl, -hw); s.lineTo(L - hl, -hh); s.lineTo(L + g * 1.8, 0); s.lineTo(L - hl, hh); s.lineTo(L - hl, hw); s.lineTo(b, hw); s.closePath();
+  s.moveTo(b, -hw); s.lineTo(L - hl, -hw); s.lineTo(L - hl, -hh); s.lineTo(L + g * 1.8, 0); s.lineTo(L - hl, hh); s.lineTo(L - hl, hw); s.lineTo(b, hw); s.absarc(b, 0, hw, Math.PI / 2, Math.PI * 1.5, false); s.closePath();
   return new T.ShapeGeometry(s);
 }
 function sqXZ(sq){ return [FILES.indexOf(sq[0]) - 3.5, 3.5 - (+sq[1] - 1)]; }
@@ -1120,7 +1125,7 @@ class Board3D {
     const target = new T.Vector3(0, 0, 0);
     const pos = (rad) => new T.Vector3(rad * Math.sin(v.phi) * Math.sin(v.theta), rad * Math.cos(v.phi), rad * Math.sin(v.phi) * Math.cos(v.theta));
     const far = [[-4.4, .9, -4.4], [4.4, .9, -4.4], ...(this.o.captures && !this.sameAsLesson() ? [[-4.2, .7, -5.6], [4.2, .7, -5.6]] : [])].map(([x, y, z]) => [x * Math.cos(W.side) + z * Math.sin(W.side), y, -x * Math.sin(W.side) + z * Math.cos(W.side)]);
-    const corners = [[-4.6, 0, -4.6], [4.6, 0, -4.6], [-4.6, 0, 4.6], [4.6, 0, 4.6], ...far].map(p => new T.Vector3(...p));
+    const corners = [[-4.95, 0, -4.6], [4.95, 0, -4.6], [-4.95, 0, 4.6], [4.95, 0, 4.6], ...far].map(p => new T.Vector3(...p));
     const aim = (rad, lift) => { c.position.copy(pos(rad)); c.lookAt(target); c.rotateX(lift); c.updateMatrixWorld(); };
     const imm = this.o.immersive || this.o.backdrop;
     // behind the home screen: eyes level with the table, so the place's skyline shows in the gap between the logo
@@ -1151,7 +1156,7 @@ class Board3D {
         for (let i = 0; i < 18; i++){ const mid = (lo + hi) / 2; aim(rad, mid); const minY = Math.min(...corners.map(p => p.clone().project(c).y)); if (minY >= low) lo = mid; else hi = mid; }
         aim(rad, lo);
         const ps = corners.map(p => p.clone().project(c));
-        const sx = imm ? [[-4, 0, 4], [4, 0, 4], [-4, 0, -4], [4, 0, -4]].map(p => new T.Vector3(...p).project(c)).every(q => Math.abs(q.x) < .985) && [[-4.18, 0, 3.5], [4.18, 0, 3.5], [-4.18, 0, -3.5], [4.18, 0, -3.5]].map(p => new T.Vector3(...p).project(c)).every(q => Math.abs(q.x) < .965) && ps.every(q => Math.abs(q.x) < (self.CB3D_XLIM || 1.2)) : ps.every(q => Math.abs(q.x) < .97);
+        const sx = imm ? [[-4, 0, 4], [4, 0, 4], [-4, 0, -4], [4, 0, -4]].map(p => new T.Vector3(...p).project(c)).every(q => Math.abs(q.x) < .93) && [[-4.62, 0, 4.2], [4.62, 0, 4.2], [-4.62, 0, -4.2], [4.62, 0, -4.2]].map(p => new T.Vector3(...p).project(c)).every(q => Math.abs(q.x) < .95) && ps.every(q => Math.abs(q.x) < (self.CB3D_XLIM || 1.2)) : ps.every(q => Math.abs(q.x) < .97);
         return sx && ps.every(q => q.y < topMax && q.y >= low - .02) && (!head || [].concat(head).every(h => h.clone().project(c).y < topMax)) ? { rad, lift: lo } : null;
       };
       // a coarse pass first, then a fine one just before the first distance that fits: a quarter of the work on a phone
@@ -1491,9 +1496,17 @@ class Board3D {
       const [x1, z1] = sqXZ(a.from), [x2, z2] = sqXZ(a.to); const L = Math.hypot(x2 - x1, z2 - z1) - .42, k = mm.arrow[a.kind] ? a.kind : 'hint', rz = Math.atan2(-(z2 - z1), x2 - x1);
       // the start and end squares light up in the arrow's color too
       if (k !== 'bad') for (const [x, z] of [[x1, z1], [x2, z2]]){ const q = new T.Mesh(new T.PlaneGeometry(.96, .96), mm.arrowSq[k]); q.rotation.x = -Math.PI / 2; q.position.set(x, .007, z); w.arrows.add(q); }
-      const e = new T.Mesh(arrowShape(L, .12), mm.arrowEdge); e.rotation.x = -Math.PI / 2; e.rotation.z = rz; e.position.set(x1, .012, z1); e.renderOrder = 20; w.arrows.add(e);
-      const m = new T.Mesh(arrowShape(L), mm.arrow[k]);
-      m.rotation.x = -Math.PI / 2; m.rotation.z = rz; m.position.set(x1, .013, z1); m.renderOrder = 21; w.arrows.add(m);
+      // a straight arrow whose path runs under pieces is drawn only over the open squares, so its head is never hidden behind a piece
+      let ox = x1, oz = z1, LL = L;
+      { const df = FILES.indexOf(a.to[0]) - FILES.indexOf(a.from[0]), dr = +a.to[1] - +a.from[1], n = Math.max(Math.abs(df), Math.abs(dr));
+        if (n > 2 && (df === 0 || dr === 0 || Math.abs(df) === Math.abs(dr))){
+          const sf = Math.sign(df), sr = Math.sign(dr), at = (i) => FILES[FILES.indexOf(a.from[0]) + sf * i] + (+a.from[1] + sr * i);
+          let s0 = 0, e0 = n; while (s0 + 1 < n && this.pos[at(s0 + 1)]) s0++; while (e0 - 1 > s0 && this.pos[at(e0 - 1)]) e0--;
+          if ((s0 > 0 || e0 < n) && e0 - s0 >= 2){ const ux = (x2 - x1) / n, uz = (z2 - z1) / n; ox = x1 + ux * s0; oz = z1 + uz * s0; LL = Math.hypot(ux, uz) * (e0 - s0) - .42; }
+        } }
+      const e = new T.Mesh(arrowShape(LL, .12), mm.arrowEdge); e.rotation.x = -Math.PI / 2; e.rotation.z = rz; e.position.set(ox, .012, oz); e.renderOrder = 20; w.arrows.add(e);
+      const m = new T.Mesh(arrowShape(LL), mm.arrow[k]);
+      m.rotation.x = -Math.PI / 2; m.rotation.z = rz; m.position.set(ox, .013, oz); m.renderOrder = 21; w.arrows.add(m);
     }
     while (w.extras.children.length) w.extras.remove(w.extras.children[0]);
     // square names written on the squares (lessons): 'all' names every square, a list names just those

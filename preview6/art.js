@@ -229,5 +229,5 @@ const ICONS = {
   back:'<path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.5"/>',
 };
 function icon(n){ return `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><g fill="currentColor">${ICONS[n]}</g></svg>`; }
-self.CB_ART = { piece, avatar, player, icon, playerAv, PLAYERS };
+self.CB_ART = { piece, avatar, player, icon, playerAv, PLAYERS, portraitSrc };
 })();
