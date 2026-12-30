@@ -987,7 +987,7 @@ VIEWS.home = () => {
     $('#autoImg').src = `places/${own}.jpg?v=2`; $('#autoName').innerHTML = plTwo(own);
     if (needsStart){ $$('#lvlStrip [data-start]').forEach(b => b.setAttribute('aria-pressed', b.dataset.start === startPick)); $('#sitBtn').textContent = startPick ? `Start in the ${LEAGUE[startPick].name}` : 'Pick a league'; $('#sitBtn').disabled = false; }
     else { /* level pick or ladder below */ }
-    { const n = $('#clkNote'), k = !isNew && !needsStart && COACH[coach] && CLOCKS[COACH[coach].tier]; if (n){ n.hidden = !k; n.innerHTML = k ? `Games with ${esc(shortName(COACH[coach]))} use a chess clock: ${esc(k.say.split(',')[0])}. <button class="linkbtn" id="clkHow">How it works</button>` : ''; const hb = $('#clkHow'); if (hb) hb.onclick = () => clockHelp(COACH[coach].tier, null); } }
+    { const n = $('#clkNote'), k = !isNew && !needsStart && COACH[coach] && CLOCKS[COACH[coach].tier]; if (n){ n.hidden = !k; n.innerHTML = k ? `Clock game: ${esc(k.say.split(',')[0])}. <button class="linkbtn" id="clkHow">How it works</button>` : ''; const hb = $('#clkHow'); if (hb) hb.onclick = () => clockHelp(COACH[coach].tier, null); } }
     if (!isNew){ $("#quote").textContent = COACH[coach].tag || pick(COACH[coach].intro); $('#sitBtn').textContent = isTutor(coach) ? `Sit down with ${shortName(COACH[coach])}` : `Play ${COACH[coach].name}`; if ($('#colSeg')) $('#colSeg').hidden = isTutor(coach); }
     else { $('#sitBtn').textContent = level === 'new' ? 'Start lesson one' : 'Sit down'; $('#sitBtn').disabled = false; }
     backdrop(place());
