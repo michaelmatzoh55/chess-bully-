@@ -209,16 +209,16 @@ function texPair(key, size, a, b, fn, rep=1){
 function glyphCanvas(side){
   const S = 1024, [c, x] = cv(S, S); x.clearRect(0, 0, S, S);
   const m = S * .6 / 9.2, sq = (S - 2 * m) / 8;
-  x.strokeStyle = 'rgba(226,196,140,.75)'; x.lineWidth = 4; x.strokeRect(m - 9, m - 9, S - 2 * m + 18, S - 2 * m + 18);
+  x.strokeStyle = 'rgba(232,194,122,.6)'; x.lineWidth = 3; x.strokeRect(m - 9, m - 9, S - 2 * m + 18, S - 2 * m + 18);
   // files a-h and ranks 1-8: big, bright and outlined so a beginner can read them from the chair
-  x.font = `700 ${Math.round(m * .74)}px -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.lineJoin = 'round'; x.lineWidth = Math.round(m * .14); x.strokeStyle = 'rgba(12,8,6,.85)'; x.fillStyle = '#fff3d6';
+  x.font = `700 ${Math.round(m * .5)}px Georgia, 'Times New Roman', serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineJoin = 'round'; x.lineWidth = Math.round(m * .05); x.strokeStyle = 'rgba(30,16,6,.55)'; x.fillStyle = '#e8c27a';
   const g = (t, px, py, rot) => { x.save(); x.translate(px, py); x.rotate(rot); x.strokeText(t, 0, 0); x.fillText(t, 0, 0); x.restore(); };
   for (let i = 0; i < 8; i++){
     if (side === 'w') g(FILES[i], m + sq * (i + .5), S - m / 2, 0); else g(FILES[i], m + sq * (i + .5), m / 2, Math.PI);
   }
   // the row numbers hug the squares, so the board can run nearly edge to edge on a phone and they still show
-  x.font = `800 ${Math.round(m * .62)}px -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`; x.lineWidth = Math.round(m * .13);
+  x.font = `700 ${Math.round(m * .46)}px Georgia, 'Times New Roman', serif`; x.lineWidth = Math.round(m * .05);
   for (let i = 0; i < 8; i++){
     if (side === 'w') g(String(i + 1), m * .7, S - m - sq * (i + .5), 0); else g(String(i + 1), S - m * .7, S - m - sq * (i + .5), Math.PI);
   }
@@ -251,7 +251,7 @@ function mats(){
   if (M) return M;
   // pieces are plain ivory and ebony, no wood grain: grain on a small piece reads as smears on a phone
   const solid = (hex) => { const [c, x] = cv(4, 4); x.fillStyle = '#' + hex.toString(16).padStart(6, '0'); x.fillRect(0, 0, 4, 4); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return { map: t, rough: null }; };
-  const box = solid(0xf0dfba), ebo = solid(0x1c130e);
+  const box = solid(0xecdcb8), ebo = solid(0x1d120c);
   const maple = texPair('maple', 512, 0xc79a62, 0xf1dcb2, woodFn(31, 30));
   const walnut = texPair('walnutSq', 512, 0x3b2112, 0x87593a, woodFn(47, 30));
   const frame = texPair('frame', 512, 0x24130a, 0x5e3a22, woodFn(53, 40));
@@ -276,7 +276,7 @@ function mats(){
   for (const k of ['lt', 'dk', 'frame']) M[k].onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', softSh).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.directSpecular *= 0.1;'); };
   for (const s of ['w', 'b']){ const t = new T.CanvasTexture(glyphCanvas(s)); t.encoding = T.sRGBEncoding; t.anisotropy = 8; M.glyph[s] = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }); }
   // pieces: a dark outline round light pieces, and a soft bright edge on dark pieces so they stand out on dark squares
-  M.line = { w: new T.MeshBasicMaterial({ color: 0x2e1a0e, side: T.BackSide }), b: new T.MeshBasicMaterial({ color: 0x07040a, side: T.BackSide }) };
+  M.line = { w: new T.MeshBasicMaterial({ visible: false }), b: new T.MeshBasicMaterial({ visible: false }) };
   M.groove = { w: new T.MeshStandardMaterial({ color: 0x24140a, roughness: .6 }), b: new T.MeshStandardMaterial({ color: 0x8a6448, roughness: .45 }) };
   M.w.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'float cbLum = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); vec3 cbAlb = diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.001);\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, cbAlb * cbLum, 0.85);\n\tfloat cbF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.2);\n\tgl_FragColor.rgb *= mix(1.0, 0.55, cbF);\n#include <tonemapping_fragment>'); };
   M.w.customProgramCacheKey = () => 'cb-piece-w2';
@@ -299,11 +299,11 @@ function mats(){
   M.arrow = {};
   // arrows are drawn over the pieces (no depth test) with a dark edge, so a piece standing on the path never hides them
   M.arrowSq = {};
-  for (const [k, col] of [['best',0x22d36a],['hint',0xff8a00],['bad',0xff2b3b],['you',0xff8a00]]){
-    M.arrow[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .97, depthWrite: false, depthTest: false, side: T.DoubleSide, toneMapped: false });
+  for (const [k, col] of [['best',0x08b02b],['hint',0xe56a0a],['bad',0xff1217],['you',0xe56a0a]]){
+    M.arrow[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .9, depthWrite: false, side: T.DoubleSide, toneMapped: false });
     M.arrowSq[k] = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .5, depthWrite: false, toneMapped: false });
   }
-  M.arrowEdge = new T.MeshBasicMaterial({ color: 0x14101c, transparent: true, opacity: .75, depthWrite: false, depthTest: false, side: T.DoubleSide, toneMapped: false });
+  M.arrowEdge = new T.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: .3, depthWrite: false, side: T.DoubleSide, toneMapped: false });
   applyStyle(STYLE);
   return M;
 }
@@ -323,12 +323,12 @@ function tableMat(kind){
   const key = 'table-' + kind;
   if (M[key]) return M[key];
   let m;
-  if (kind === 'stone'){ const t = texPair('stone', 512, 0x6b675f, 0xb9b3a6, stoneFn(3), 2); m = new T.MeshStandardMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, bumpMap: t.rough, bumpScale: .02 }); }
-  else if (kind === 'marble'){ const t = texPair('marble', 512, 0x8f8a82, 0xf4f1ec, marbleFn(7), 1); m = new T.MeshPhysicalMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, clearcoat: .6, clearcoatRoughness: .1 }); }
-  else if (kind === 'steel'){ const t = texPair('steel', 512, 0x7c8186, 0xb9bec3, steelFn(9), 1); m = new T.MeshStandardMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, metalness: .9 }); }
-  else if (kind === 'laminate'){ const t = texPair('lam', 512, 0xd8d6d0, 0xf2f1ed, laminateFn(13), 3); m = new T.MeshStandardMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1 }); }
-  else if (kind === 'oak'){ const t = texPair('oak', 512, 0x8a5a32, 0xd9ad74, woodFn(61, 22), 1); m = new T.MeshPhysicalMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, clearcoat: .45, clearcoatRoughness: .25 }); }
-  else { const t = texPair('walnutT', 512, 0x2a160c, 0x6d4529, woodFn(67, 26), 1); m = new T.MeshPhysicalMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, clearcoat: .7, clearcoatRoughness: .12 }); }
+  if (kind === 'stone'){ { const t = texPair('walnutT5', 512, 0x070301, 0x1e0f06, woodFn(67, 26), 3); m = new T.MeshPhongMaterial({ map: t.map, specular: 0x040302, shininess: 30 }); } }
+  else if (kind === 'marble'){ const t = texPair('marbleT2', 512, 0x1c1916, 0x5c5048, marbleFn(7), 1); m = new T.MeshPhysicalMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, clearcoat: .6, clearcoatRoughness: .1 }); }
+  else if (kind === 'steel'){ const t = texPair('steel2', 512, 0x2a2724, 0x5a5550, steelFn(9), 1); m = new T.MeshStandardMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, metalness: .9 }); }
+  else if (kind === 'laminate'){ { const t = texPair('walnutT5', 512, 0x070301, 0x1e0f06, woodFn(67, 26), 3); m = new T.MeshPhongMaterial({ map: t.map, specular: 0x040302, shininess: 30 }); } }
+  else if (kind === 'oak'){ const t = texPair('oak2', 512, 0x3a2112, 0x7a4c2a, woodFn(61, 22), 1); m = new T.MeshPhysicalMaterial({ map: t.map, roughnessMap: t.rough, roughness: 1, clearcoat: .45, clearcoatRoughness: .25 }); }
+  else { { const t = texPair('walnutT5', 512, 0x070301, 0x1e0f06, woodFn(67, 26), 3); m = new T.MeshPhongMaterial({ map: t.map, specular: 0x040302, shininess: 30 }); } }
   return (M[key] = m);
 }
 
@@ -897,7 +897,7 @@ function world(){
       '  if (blur > 0.001){ vec3 up = abs(d.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0); vec3 t1 = normalize(cross(d, up)); vec3 t2 = cross(d, t1); vec3 acc = c;\n' +
       '    for (int i = 0; i < 24; i++){ float fi = float(i); float a = fi * 2.39996; float rr = 0.06 * blur * sqrt((fi + 0.5) / 24.0); acc += texture2D(map, uvOf(normalize(d + (t1 * cos(a) + t2 * sin(a)) * rr))).rgb; }\n' +
       '    c = mix(c, acc / 25.0, clamp(blur * 3.0, 0.0, 1.0)) * mix(1.0, 0.6, blur); }\n' +
-      '  gl_FragColor = vec4(c, 1.0); }' }));
+      '  c = mix(c, c * vec3(1.0, 0.82, 0.62), 0.55) * 0.72; gl_FragColor = vec4(c, 1.0); }' }));
   sky.frustumCulled = false; sky.renderOrder = -1000; sky.visible = false; scene.add(sky);
   const sun = new T.DirectionalLight(0xffffff, 2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 80 }); sun.shadow.bias = -.0003; sun.shadow.normalBias = .02; sun.shadow.radius = 4;
@@ -911,6 +911,8 @@ function world(){
       pm.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); this._frustum.setFromProjectionMatrix(pm);
       this.matrix.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); this.matrix.multiply(c.projectionMatrix); this.matrix.multiply(c.matrixWorldInverse); }; }
   const fill = new T.HemisphereLight(0xffffff, 0x302820, .08); scene.add(fill);
+  // a warm lamp over the board: golden light on the pieces, the table falling off into shadow around it
+  // (no extra lamp: it washed the dark table out)
   // table
   const tableG = new T.Group(); scene.add(tableG);
   // board
@@ -965,7 +967,7 @@ function setPlace(id){
   const w = W, P = PLACES[id] || PLACES.park;
   if (w.place === id) return; w.place = id;
   w.r.toneMappingExposure = P.exposure;
-  w.sun.color.setHex(P.sunC); w.sun.intensity = P.sunI; w.sun.userData.base = P.sunI;
+  w.sun.color.setHex(P.sunC).lerp(new T.Color(0xffc480), .6); w.sun.intensity = P.sunI; w.sun.userData.base = P.sunI;
   applySide(w.side);
   // table
   while (w.tableG.children.length) w.tableG.remove(w.tableG.children[0]);
@@ -980,7 +982,7 @@ function setPlace(id){
   w.scene.environment = w.studio; w.scene.background = new T.Color(0x2a2730);
   // the squares and the frame mirror a plain studio, not the place's photo: the photo's colours used to tint them, like the
   // northern lights turning the gold frame and the dark squares on the left green
-  { const mm = mats(), k = BOARD_ENV[id] != null ? BOARD_ENV[id] : 1; for (const m of [mm.lt, mm.dk, mm.frame]){ m.envMap = w.studio; m.envMapIntensity = k; m.needsUpdate = true; } }
+  { const mm = mats(), k = (BOARD_ENV[id] != null ? BOARD_ENV[id] : 1) * .62; for (const m of [mm.lt, mm.dk, mm.frame]){ m.envMap = w.studio; m.envMapIntensity = k; m.needsUpdate = true; } }
   loadEnv(id).then(env => { if (w.place !== id) return; w.scene.environment = env; w.scene.background = env; }).catch(() => {});
   w.sky.visible = false;
   loadBg(id).then(t => {
@@ -1001,7 +1003,7 @@ function applySide(a){
   const rot = (x, z) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
   // the photo can't turn, so the sun stays put; the table things sit on the far side of whoever's view
   const s = P.sun; w.sun.position.set(s[0] * 40, s[1] * 40, s[2] * 40); w.sun.target.position.set(0, 0, 0);
-  if (w.prop){ const [x, z] = rot(-5.7, -4.5); w.prop.position.x = x; w.prop.position.z = z; }
+  if (w.prop){ const [x, z] = rot(-6.9, -6.9); w.prop.position.x = x; w.prop.position.z = z; }
   if (w.capG) w.capG.rotation.y = a;
   if (w.rival){ const st = w.rival.userData.seat || { y: RIVAL_Y, z: RIVAL_Z }; const [x, z] = rot(0, -st.z); w.rival.position.set(x, st.y, z); w.rival.rotation.y = a; }
 }
@@ -1035,7 +1037,7 @@ function tick(t, dt){
 function finishTweens(){ for (const tw of W.tweens.splice(0)){ tw.step(1, 1); tw.done && tw.done(); } }
 // a fat arrow from one square to another: shaft and head sized so even a one-square move shows a clear head
 function arrowShape(L, grow){
-  const g = grow || 0, hw = .13 + g, hh = .34 + g * 1.4, hl = Math.min(.46 + g, L * .55), s = new T.Shape(), b = -g - .22;
+  const g = grow || 0, hw = .15 + g, hh = .36 + g * 1.4, hl = Math.min(.46 + g, L * .55), s = new T.Shape(), b = -g + .32;
   s.moveTo(b, -hw); s.lineTo(L - hl, -hw); s.lineTo(L - hl, -hh); s.lineTo(L + g * 1.8, 0); s.lineTo(L - hl, hh); s.lineTo(L - hl, hw); s.lineTo(b, hw); s.closePath();
   return new T.ShapeGeometry(s);
 }
@@ -1486,12 +1488,12 @@ class Board3D {
     }
     while (w.arrows.children.length) w.arrows.remove(w.arrows.children[0]);
     for (const a of this.arrowList){
-      const [x1, z1] = sqXZ(a.from), [x2, z2] = sqXZ(a.to); const L = Math.hypot(x2 - x1, z2 - z1) - .1, k = mm.arrow[a.kind] ? a.kind : 'hint', rz = Math.atan2(-(z2 - z1), x2 - x1);
+      const [x1, z1] = sqXZ(a.from), [x2, z2] = sqXZ(a.to); const L = Math.hypot(x2 - x1, z2 - z1) - .42, k = mm.arrow[a.kind] ? a.kind : 'hint', rz = Math.atan2(-(z2 - z1), x2 - x1);
       // the start and end squares light up in the arrow's color too
       if (k !== 'bad') for (const [x, z] of [[x1, z1], [x2, z2]]){ const q = new T.Mesh(new T.PlaneGeometry(.96, .96), mm.arrowSq[k]); q.rotation.x = -Math.PI / 2; q.position.set(x, .007, z); w.arrows.add(q); }
-      const e = new T.Mesh(arrowShape(L, .05), mm.arrowEdge); e.rotation.x = -Math.PI / 2; e.rotation.z = rz; e.position.set(x1, .22, z1); e.renderOrder = 20; w.arrows.add(e);
+      const e = new T.Mesh(arrowShape(L, .12), mm.arrowEdge); e.rotation.x = -Math.PI / 2; e.rotation.z = rz; e.position.set(x1, .012, z1); e.renderOrder = 20; w.arrows.add(e);
       const m = new T.Mesh(arrowShape(L), mm.arrow[k]);
-      m.rotation.x = -Math.PI / 2; m.rotation.z = rz; m.position.set(x1, .221, z1); m.renderOrder = 21; w.arrows.add(m);
+      m.rotation.x = -Math.PI / 2; m.rotation.z = rz; m.position.set(x1, .013, z1); m.renderOrder = 21; w.arrows.add(m);
     }
     while (w.extras.children.length) w.extras.remove(w.extras.children[0]);
     // square names written on the squares (lessons): 'all' names every square, a list names just those

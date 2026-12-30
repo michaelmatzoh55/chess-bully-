@@ -32,7 +32,7 @@ const KEY = 'chessbully.preview6'; // test copy: its own save
 const fresh = () => ({ v:1, nick:'', level:'', respect:0, weekKey:weekKey(), weekRespect:0, streak:0, bestStreak:0, lastDay:'', days:[],
   quests:{ day:'', prog:{} , swept:false}, coaches:{}, blunders:[], lessons:{}, traps:{}, puzzles:{ m1:[], tac:[] }, daily:{ day:'', done:false }, openings:{}, endgames:{},
   games:[], themes:{}, fixed:0, wins:0, versus:{ played:0, won:0 }, tourneys:0,
-  settings:{ sound:true, voice:false, radar:true, pause:true, eval:false, skin:'park', flip:true, three:true, ambient:true, place:'auto', remind:'19:00' }, updatedAt:0 });
+  settings:{ sound:true, voice:false, blurBg:true, radar:true, pause:true, eval:false, skin:'park', flip:true, three:true, ambient:true, place:'auto', remind:'19:00' }, updatedAt:0 });
 let S = fresh();
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); S.settings = Object.assign(fresh().settings, S.settings); } catch(e){}
 let saveT = null;
@@ -955,8 +955,9 @@ VIEWS.home = () => {
   const bigCard = (id) => { const l = leagueOf(id), c = COACH[id];
     return `<div class="rbface">${av(id, 'idle', 'lg')}</div><div class="grow rbtx"><small style="color:${l.color}">${esc(l.name)}${c.boss ? ' · Final boss' : ''}</small><b>${esc(c.name)}</b><span class="rbwins">${pipsHtml(l)}<span>${esc(winsLine(l))}</span></span></div>`; };
   const needsStart = !isNew && !S.ladderStart && D.LEAGUES.length > 1; let startPick = null;
-  const startCards = D.LEAGUES.map((l, i) => `<button class="cc lvl lgpick" data-start="${l.id}" aria-pressed="false" style="--lc:${l.color}"><b>${esc(l.short)}</b><span class="lv">${esc(LEAGUE_SUB[i])}</span></button>`).join('');
-  const levelCards = LEVELS.map(([k, t, sub]) => `<button class="cc lvl" data-l="${k}" aria-pressed="false"><b>${esc(t)}</b><span class="lv">${esc(sub)}</span></button>`).join('');
+  // every level's card shows that level's rival, so the six faces are on Home from the very first visit
+  const startCards = D.LEAGUES.map((l, i) => `<button class="cc lvl lgpick face" data-start="${l.id}" aria-pressed="false" style="--lc:${l.color}">${av(l.ids[0], 'idle', 'sm')}<b>${esc(l.short)}</b><span class="lv">${esc(shortName(rivalOf(l)))}</span></button>`).join('');
+  const levelCards = LEVELS.map(([k, t, sub], i) => `<button class="cc lvl face" data-l="${k}" aria-pressed="false" style="--lc:${D.LEAGUES[i].color}">${av(D.LEAGUES[i].ids[0], 'idle', 'sm')}<b>${esc(t)}</b><span class="lv">${esc(shortName(rivalOf(D.LEAGUES[i])))}</span></button>`).join('');
   const placeCards = `<button class="plc" data-p="auto" aria-pressed="${!pickedPlace()}"><img id="autoImg" alt="" src="places/${place()}.jpg?v=2"><i class="badge">Rival's spot</i><span id="autoName">${P[CB_3D.COACH_PLACE[coach]] ? plTwo(CB_3D.COACH_PLACE[coach]) : 'Their own place'}</span></button>` +
     (pickedPlace() ? [pickedPlace(), ...order.filter(id => id !== pickedPlace())] : order).map(id => `<button class="plc" data-p="${id}" aria-pressed="${pickedPlace() === id}"><img alt="" src="places/${id}.jpg?v=2" loading="lazy"><span title="${esc(P[id].label)}">${plTwo(id)}</span></button>`).join('') +
     `<button class="plc more" id="plMore" data-go="places" aria-label="See all ${order.length} places"><i class="mosaic">${['library', 'vault', 'poolhall', 'tokyo'].map(id => `<img alt="" src="places/${id}.jpg?v=2" loading="lazy">`).join('')}</i><span>All ${order.length} places</span></button>`;
